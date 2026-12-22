@@ -1,13 +1,14 @@
 // The abbey in colour: a second model, drawn in place of the points around the buildings. It was rebuilt from the
 // same survey, in the same coordinates, so the tour, the voice and the map need no change. Colours, plants and part
-// of the roofs are interpreted, and the closed rooms are full of holes: there, the visit goes back to the points.
+// of the roofs are interpreted. Two closed rooms have a model of their own, dressed with photographs and shown alone; in
+// the others, the visit goes back to the points.
 import * as THREE from 'three';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
 import {
   COMMON, DEPTH_ONLY, GRASS_FRAGMENT, GRASS_VERTEX, LEAF_FRAGMENT, LEAF_VERTEX, SKY_FRAGMENT, SKY_VERTEX,
   SURFACE_FRAGMENT, SURFACE_VERTEX, TREE_FRAGMENT, TREE_VERTEX,
 } from './color-shaders.js';
-import { FILES } from './color-files.js';
+import { COLOR_ROOMS, FILES } from './color-files.js';
 
 const GROUND_FILE_BYTES = 2_256_250;
 
@@ -19,6 +20,15 @@ const GROUND = { width: 500, depth: 475, x: -49.9, y: -39.9, step: 0.2, bytes: 9
 const GROUND_MATERIAL = 5;
 const EXPOSURE_ABOVE = 0.72;
 const ABOVE_GROUND = 6;
+// The abbey's own axes, turned from those of the survey.
+const ABBEY_TURN = -0.3316;
+// The rooms: vertices of 12 bytes, u16 position ×3, padding, u16 place in the photographs ×2.
+const ROOM_VERTEX_BYTES = 12;
+const ROOM_NEAR = 0.05;
+const ROOM_MARGIN = 0.3;
+// What the windows and the gaps of a room open onto.
+const ROOM_OUTSIDE = 0xccd6d1;
+const LIGHT_PHOTOS = 2048;
 const JUMP = 3;
 const NEAR = 0.12;
 const FAR = 4000;
@@ -40,6 +50,7 @@ export class ColorScene {
     this.pictures = 0;
     this.elapsed = 0;
     this.scene = new THREE.Scene();
+    this.rooms = new Map();
     this.shadows = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera();
     // Several samples per pixel: the page's own canvas has none, the points having no use for them.
@@ -57,6 +68,7 @@ export class ColorScene {
   load() {
     this.loading ??= this.build().then(() => {
       this.ready = true;
+      this.loadRooms().catch((error) => console.error('salles en couleurs', error));
     }, (error) => {
       console.error('couleur', error);
       this.failed = true;
@@ -183,6 +195,66 @@ export class ColorScene {
     this.shadows.clear();
   }
 
+  // The rooms come once the rest is there: the visit does not wait for them.
+  async loadRooms() {
+    if (!FILES['./color/salles.json']) return;
+    const read = async (name, as) => {
+      const response = await fetch(FILES[`./color/${name}`]);
+      if (!response.ok) throw new Error(`${name} : ${response.status}`);
+      return response[as]();
+    };
+    const plans = await read('salles.json', 'json');
+    // One after the other; one that fails leaves its place to the points.
+    for (const [place, file] of Object.entries(COLOR_ROOMS)) {
+      try {
+        const plan = plans.find(({ f }) => f === file);
+        const [data, photos] = await Promise.all([read(`${file}.bin`, 'arrayBuffer'), read(`${file}.jpg`, 'blob')]);
+        const size = this.light ? { resizeWidth: LIGHT_PHOTOS, resizeHeight: LIGHT_PHOTOS, resizeQuality: 'high' } : {};
+        this.addRoom(place, plan, new Uint8Array(data), await createImageBitmap(photos, size));
+        this.onChange();
+      } catch (error) {
+        console.error(place, error);
+      }
+    }
+  }
+
+  addRoom(place, plan, data, photos) {
+    const [vertexBytes, indexBytes] = plan.t;
+    const vertices = new Uint8Array(plan.v * ROOM_VERTEX_BYTES);
+    const indices = new Uint8Array(plan.i * 4);
+    MeshoptDecoder.decodeVertexBuffer(vertices, plan.v, ROOM_VERTEX_BYTES, data.subarray(0, vertexBytes));
+    MeshoptDecoder.decodeIndexBuffer(indices, plan.i, 4, data.subarray(vertexBytes, vertexBytes + indexBytes));
+    const shorts = new THREE.InterleavedBuffer(new Uint16Array(vertices.buffer), ROOM_VERTEX_BYTES / 2);
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.InterleavedBufferAttribute(shorts, 3, 0, true));
+    geometry.setAttribute('uv', new THREE.InterleavedBufferAttribute(shorts, 2, 4, true));
+    geometry.setIndex(new THREE.BufferAttribute(new Uint32Array(indices.buffer), 1));
+    const map = new THREE.Texture(photos);
+    map.flipY = false;
+    map.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+    map.needsUpdate = true;
+    // The photographs already hold the light of the room.
+    const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide, toneMapped: false }));
+    mesh.position.set(...plan.lo);
+    mesh.scale.set(...plan.sp);
+    mesh.frustumCulled = false;
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color().setHex(ROOM_OUTSIDE, THREE.LinearSRGBColorSpace);
+    scene.rotation.z = ABBEY_TURN;
+    scene.add(mesh);
+    this.rooms.set(place, { scene, plan });
+  }
+
+  // Shown alone, a room makes no sense from outside its walls.
+  isInRoom(place, { x, y }) {
+    const room = this.rooms.get(place);
+    if (!room) return false;
+    const { lo, sp } = room.plan;
+    const u = x * Math.cos(ABBEY_TURN) + y * Math.sin(ABBEY_TURN) - lo[0];
+    const v = -x * Math.sin(ABBEY_TURN) + y * Math.cos(ABBEY_TURN) - lo[1];
+    return u > -ROOM_MARGIN && v > -ROOM_MARGIN && u < sp[0] + ROOM_MARGIN && v < sp[1] + ROOM_MARGIN;
+  }
+
   // One triangle for each leaf.
   addLeaves(plan, packed, place, material, box) {
     const count = plan.leaves;
@@ -214,9 +286,8 @@ export class ColorScene {
     const vertices = new Uint8Array(width * depth * VERTEX_BYTES);
     const shorts = new Uint16Array(vertices.buffer);
     const normals = new Int8Array(vertices.buffer);
-    // The abbey's own axes, turned from those of the survey.
-    const cos = Math.cos(-0.3316);
-    const sin = Math.sin(-0.3316);
+    const cos = Math.cos(ABBEY_TURN);
+    const sin = Math.sin(ABBEY_TURN);
     for (let j = 0, k = 0; j < depth; j++) {
       for (let i = 0; i < width; i++, k++) {
         const at = k * GROUND.bytes;
@@ -347,8 +418,9 @@ export class ColorScene {
     return THREE.MathUtils.clamp(0.64 * (0.75 / Math.max(light, 0.03)) ** 0.42, 0.6, 1.5);
   }
 
-  // Draws the view into the page. Returns whether another picture is needed for the exposure to settle.
-  draw(view, width, height, copyToPage) {
+  // Draws the view into the page: one room if its place is given, otherwise everything around the buildings.
+  // Returns whether another picture is needed for the exposure to settle.
+  draw(view, width, height, copyToPage, place = null) {
     const now = performance.now();
     this.followPace(now);
     const w = Math.round(width * this.quality);
@@ -361,10 +433,19 @@ export class ColorScene {
     camera.quaternion.copy(view.quaternion);
     camera.fov = view.fov;
     camera.aspect = view.aspect;
-    camera.near = NEAR;
+    const room = this.rooms.get(place);
+    camera.near = room ? ROOM_NEAR : NEAR;
     camera.far = FAR;
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
+    if (room) {
+      this.lastDraw = 0;
+      this.renderer.setRenderTarget(this.target);
+      this.renderer.clear();
+      this.renderer.render(room.scene, camera);
+      copyToPage(this.copy);
+      return false;
+    }
     uniforms.pas0.value = (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)) / h;
     const wanted = this.wantedExposure(camera.position);
     const elapsed = Math.min((now - this.lastDraw) / 1000, 0.1);

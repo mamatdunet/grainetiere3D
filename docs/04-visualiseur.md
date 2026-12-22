@@ -4,11 +4,11 @@ Le code tient dans ces fichiers :
 
 | Fichier | Lignes | Contenu |
 | --- | --- | --- |
-| [`app/src/main.js`](../app/src/main.js) | 1 951 | Rendu, caméra, visite, ciel, interface |
+| [`app/src/main.js`](../app/src/main.js) | 2 309 | Rendu, caméra, visite, ciel, interface |
 | [`app/src/cloud.js`](../app/src/cloud.js) | 596 | Octree, sélection, chargement, filtres, mémoire |
 | [`app/src/music.js`](../app/src/music.js) | 101 | Lecteur audio |
 | [`app/src/voice.js`](../app/src/voice.js) | 67 | Voix off de la visite guidée |
-| [`app/src/color.js`](../app/src/color.js), `color-shaders.js`, `color-files.js` | 484 | Visite en couleurs des extérieurs |
+| [`app/src/color.js`](../app/src/color.js), `color-shaders.js`, `color-files.js` | 567 | Visite en couleurs |
 | [`app/index.html`](../app/index.html), [`style.css`](../app/src/style.css) | 164 + 461 | Interface |
 
 ## Le cycle d'une image
@@ -292,9 +292,10 @@ Lecture dans un ordre aléatoire, à la suite. Le volume passe par un `GainNode`
 
 Un second modèle, en triangles, remplace les points quand le visiteur le demande, à l'accueil ou par le bouton « En couleurs ». Il partage le repère du relevé : le parcours, la voix et le plan ne changent pas.
 
-- **Où :** les 15 lieux de `COLOR_PLACES` ([`color-files.js`](../app/src/color-files.js)) et la vue d'ensemble. Ailleurs, le modèle est sombre et troué, et la visite revient aux points. Le casque et l'outil de nettoyage gardent toujours les points.
+- **Où :** les 15 lieux de `COLOR_PLACES` ([`color-files.js`](../app/src/color-files.js)), la vue d'ensemble et les salles de `COLOR_ROOMS` : la boutique et la salle Saint-Benoît. Ailleurs, le modèle est sombre et troué, et la visite revient aux points. Le casque et l'outil de nettoyage gardent toujours les points.
+- **Salles :** chacune a son propre modèle, habillé avec des photos et affiché seul, sans éclairage calculé puisque les photos portent déjà la lumière. Pour en ajouter une : ses deux fichiers et son entrée dans `salles.json`, puis une ligne dans `COLOR_ROOMS`.
 - **Passage :** `watchColor`, dans `main.js`, décide à chaque image. Le changement tombe sous le fondu de la visite guidée quand il y en a un, sinon il a son propre fondu.
-- **Chargement :** 32 Mo, téléchargés seulement si le visiteur choisit les couleurs. La visite commence dans les points et passe aux couleurs quand le modèle est prêt. En cas d'échec, elle continue dans les points avec un message.
+- **Chargement :** 32 Mo, téléchargés seulement si le visiteur choisit les couleurs. La visite commence dans les points et passe aux couleurs quand le modèle est prêt. En cas d'échec, elle continue dans les points avec un message. Les salles (7,5 Mo) suivent ; tant que l'une manque, elle reste en points.
 - **Soleil fixe :** l'éclairage est en partie calculé d'avance. Le panneau de réglages, qui n'agit que sur les points, est masqué en couleurs.
 - **Fichiers absents :** sans les trois fichiers de `app/src/color/`, le bouton et le choix n'apparaissent pas.
 

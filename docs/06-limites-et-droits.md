@@ -32,7 +32,7 @@ Rien de ceci n'est un avis juridique. Ce sont des points à régler par les pers
 | Relevés laser (AGP) | Fournis et réalisés par Art Graphique & Patrimoine, crédités sur le site. Exclus de la licence du dépôt : réutilisation interdite | Non pour les points. Leur adresse publique, oui |
 | Textes de Philippe Gaury (`places.json`) | Crédités sur le site. Accord de l'auteur non vérifié | **Oui** |
 | Musique (`app/src/music/`) | Kevin MacLeod, CC BY 4.0, créditée sur le site depuis le 9 novembre 2026. L'ancienne musique, sans droits, reste dans l'historique Git | **Oui** |
-| Modèle en couleurs (`app/src/color/`) | Dérivé du relevé d'Art Graphique & Patrimoine : accord à obtenir pour cette version. Couleurs, végétation et une partie des toitures sont interprétées, ce que le site indique | **Oui** |
+| Modèle en couleurs (`app/src/color/`) | Dérivé du relevé d'Art Graphique & Patrimoine : accord à obtenir pour cette version. Couleurs, végétation et une partie des toitures sont interprétées, ce que le site indique. Boutique et salle Saint-Benoît habillées avec des photos, dont l'auteur et l'accord sont à confirmer ; objets et images accrochés y sont visibles | **Oui** |
 | Voix off (`app/src/voice/`, `pipeline/narration.json`) | Voix de synthèse ElevenLabs, créditée sur le site. Texte adapté de la visite guidée de Philippe Gaury : même accord à obtenir que pour `places.json` | **Oui** |
 | Pièces privées : chambres, salles de bain | Magasin Blob privé, servies à `/admin` seulement. Certains scans montrent une personne | Non |
 | Code et documentation | CC BY-NC 4.0 ([LICENSE.md](../LICENSE.md)) | Oui |
