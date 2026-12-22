@@ -1,5 +1,7 @@
 // Kevin MacLeod (incompetech.com), CC BY 4.0: credited in the credits dialog. All four are levelled to -20 LUFS.
 const LEVEL = 0.6;
+// What is left of the music under the voice-over.
+const DUCKED = 0.3;
 const TRACKS = [
   { name: 'Meditation Impromptu 01', url: new URL('./music/track-01.mp3', import.meta.url).href, level: LEVEL },
   { name: 'Clean Soul', url: new URL('./music/track-02.mp3', import.meta.url).href, level: LEVEL },
@@ -21,6 +23,7 @@ export class Music {
     this.onChange = onChange;
     this.volume = 0.6;
     this.playing = false;
+    this.ducked = false;
     this.order = single ? TRACKS.slice(0, 1) : shuffled(TRACKS);
     this.position = 0;
   }
@@ -88,9 +91,15 @@ export class Music {
     if (this.playing) this.fade(0.1);
   }
 
+  duck(ducked) {
+    if (ducked === this.ducked) return;
+    this.ducked = ducked;
+    if (this.playing) this.fade(ducked ? 0.6 : 1.5);
+  }
+
   fade(seconds) {
     const now = this.ctx.currentTime;
-    const level = this.volume * this.order[this.position].level;
+    const level = this.volume * this.order[this.position].level * (this.ducked ? DUCKED : 1);
     this.gain.gain.cancelScheduledValues(now);
     this.gain.gain.setValueAtTime(this.gain.gain.value, now);
     this.gain.gain.linearRampToValueAtTime(level, now + seconds);

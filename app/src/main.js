@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { loadAbbey, PointCloud } from './cloud.js';
 import { Music } from './music.js';
+import { Voice, MAX_RATE } from './voice.js';
 import tourPlan from './tour.json';
 import placeTexts from './places.json';
 import mapProjection from './minimap.json';
@@ -787,6 +788,8 @@ const TOUR_FADE = 0.9;
 const TOUR_MAX_WAIT = 6;
 const DISSOLVE_MAX_WAIT = 1.2;
 const WARM_LEAD = 15;
+// The voice is made to fit the walk; should it be late (slow network), the tour waits for it, but not for ever.
+const VOICE_MAX_WAIT = 12;
 const TOUR_WIDTH = 115;
 const TOUR_MAX_FOV = 100;
 const NORMAL_FOV = 70;
@@ -1062,6 +1065,7 @@ function seekTour(seconds) {
     tour.time = time;
     setCurrentPlace(there.id);
     placeOnTour();
+    cueVoice();
   } else {
     tour.target = index;
     tour.resumeAt = time;
@@ -1330,8 +1334,19 @@ function arriveAtNextPlace() {
   setCurrentPlace(stop.id);
   drawRoute();
   placeOnTour();
+  cueVoice();
   tour.phase = 'loading';
   tour.clock = 0;
+}
+
+function cueVoice() {
+  const stop = tour.stops[tour.index];
+  tour.waited = 0;
+  voice.cue(stop.id, tour.time - stop.from);
+}
+
+function followVoice() {
+  voice.follow(tour?.phase === 'walking' && tour.target === undefined && !tour.held && !tour.reading, speed / TOUR_SPEED);
 }
 
 function holdLastPicture() {
@@ -1374,10 +1389,14 @@ function stepTour(dt) {
       tour.warmed = true;
       warmNextPlace();
     }
-    if (tour.time >= stop.to) {
+    if (tour.time >= stop.to && voice.speaking && tour.waited < VOICE_MAX_WAIT && speed <= TOUR_SPEED * MAX_RATE) {
+      tour.waited = (tour.waited ?? 0) + dt;
+      tour.time = stop.to;
+    } else if (tour.time >= stop.to) {
       if (onFoot) {
         tour.index += 1;
         setCurrentPlace(next.id);
+        cueVoice();
       } else {
         tour.phase = 'next';
       }
@@ -1589,6 +1608,7 @@ const movement = new THREE.Vector3();
 const forward = new THREE.Vector3();
 const right = new THREE.Vector3();
 function step(dt) {
+  followVoice();
   if (Math.abs(camera.fov - fovGoal) > 0.01) {
     camera.fov += (fovGoal - camera.fov) * (1 - Math.exp(-dt * 1.5));
     camera.updateProjectionMatrix();
@@ -1831,6 +1851,35 @@ function setupCredits() {
   credits.addEventListener('click', (event) => { if (event.target === credits) credits.close(); });
 }
 
+// On by default in the guided tour, with a button to silence it. The music goes down while it speaks.
+const voice = new Voice(showVoice);
+const voiceButton = document.getElementById('voice');
+function showVoice() {
+  const label = voice.enabled ? 'Couper la voix off' : 'Activer la voix off';
+  voiceButton.setAttribute('aria-pressed', String(voice.enabled));
+  voiceButton.setAttribute('aria-label', label);
+  voiceButton.title = label;
+  voiceButton.classList.toggle('muted', !voice.enabled);
+  music?.duck(voice.speaking);
+}
+
+function setVoice(enabled) {
+  voice.unlock();
+  voice.setEnabled(enabled);
+  if (enabled && tour?.phase === 'walking') cueVoice();
+  try { localStorage.setItem('voiceOff', enabled ? '' : '1'); } catch { /* private mode */ }
+}
+
+function setupVoice() {
+  let off = false;
+  try { off = localStorage.getItem('voiceOff') === '1'; } catch { /* private mode */ }
+  voice.setEnabled(!off);
+  document.getElementById('voice-wanted').checked = !off;
+  voiceButton.addEventListener('click', () => setVoice(!voice.enabled));
+  // A hidden tab no longer draws, so the tour stands still: the voice waits with it.
+  document.addEventListener('visibilitychange', () => { if (document.hidden) voice.follow(false, 1); });
+}
+
 let music;
 let ready;
 function setupMusic() {
@@ -1890,16 +1939,18 @@ function setupMusic() {
     guided = wantsTour;
     stepMode.hidden = true;
     stepMusic.hidden = false;
+    document.getElementById('voice-choice').hidden = !guided;
     document.getElementById('enter-music').focus();
   };
   const total = tourPlan.places.reduce((sum, place) => sum + place.to - place.from, 0);
-  document.getElementById('guided-note').textContent = `Un parcours de ${Math.round(total / 60)} minutes, du dehors jusqu'au cœur de l'abbaye.`;
+  document.getElementById('guided-note').textContent = `Un parcours de ${Math.round(total / 60)} minutes, commenté à voix haute, du dehors jusqu'au cœur de l'abbaye.`;
   document.getElementById('enter-guided').addEventListener('click', () => choose(true));
   document.getElementById('enter-free').addEventListener('click', () => choose(false));
   const enter = (withMusic) => {
     welcome.hidden = true;
     // Kept back until now: on a phone it would sit half under the welcome card.
     document.getElementById('help').hidden = guided;
+    if (guided) setVoice(document.getElementById('voice-wanted').checked);
     if (withMusic) music.play();
     canvas.focus();
     onEnter();
@@ -1919,6 +1970,7 @@ const GUIDE_STEPS = [
   { target: '.speed', title: 'La vitesse de défilement', text: 'Règle l’allure de la visite guidée ou de vos déplacements. La molette de la souris et les touches + et − font de même. Sur un pavé tactile, pincer zoome dans l’image.' },
   { target: '#vr-open', title: 'Le casque de réalité virtuelle', text: 'Passe la visite dans le casque et la commande aux manettes. Une aide y rappelle chaque bouton.' },
   { target: '#story-toggle', title: 'Les explications', text: 'Affiche un court texte sur le lieu où vous êtes, avec une version détaillée à la demande. La visite guidée attend pendant la lecture du texte détaillé.' },
+  { target: '#voice', title: 'La voix off', text: 'Pendant la visite guidée, une voix raconte chaque lieu. Ce bouton la coupe ou la rétablit. La musique baisse d’elle-même quand la voix parle.' },
   { target: '#mute', title: 'La musique', text: 'Ce bouton la lance ou la coupe, le bouton voisin permet de choisir un morceau et le volume.' },
   { target: '.minimap', title: 'Le plan', text: 'Le point orange indique où vous êtes, et le triangle dans quelle direction vous regardez. Pendant la visite guidée, le parcours s’y dessine.' },
   { target: '#goto', title: 'Se rendre à', text: 'Emmène directement vers un lieu de la visite, ou vers une zone du relevé.' },
@@ -2126,6 +2178,7 @@ for (const type of ['gesturestart', 'gesturechange', 'dblclick']) {
 }
 setSpeed(speed);
 setupMusic();
+setupVoice();
 setupCredits();
 setupStory();
 setupMap();
@@ -2144,4 +2197,4 @@ ready = start().catch((error) => {
 });
 
 // Read by automated checks and handy in the console.
-window.__nuage = { camera, look, applyLook, draw, step, renderer, music, get cloud() { return cloud; }, get tour() { return tour; }, tourPlan, showPlaceTitle, sunDirection };
+window.__nuage = { camera, look, applyLook, draw, step, renderer, music, voice, get cloud() { return cloud; }, get tour() { return tour; }, tourPlan, showPlaceTitle, sunDirection };

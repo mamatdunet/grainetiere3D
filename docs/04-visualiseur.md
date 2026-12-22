@@ -1,12 +1,13 @@
 # 4. Le visualiseur
 
-Le code tient dans quatre fichiers :
+Le code tient dans ces fichiers :
 
 | Fichier | Lignes | Contenu |
 | --- | --- | --- |
 | [`app/src/main.js`](../app/src/main.js) | 1 951 | Rendu, caméra, visite, ciel, interface |
 | [`app/src/cloud.js`](../app/src/cloud.js) | 596 | Octree, sélection, chargement, filtres, mémoire |
 | [`app/src/music.js`](../app/src/music.js) | 101 | Lecteur audio |
+| [`app/src/voice.js`](../app/src/voice.js) | 67 | Voix off de la visite guidée |
 | [`app/index.html`](../app/index.html), [`style.css`](../app/src/style.css) | 164 + 461 | Interface |
 
 ## Le cycle d'une image
@@ -280,11 +281,20 @@ Le lieu courant est celui du point de parcours le plus proche, ou de la station 
 
 ### Mémorisé dans le navigateur (`localStorage`)
 
-`musicVolume`, `storyOpen` et `guideSeen`.
+`musicVolume`, `voiceOff`, `storyOpen` et `guideSeen`.
 
 ### Musique : `music.js`
 
 Lecture dans un ordre aléatoire, à la suite. Le volume passe par un `GainNode` car iOS ignore `audio.volume`. La musique se coupe quand l'onglet est masqué et reprend ensuite. Les quatre morceaux ont le même volume perçu et donc le même gain, 0,6.
+
+### Voix off : `voice.js`
+
+Un enregistrement par lieu, fait pour durer autant que l'étape : une seconde de son vaut une seconde de parcours. `cueVoice` place la voix à l'arrivée dans un lieu ou après un saut dans la barre, `followVoice` la lance ou la met en pause avec la visite, à chaque image.
+
+- **Vitesse :** la voix accélère avec la visite jusqu'à ×1,4 (`MAX_RATE`). Au-delà, elle est coupée à la fin du lieu. Elle ne ralentit jamais.
+- **Voix en retard**, sur un réseau lent : la visite l'attend à la fin du lieu, 12 s au plus (`VOICE_MAX_WAIT`).
+- **Musique :** elle descend à 30 % (`DUCKED`) tant que la voix parle.
+- **En visite libre**, il n'y a pas de voix.
 
 ## Paramètres d'adresse
 

@@ -26,6 +26,14 @@
         </div>
         <button id="tour" aria-pressed="false">▶ Lancer la visite guidée</button>
         <button id="story-toggle" class="story-toggle" aria-pressed="false" aria-controls="story">Afficher les explications</button>
+        <button id="voice" class="icon" aria-pressed="true" aria-label="Couper la voix off">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" />
+            <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" />
+            <path class="cross" d="M4 4l16 16" />
+          </svg>
+          <span class="narrow" aria-hidden="true">Voix off</span>
+        </button>
         <button id="mute" class="icon" aria-pressed="true" aria-label="Lancer la musique">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor" />
@@ -147,6 +155,8 @@
         <dd>Fournis et réalisés par Art Graphique &amp; Patrimoine.</dd>
         <dt>Textes des lieux</dt>
         <dd>Philippe Gaury.</dd>
+        <dt>Voix off</dt>
+        <dd>Voix de synthèse « Claire Estelle » (<a href="https://elevenlabs.io" target="_blank" rel="noopener">ElevenLabs</a>), d'après la visite guidée de Philippe Gaury.</dd>
         <dt>Musique</dt>
         <dd>Kevin MacLeod (<a href="https://incompetech.com" target="_blank" rel="noopener">incompetech.com</a>) : «&nbsp;Meditation Impromptu 01&nbsp;», «&nbsp;Meditation Impromptu 03&nbsp;», «&nbsp;Clean Soul&nbsp;» et «&nbsp;Bittersweet&nbsp;», sous licence <a href="https://creativecommons.org/licenses/by/4.0/deed.fr" target="_blank" rel="noopener">CC BY 4.0</a>.</dd>
         <dt>Rendu 3D</dt>
@@ -179,6 +189,7 @@
         <div class="welcome-step" id="step-music" hidden>
           <p>Souhaitez-vous l'accompagnement musical ? Il se coupe ou se change à tout moment.</p>
           <label class="vr-choice" id="vr-choice" hidden><input id="vr-wanted" type="checkbox" checked /> Visiter dans le casque de réalité virtuelle</label>
+          <label class="vr-choice" id="voice-choice" hidden><input id="voice-wanted" type="checkbox" checked /> Écouter la voix off, qui raconte chaque lieu</label>
           <button id="enter-music" class="primary">♪ Avec la musique</button>
           <button id="enter-silent">Sans musique</button>
         </div>
