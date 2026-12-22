@@ -381,7 +381,7 @@ export class Headset {
     else this.turnRate = 0;
 
     const moved = Math.hypot(walkX, walkY) > STICK_DEADZONE || (!turning && Math.abs(stickY) > STICK_DEADZONE);
-    if (moved) this.app.stopTour();
+    if (moved) this.app.takeOver();
     const pace = this.app.speed * boost;
     const goal = moving.set(0, 0, turning ? 0 : -eased(stickY) * pace);
     if (Math.hypot(walkX, walkY) > STICK_DEADZONE) {
@@ -394,7 +394,7 @@ export class Headset {
       this.walk.set(0, 0, 0);
       return;
     }
-    if (this.app.tour) return;
+    if (this.app.tour && !this.app.tour.free) return;
     camera.position.addScaledVector(this.walk, dt);
     camera.updateMatrixWorld();
   }

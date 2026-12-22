@@ -413,7 +413,7 @@ addEventListener('keydown', (event) => {
   if (event.key === '-' || event.key === '_') setSpeed(speed / SPEED_STEP);
   if (event.code in KEY_MOVES || event.code in VERTICAL || event.code.startsWith('Shift')) {
     keys.add(event.code);
-    if (!event.code.startsWith('Shift')) stopTour();
+    if (!event.code.startsWith('Shift')) takeOver();
     flight = null;
     if (event.code.startsWith('Arrow') || event.code.startsWith('Page')) event.preventDefault();
   }
@@ -421,15 +421,16 @@ addEventListener('keydown', (event) => {
 addEventListener('keyup', (event) => keys.delete(event.code));
 addEventListener('blur', () => keys.clear());
 
+// Further than a click that trembles: from there, the visitor means to look around.
+const DRAG_START = 5;
 const pointers = new Map();
 let pinch = null;
 canvas.addEventListener('pointerdown', (event) => {
   if (cleanup?.pointerDown(event)) return;
   canvas.setPointerCapture(event.pointerId);
-  pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  pointers.set(event.pointerId, { x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY });
   pinch = null;
   flight = null;
-  stopTour();
   document.getElementById('help').hidden = true;
 });
 canvas.addEventListener('pointermove', (event) => {
@@ -437,6 +438,10 @@ canvas.addEventListener('pointermove', (event) => {
   const last = pointers.get(event.pointerId);
   if (!last) return;
   const dx = event.clientX - last.x, dy = event.clientY - last.y;
+  if (tour && !tour.free) {
+    if (Math.hypot(event.clientX - last.startX, event.clientY - last.startY) < DRAG_START) return;
+    takeOver();
+  }
   last.x = event.clientX;
   last.y = event.clientY;
   if (pointers.size === 1) {
@@ -472,7 +477,7 @@ canvas.addEventListener('pointercancel', release);
 // a trackpad reaches the page as a wheel with Ctrl. The plain wheel sets the speed, except while cleaning.
 const ZOOM_FOV = { min: 12, max: 100 };
 function zoom(amount) {
-  stopTour();
+  takeOver();
   flight = null;
   camera.fov = fovGoal = THREE.MathUtils.clamp(camera.fov * Math.exp(amount), ZOOM_FOV.min, ZOOM_FOV.max);
   camera.updateProjectionMatrix();
@@ -683,7 +688,7 @@ function buildUi(abbey, startZone, overview) {
     forgetTour();
     if (select.value.startsWith(PLACE_PREFIX)) {
       const place = tourPlan.places.find((p) => `${PLACE_PREFIX}${p.id}` === select.value);
-      const [x, y, z, yaw, pitch] = tourPlan.chains[place.chain][place.from];
+      const [x, y, z, yaw, pitch] = groundKeys(place)[place.from];
       showZone(null, true);
       descend();
       goTo([x, y, z], 1.6, { yaw, pitch });
@@ -824,21 +829,29 @@ function tourFov() {
 
 function tourStops() {
   return tourPlan.places.filter((place) => !chosenPlaces || chosenPlaces.includes(place.id))
-    .map((place) => ({ ...place, keys: tourPlan.chains[place.chain] }));
+    .map((place) => {
+      const chain = headset?.active ? place.ground ?? place.chain : place.chain;
+      return { ...place, chain, keys: tourPlan.chains[chain] };
+    });
 }
+
+// The tour opens with a flight. In a headset, on the map or when going there directly, the same place is seen on foot.
+const groundKeys = (place) => tourPlan.chains[place.ground ?? place.chain];
 
 // Where a stopped tour would pick up again, to the very instant.
 let tourLeftAt = null;
 
-// On a phone the menu is folded away: leaving the tour brings out a button to come back to it.
+// On a phone the menu is folded away: whoever took the controls or left the tour gets a button of its own to come back.
 const tourResume = document.getElementById('tour-resume');
 const tourHint = document.getElementById('tour-hint');
 let tourHintSeen = false;
 
 function showTourButton() {
-  tourButton.setAttribute('aria-pressed', String(Boolean(tour) && !tour.held));
-  tourButton.textContent = tour?.held ? '▶ Reprendre' : tour ? '⏸ Pause' : tourLeftAt ? '▶ Reprendre la visite' : '▶ Lancer la visite guidée';
-  tourResume.hidden = Boolean(tour) || !tourLeftAt;
+  const away = tour ? tour.free : Boolean(tourLeftAt);
+  tourButton.setAttribute('aria-pressed', String(Boolean(tour) && !tour.held && !tour.free));
+  tourButton.textContent = away ? '▶ Reprendre la visite' : tour?.held ? '▶ Reprendre' : tour ? '⏸ Pause' : '▶ Lancer la visite guidée';
+  tourResume.hidden = !away;
+  tourResume.textContent = tour?.ended ? '▶ Reprendre la visite au lieu suivant' : '▶ Reprendre la visite';
 }
 
 // On a phone, the screen is left to the view: the menu stays behind a button in the bottom right corner, and
@@ -953,9 +966,75 @@ function stopTour() {
   showZone(abbeyZones.find((z) => z.id === document.getElementById('zone').value), true);
 }
 
+// The visitor takes the camera: the voice goes on telling the place, and the tour keeps count of where the guide is.
+function takeOver() {
+  if (!tour || tour.free || tour.phase === 'next' || tour.phase === 'darkening') return;
+  if (tour.phase === 'loading') {
+    fadeLayer.classList.remove('dark');
+    freezeLayer.classList.remove('held');
+    tour.phase = 'walking';
+  }
+  tourHintSeen = true;
+  tourHint.hidden = true;
+  tour.free = true;
+  tour.ended = false;
+  tour.glide = null;
+  tour.pace = speed;
+  velocity.set(0, 0, 0);
+  setSpeed(WALKING_SPEED);
+  showTourButton();
+  showTourProgress();
+}
+
+// The guide takes the camera back. Returns whether it had been let go.
+function giveBack() {
+  if (!tour?.free) return false;
+  tour.free = false;
+  tour.held = false;
+  keys.clear();
+  velocity.set(0, 0, 0);
+  setSpeed(tour.pace);
+  fovGoal = tourFov();
+  showTourButton();
+  return true;
+}
+
+// Back to where the guide is by now: a few steps away the camera glides there, otherwise it goes through the fade.
+const GLIDE_REACH = 3;
+// Nothing stands in the way up in the sky.
+const GLIDE_REACH_FLYING = 80;
+const GLIDE_TIME = 1.6;
+function resumeTour() {
+  const { ended } = tour;
+  giveBack();
+  if (ended) {
+    jumpTour(1);
+    return;
+  }
+  const from = { position: camera.position.clone(), yaw: look.yaw, pitch: look.pitch, clock: 0 };
+  placeOnTour();
+  const near = !headset?.active && from.position.distanceTo(camera.position) < (Math.min(from.position.z, camera.position.z) > OVERVIEW_HEIGHT ? GLIDE_REACH_FLYING : GLIDE_REACH);
+  if (near) {
+    tour.glide = from;
+    setCurrentPlace(tour.stops[tour.index].id);
+  } else {
+    // The last picture held during the change must be the one the visitor was looking at.
+    camera.position.copy(from.position);
+    look.yaw = from.yaw;
+    look.pitch = from.pitch;
+    tour.target = tour.index;
+    tour.resumeAt = tour.time;
+    tour.phase = 'next';
+  }
+  applyLook();
+  if (near) placeOnTour();
+  showTourProgress();
+}
+
 function toggleTour() {
   if (!cloud) return;
-  if (tour) tour.held = !tour.held;
+  if (tour?.free) resumeTour();
+  else if (tour) tour.held = !tour.held;
   else startTour();
   showTourButton();
   if (tour) showTourProgress();
@@ -964,6 +1043,7 @@ function toggleTour() {
 // Leave for another place of the tour, through the same fade. Several presses add up.
 function jumpTour(delta) {
   if (!tour) return;
+  giveBack();
   const count = tour.stops.length;
   const from = tour.target ?? Math.max(tour.index, 0);
   tour.target = (from + delta + count) % count;
@@ -1052,7 +1132,7 @@ function showTourProgress() {
     return;
   }
   setText(tourPlace, `Lieu ${tour.index + 1} sur ${count} : ${placeTexts.places[stop.id].title}`);
-  setText(tourLeft, tour.held || tour.reading ? `en pause · ${clock}`
+  setText(tourLeft, tour.free ? `${tour.ended ? 'lieu terminé' : 'vous avez la main'} · ${clock}` : tour.held || tour.reading ? `en pause · ${clock}`
     : tour.phase === 'walking' ? clock : 'chargement…');
 }
 
@@ -1065,7 +1145,8 @@ function seekTour(seconds) {
   const here = tour.stops[tour.index];
   const there = tour.stops[index];
   closeDetail();
-  if (tour.phase === 'walking' && tour.target === undefined && here?.chain === there.chain && Math.abs(time - tour.time) < SEEK_KEEP_PLACE) {
+  const wasFree = giveBack();
+  if (!wasFree && tour.phase === 'walking' && tour.target === undefined && here?.chain === there.chain && Math.abs(time - tour.time) < SEEK_KEEP_PLACE) {
     tour.index = index;
     tour.time = time;
     setCurrentPlace(there.id);
@@ -1141,7 +1222,19 @@ function placeOnTour() {
   camera.position.set(value(0), value(1), value(2));
   look.yaw = value(3);
   look.pitch = value(4);
+  if (tour.glide) glideBack(tour.glide);
   applyLook();
+}
+
+// Blends from where the visitor had gone to where the guide is, by the shorter turn.
+function glideBack({ position, yaw, pitch, clock }) {
+  const share = Math.min(clock / GLIDE_TIME, 1);
+  const k = share * share * (3 - 2 * share);
+  const turn = Math.atan2(Math.sin(look.yaw - yaw), Math.cos(look.yaw - yaw));
+  camera.position.lerpVectors(position, camera.position, k);
+  look.pitch = pitch + (look.pitch - pitch) * k;
+  look.yaw -= turn * (1 - k);
+  if (share === 1) tour.glide = null;
 }
 
 // Preloaded tour: every node the tour will ask for is computed from its key positions without loading
@@ -1334,6 +1427,8 @@ function arriveAtNextPlace() {
   tour.time = tour.resumeAt ?? stop.from;
   tour.resumeAt = undefined;
   tour.warmed = false;
+  tour.ended = false;
+  tour.glide = null;
   // What hid things from the last view says nothing about this one.
   cloud.occlusion = null;
   cloud.warm([]);
@@ -1351,8 +1446,11 @@ function cueVoice() {
   voice.cue(stop.id, tour.time - stop.from);
 }
 
+// Once the visitor has the camera, the speed is theirs: the story keeps the pace it had.
+const tourPace = () => (tour?.free ? tour.pace : speed);
+
 function followVoice() {
-  voice.follow(tour?.phase === 'walking' && tour.target === undefined && !tour.held && !tour.reading, speed / TOUR_SPEED);
+  voice.follow(tour?.phase === 'walking' && tour.target === undefined && !tour.held && !tour.reading, tourPace() / TOUR_SPEED);
 }
 
 function holdLastPicture() {
@@ -1361,6 +1459,17 @@ function holdLastPicture() {
   freezeLayer.height = canvas.height;
   freezeLayer.getContext('2d').drawImage(canvas, 0, 0);
   freezeLayer.classList.add('held');
+}
+
+// A device that struggles draws late while the sound goes on. The walk then hurries, so that the camera shows what
+// is being said. Slower or faster than the voice can follow, the two part by design.
+const CATCH_UP = 2;
+function catchUpWithVoice(dt, pace) {
+  const stop = tour.stops[tour.index];
+  const rate = pace / TOUR_SPEED;
+  if (!voice.speaking || voice.place !== stop.id || rate < 0.99 || rate > MAX_RATE) return;
+  const late = stop.from + voice.audio.currentTime - tour.time;
+  if (late > 0.25) tour.time = Math.min(tour.time + Math.min(late * dt, CATCH_UP * dt), stop.to);
 }
 
 const TOUR_SHOW_EVERY = 250;
@@ -1387,18 +1496,28 @@ function stepTour(dt) {
       tour.phase = 'walking';
     }
   } else if (tour.phase === 'walking' && !tour.held && !tour.reading) {
-    tour.time += dt * speed / TOUR_SPEED;
-    placeOnTour();
+    const pace = tourPace();
+    tour.time += dt * pace / TOUR_SPEED;
+    catchUpWithVoice(dt, pace);
+    if (tour.glide) tour.glide.clock += dt;
+    if (!tour.free) placeOnTour();
     const stop = tour.stops[tour.index];
     const next = tour.stops[tour.index + 1];
     const onFoot = next && next.chain === stop.chain && next.from === stop.to;
-    if (!onFoot && !tour.warmed && stop.to - tour.time < WARM_LEAD) {
+    if (!onFoot && !tour.warmed && !tour.free && stop.to - tour.time < WARM_LEAD) {
       tour.warmed = true;
       warmNextPlace();
     }
-    if (tour.time >= stop.to && voice.speaking && tour.waited < VOICE_MAX_WAIT && speed <= TOUR_SPEED * MAX_RATE) {
+    if (tour.time >= stop.to && voice.speaking && tour.waited < VOICE_MAX_WAIT && pace <= TOUR_SPEED * MAX_RATE) {
       tour.waited = (tour.waited ?? 0) + dt;
       tour.time = stop.to;
+    } else if (tour.time >= stop.to && tour.free) {
+      // The visitor is not in the next place: its story waits until they come back to the tour.
+      tour.time = stop.to;
+      if (!tour.ended) {
+        tour.ended = true;
+        showTourButton();
+      }
     } else if (tour.time >= stop.to) {
       if (onFoot) {
         tour.index += 1;
@@ -1428,7 +1547,7 @@ let placeSeen = null;
 let placeCheckAt = 0;
 function buildPlaceMarks(abbey) {
   placeMarks = tourPlan.places.flatMap((place) => {
-    const keys = tourPlan.chains[place.chain].slice(place.from, place.to + 1);
+    const keys = groundKeys(place).slice(place.from, place.to + 1);
     return keys.filter((_, i) => i % 3 === 0).map(([x, y, z]) => ({ x, y, z, id: place.id }));
   });
   for (const zone of abbey.zones) {
@@ -1452,7 +1571,7 @@ function placeAt({ x, y, z }) {
 }
 
 function watchPlace(now) {
-  if (tour || flight || now - placeCheckAt < PLACE_CHECK_EVERY || !document.getElementById('welcome').hidden) return;
+  if ((tour && !tour.free) || flight || now - placeCheckAt < PLACE_CHECK_EVERY || !document.getElementById('welcome').hidden) return;
   placeCheckAt = now;
   const here = placeAt(camera.position);
   // Twice in a row, so that walking along a wall does not make the title flicker.
@@ -1492,7 +1611,7 @@ function setCurrentPlace(id) {
   currentPlace = id;
   showStory();
   drawRoute();
-  if (tour) document.getElementById('zone').value = `${PLACE_PREFIX}${id}`;
+  if (tour && id) document.getElementById('zone').value = `${PLACE_PREFIX}${id}`;
   if (!id) return;
   showPlaceTitle(placeTexts.places[id]);
 }
@@ -1582,7 +1701,9 @@ function onMap(x, y, z) {
 function setupMap() {
   document.getElementById('map-image').src = mapImageUrl;
   document.getElementById('map-svg').setAttribute('viewBox', `0 0 ${mapProjection.width} ${mapProjection.height}`);
-  for (const keys of tourPlan.chains) {
+  const flights = tourPlan.places.filter((place) => place.ground !== undefined).map((place) => place.chain);
+  for (const [chain, keys] of tourPlan.chains.entries()) {
+    if (flights.includes(chain)) continue;
     const line = document.createElementNS(SVG_NS, 'polyline');
     line.setAttribute('points', keys.filter((_, i) => i % ROUTE_KEY_STEP === 0).map(([x, y, z]) => onMap(x, y, z).map((n) => n.toFixed(1)).join(',')).join(' '));
     mapRoute.append(line);
@@ -1595,7 +1716,7 @@ function drawRoute() {
     mapHere.setAttribute('points', '');
     return;
   }
-  const keys = tourPlan.chains[place.chain].slice(place.from, place.to + 1);
+  const keys = groundKeys(place).slice(place.from, place.to + 1);
   mapHere.setAttribute('points', keys.filter((_, i) => i % ROUTE_KEY_STEP === 0).map(([x, y, z]) => onMap(x, y, z).map((n) => n.toFixed(1)).join(',')).join(' '));
 }
 
@@ -1623,7 +1744,7 @@ function step(dt) {
   }
   if (tour) {
     stepTour(dt);
-    return;
+    if (!tour.free) return;
   }
   if (flight) {
     flight.t = Math.min(flight.t + dt / flight.duration, 1);
@@ -1736,7 +1857,7 @@ function lightenLoad() {
 function watchPace(now) {
   const gap = now - lastPicture;
   lastPicture = now;
-  if (isTouch || tour?.phase !== 'walking' || tour.held || tour.reading || gap > 250) return;
+  if (isTouch || tour?.phase !== 'walking' || tour.free || tour.held || tour.reading || gap > 250) return;
   picturesSeen += 1;
   if (gap > 1.5 * refreshTime * refreshEvery) picturesLate += 1;
   if (picturesSeen < LATE_WINDOW) return;
@@ -1871,6 +1992,7 @@ const colorNote = document.getElementById('color-note');
 const COLOR_NOTE_TIME = 7000;
 const COLOR_DISSOLVE_WAIT = 1200;
 const COLOR_NOTES = {
+  waiting: 'La visite commence dans un instant, le temps de charger les couleurs.',
   shown: 'Couleurs, végétation et une partie des toitures sont interprétées, à partir du relevé laser.',
   inside: 'Salle habillée avec des photos de l’abbaye. Ce qu’elles ne montrent pas est reconstitué.',
   room: 'Cette salle n’est pas prête en couleurs : la voici dans le relevé laser.',
@@ -1926,7 +2048,6 @@ function watchColor(now) {
 
 async function setColor(wanted) {
   colorWanted = wanted;
-  try { localStorage.setItem('color', wanted ? '1' : ''); } catch { /* private mode */ }
   showColorButton();
   dirty = true;
   if (!wanted || colorScene?.ready) return;
@@ -1948,13 +2069,18 @@ async function setColor(wanted) {
 function setupColor() {
   if (!colorAvailable || options.has('nettoyage')) return;
   colorButton.hidden = false;
-  document.getElementById('color-choice').hidden = false;
   document.getElementById('color-credit').hidden = false;
-  let last = false;
-  try { last = localStorage.getItem('color') === '1'; } catch { /* private mode */ }
-  document.getElementById(last ? 'look-color' : 'look-laser').checked = true;
-  colorButton.addEventListener('click', () => setColor(!colorWanted));
+  colorButton.addEventListener('click', () => {
+    setColor(!colorWanted);
+    try { localStorage.setItem('colorOff', colorWanted ? '' : '1'); } catch { /* private mode */ }
+  });
   showColorButton();
+}
+
+// In colour unless the visitor went back to the points last time.
+function colorByDefault() {
+  if (colorButton.hidden) return false;
+  try { return localStorage.getItem('colorOff') !== '1'; } catch { return true; }
 }
 
 // On by default in the guided tour, with a button to silence it. The music goes down while it speaks.
@@ -1980,10 +2106,24 @@ function setupVoice() {
   let off = false;
   try { off = localStorage.getItem('voiceOff') === '1'; } catch { /* private mode */ }
   voice.setEnabled(!off);
-  document.getElementById('voice-wanted').checked = !off;
   voiceButton.addEventListener('click', () => setVoice(!voice.enabled));
   // A hidden tab no longer draws, so the tour stands still: the voice waits with it.
   document.addEventListener('visibilitychange', () => { if (document.hidden) voice.follow(false, 1); });
+}
+
+// The tour opens with the abbey seen from the sky, which is worth a short wait for the colours. Whoever starts
+// moving about in the meantime is left alone.
+const COLOR_HEAD_START = 10000;
+async function openTour(colours) {
+  await ready;
+  if (!cloud || tour) return;
+  const before = camera.position.clone();
+  const { yaw, pitch } = look;
+  if (colours && !colorScene?.ready) {
+    tellColor('waiting');
+    await Promise.race([colours, new Promise((resolve) => setTimeout(resolve, COLOR_HEAD_START))]);
+  }
+  if (!tour && !flight && camera.position.distanceTo(before) < 0.01 && look.yaw === yaw && look.pitch === pitch) startTour();
 }
 
 let music;
@@ -2038,47 +2178,35 @@ function setupMusic() {
       music.play();
     }
   });
-  let guided = false;
-  const stepMode = document.getElementById('step-mode');
-  const stepMusic = document.getElementById('step-music');
-  const choose = (wantsTour) => {
-    guided = wantsTour;
-    stepMode.hidden = true;
-    stepMusic.hidden = false;
-    document.getElementById('voice-choice').hidden = !guided;
-    document.getElementById('enter-music').focus();
-  };
   const total = tourPlan.places.reduce((sum, place) => sum + place.to - place.from, 0);
-  document.getElementById('guided-note').textContent = `Un parcours de ${Math.round(total / 60)} minutes, commenté à voix haute, du dehors jusqu'au cœur de l'abbaye.`;
-  document.getElementById('enter-guided').addEventListener('click', () => choose(true));
-  document.getElementById('enter-free').addEventListener('click', () => choose(false));
-  const enter = (withMusic) => {
+  document.getElementById('guided-note').textContent = `Un parcours de ${Math.round(total / 60)} minutes, commenté à voix haute, du ciel jusqu'au cœur de l'abbaye.`;
+  const enter = ({ guided, inHeadset = false }) => {
     welcome.hidden = true;
     // Kept back until now: on a phone it would sit half under the welcome card.
     document.getElementById('help').hidden = guided;
-    if (guided) setVoice(document.getElementById('voice-wanted').checked);
-    if (withMusic) music.play();
-    if (colorAvailable && document.getElementById('look-color').checked) setColor(true);
+    if (guided) voice.unlock();
+    const colours = colorByDefault() ? setColor(true) : null;
     canvas.focus();
     onEnter();
-    if (!document.getElementById('vr-choice').hidden && document.getElementById('vr-wanted').checked) enterHeadset();
-    if (guided) ready.then(() => { if (cloud && !tour) startTour(); });
+    if (inHeadset) enterHeadset();
+    if (guided) openTour(inHeadset ? null : colours);
     callForGuide();
   };
-  document.getElementById('enter-music').addEventListener('click', () => enter(true));
-  document.getElementById('enter-silent').addEventListener('click', () => enter(false));
+  document.getElementById('enter-guided').addEventListener('click', () => enter({ guided: true }));
+  document.getElementById('enter-headset').addEventListener('click', () => enter({ guided: true, inHeadset: true }));
+  document.getElementById('enter-free').addEventListener('click', () => enter({ guided: false }));
   document.getElementById('enter-guided').focus();
 }
 
 // A tour of the interface itself: each pop-in points at one control and says what it is for.
 const GUIDE_STEPS = [
-  { target: '#tour', title: 'La visite guidée', text: 'Lance un parcours commenté de toute l’abbaye, et le met en pause à tout moment. Un clic dans l’image ou un déplacement vous rend la main ; ce bouton vous ramène ensuite à l’instant exact où vous en étiez.' },
+  { target: '#tour', title: 'La visite guidée', text: 'Lance un parcours commenté de toute l’abbaye, et le met en pause à tout moment. Glissez dans l’image ou déplacez-vous pour prendre la main : la voix continue de raconter le lieu, et ce bouton vous ramène ensuite là où en est le guide.' },
   { target: '#tour-progress', title: 'L’avancement de la visite', text: 'Comme pour une vidéo, glissez le curseur jaune pour aller à n’importe quel moment. De chaque côté, les boutons mènent au lieu précédent et au lieu suivant.' },
   { target: '.speed', title: 'La vitesse de défilement', text: 'Règle l’allure de la visite guidée ou de vos déplacements. La molette de la souris et les touches + et − font de même. Sur un pavé tactile, pincer zoome dans l’image.' },
   { target: '#vr-open', title: 'Le casque de réalité virtuelle', text: 'Passe la visite dans le casque et la commande aux manettes. Une aide y rappelle chaque bouton.' },
   { target: '#story-toggle', title: 'Les explications', text: 'Affiche un court texte sur le lieu où vous êtes, avec une version détaillée à la demande. La visite guidée attend pendant la lecture du texte détaillé.' },
   { target: '#voice', title: 'La voix off', text: 'Pendant la visite guidée, une voix raconte chaque lieu. Ce bouton la coupe ou la rétablit. La musique baisse d’elle-même quand la voix parle.' },
-  { target: '#color', title: 'L’abbaye en couleurs', text: 'Remplace le relevé laser par un modèle en couleurs, au même endroit. Il couvre les extérieurs, le cloître, l’église, la salle Saint-Benoît et la boutique ; dans les autres salles, la visite revient au relevé laser. Les couleurs sont interprétées.' },
+  { target: '#color', title: 'L’abbaye en couleurs', text: 'Passe du modèle en couleurs au relevé laser, en niveaux de gris, au même endroit. Il couvre les extérieurs, le cloître, l’église, la salle Saint-Benoît et la boutique ; dans les autres salles, la visite revient au relevé laser. Les couleurs sont interprétées.' },
   { target: '#mute', title: 'La musique', text: 'Ce bouton la lance ou la coupe, le bouton voisin permet de choisir un morceau et le volume.' },
   { target: '.minimap', title: 'Le plan', text: 'Le point orange indique où vous êtes, et le triangle dans quelle direction vous regardez. Pendant la visite guidée, le parcours s’y dessine.' },
   { target: '#goto', title: 'Se rendre à', text: 'Emmène directement vers un lieu de la visite, ou vers une zone du relevé.' },
@@ -2186,6 +2314,7 @@ async function setupHeadset() {
     toggleTour,
     jumpTour,
     stopTour,
+    takeOver,
     music,
     fadeLayer,
     skyShader: SKY_SHADER,
@@ -2197,6 +2326,7 @@ async function setupHeadset() {
     get speed() { return speed; },
     get placeText() { return currentPlace && placeTexts.places[currentPlace]; },
     leftHeadset() {
+      changeOpening();
       if (improved) cloud.occlusion = null;
       flight = null;
       resize();
@@ -2204,8 +2334,20 @@ async function setupHeadset() {
     },
   });
   document.getElementById('vr-open').hidden = false;
-  document.getElementById('vr-choice').hidden = false;
+  document.getElementById('enter-headset').hidden = false;
   document.getElementById('vr-open').addEventListener('click', enterHeadset);
+}
+
+// The flight that opens the tour is for the screen, the walk for the headset: both last as long.
+function changeOpening() {
+  if (!tour) return;
+  const { chain } = tour.stops[tour.index] ?? {};
+  tour.stops = tourStops();
+  const stop = tour.stops[tour.index];
+  if (!stop || stop.chain === chain || tour.free || tour.target !== undefined) return;
+  tour.target = tour.index;
+  tour.resumeAt = tour.time;
+  if (tour.phase !== 'darkening') tour.phase = 'next';
 }
 
 function enterHeadset() {
@@ -2214,7 +2356,7 @@ function enterHeadset() {
   // High above the abbey is no place to find oneself in a headset: start on the ground, where the tour does.
   if (!tour && camera.position.z > OVERVIEW_HEIGHT) {
     const first = tourPlan.places[0];
-    const [x, y, z, yaw, pitch] = tourPlan.chains[first.chain][first.from];
+    const [x, y, z, yaw, pitch] = groundKeys(first)[first.from];
     camera.position.set(x, y, z);
     look.yaw = yaw;
     look.pitch = pitch;
@@ -2222,7 +2364,7 @@ function enterHeadset() {
     setSpeed(WALKING_SPEED);
   }
   cloud.occlusion = null;
-  headset.enter().catch((error) => {
+  headset.enter().then(changeOpening).catch((error) => {
     console.error(error);
     showError("Le casque n'a pas pu démarrer. Réessayez depuis le navigateur du casque.");
   });
@@ -2270,7 +2412,6 @@ async function start() {
     const { setupCleanup } = await import('./cleanup.js');
     cleanup = setupCleanup({ canvas, camera, renderer, cloud, look });
     document.getElementById('enter-free').click();
-    document.getElementById('enter-silent').click();
   }
   await setupHeadset();
   if (preloadWanted) await setupPreload();

@@ -20,7 +20,9 @@ Vue d'ensemble :
 | `coarse_points.py` | Relit les niveaux grossiers depuis le Blob | Local | Cache `.npz` |
 | `air_mask.py` | Masque de ce qui flotte dans l'air | Local | `air-mask.bin` |
 | `speck_mask.py` | Masque des points isolés et des boules d'échos | Local | `speck-mask.bin` |
-| `plan_tour.py` | Calcule le parcours | Local | `tour.json` |
+| `plan_tour.py` | Calcule le parcours | Local | `pipeline/tour_plan.json` |
+| `aim_tour.py` | Dirige la caméra vers ce que dit la voix, ajoute le vol d'ouverture | Local | `tour.json` |
+| `clean_color.py` | Nettoie le modèle en couleurs | Local | `color/scene.bin`, `color/scene.json` |
 | `minimap.py` | Dessine le plan isométrique | Local | `minimap.png`, `minimap.json` |
 | `people_mask.py` | Masque de l'équipe de relevé et des trépieds | Local | `people-mask.bin` |
 
@@ -189,8 +191,18 @@ S'y ajoutent les cellules à moins de 30 cm de chaque position de scanner (`SCAN
 ## 9. Parcours : `plan_tour.py`
 
 ```bash
-python pipeline/plan_tour.py cache app/src/air-mask.bin,app/src/speck-mask.bin app/src/tour.json [controle.png]
+python pipeline/plan_tour.py cache app/src/air-mask.bin,app/src/speck-mask.bin pipeline/tour_plan.json [controle.png]
+python pipeline/aim_tour.py
 ```
+
+### Le regard : `aim_tour.py`
+
+`plan_tour.py` trouve où marcher et balaie les espaces ouverts, sans connaître le texte. `aim_tour.py` reprend ce plan et tourne la caméra vers ce dont parle la voix. Il ne demande ni cache de points ni secret.
+
+- **`CUES`** : pour chaque lieu, les premiers mots d'une phrase et le point à regarder à partir de là. `None` rend le regard au plan. Le mouvement commence 1,6 s avant la phrase (`EARLY`) et ne dépasse pas 21° par seconde.
+- **`PACES`** : où la marche attend, ou prend de l'avance, pour rester devant ce qui est décrit.
+- **`FLIGHT`, `FLIGHT_LOOKS`** : le vol d'ouverture, position et point regardé, seconde par seconde.
+- **`voice_times.json`** : la date de chaque phrase, tirée des enregistrements bruts. Il est réécrit quand `data/voice/` est présent. Après une modification du texte, relancer le script.
 
 ### Les arrêts : `ROUTE`
 
@@ -282,3 +294,13 @@ flowchart LR
 ```
 
 Pour toute modification postérieure à la conversion, seules les étapes à partir du changement sont à refaire, et le Blob ne bouge pas.
+
+## Modèle en couleurs : `clean_color.py`
+
+```bash
+python pipeline/clean_color.py
+```
+
+Le modèle en couleurs a été reconstruit depuis le relevé brut : il ignorait le nettoyage fait à la main sur les points. Le script télécharge `nettoyage.json` et retire ce qui tombe dans les cellules nettoyées ou masquées, les petits morceaux qui flottent et les feuilles isolées. Il ne touche ni aux tuiles ni aux grands morceaux du bâti qui sont hors de ces cellules. Il faut `numpy`, `scipy` et Node, avec les dépendances de `app/` installées.
+
+À relancer après chaque nouveau nettoyage à la main, puis déployer : le bouton du site n'agit que sur les points.

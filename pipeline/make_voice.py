@@ -63,12 +63,17 @@ def paragraph_cuts(name, text):
     return cuts
 
 
+def fit(spoken, cuts, room):
+    """How fast to play a recording, and how long to pause between its paragraphs, to fill the time there is."""
+    free = room - LEAD - TAIL
+    tempo = min(max(spoken / max(free - PAUSE[0] * cuts, 1), PACE[0]), PACE[1])
+    return tempo, min(max((free - spoken / tempo) / cuts, 0), PAUSE[1]) if cuts else 0
+
+
 def assemble(name, text, room):
     raw, out = RAW / f"{name}.mp3", OUT / f"{name}.mp3"
     cuts, spoken = paragraph_cuts(name, text), length(raw)
-    free = room - LEAD - TAIL
-    tempo = min(max(spoken / max(free - PAUSE[0] * len(cuts), 1), PACE[0]), PACE[1])
-    pause = min(max((free - spoken / tempo) / len(cuts), 0), PAUSE[1]) if cuts else 0
+    tempo, pause = fit(spoken, len(cuts), room)
     edges = [0, *cuts, spoken]
     parts = [f"[0:a]atrim={a:.3f}:{b:.3f},asetpts=PTS-STARTPTS,aresample=44100,atempo={tempo:.4f}"
              f"{f',apad=pad_dur={pause:.3f}' if b != spoken and pause else ''}[p{i}]"
