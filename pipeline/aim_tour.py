@@ -1,0 +1,206 @@
+"""Point the camera of the guided tour at what the voice is saying, and open the tour with a flight over the abbey.
+
+plan_tour.py finds where to walk, and sweeps the gaze over open spaces without knowing the text. Here each cue names
+the first words of a sentence and what to look at from then on: a point of the abbey, or a direction in a room.
+None gives the gaze back to the plan. The sentences are dated from the recordings (see make_voice.py); those dates
+are kept in voice_times.json, as the raw recordings are not in Git.
+Reads pipeline/tour_plan.json, writes app/src/tour.json: python pipeline/aim_tour.py
+"""
+import json
+import re
+
+import numpy as np
+from scipy.interpolate import CubicSpline
+from scipy.ndimage import gaussian_filter1d
+
+import make_voice as voice
+
+PIPELINE = voice.ROOT / "pipeline"
+STEP = 0.1
+EARLY = 1.6             # seconds: the turn starts before the sentence, so that it is over when the words are said
+MAX_TURN = np.radians(21) * STEP
+MAX_TILT = np.radians(9) * STEP
+DRIFT = np.radians(4)   # a long look is never quite still
+DRIFT_TIME = 22.0
+
+
+def turned(yaw, pitch=0.05):
+    """A direction rather than a point, for the rooms: degrees from the east, counterclockwise."""
+    return np.radians(yaw), pitch
+
+
+GARTH, WELL = (-2, 14, 0), (-7, 13.5, -1.2)
+WEST_ARCADE, REFEND = (-11, 14, 0), (-14.5, -5, 2)
+READER, TRANSEPT_SOUTH = (-0.6, -12, 0), (22.8, 12, 0)
+ALTAR, NICHE = (36.7, 25.1, 0), (35, 20.5, 0.4)
+LAST_APSE, DRAGONS = (31, 14, 1.5), (28.3, 12, 3.7)
+NORTH_APSE, CUPBOARD = (37, 33, 1), (18.3, 17.5, 0)
+PRESS, ARCH = (-17.5, 33, 0), (-18.5, 17, -1.2)
+CORNER = (-8.5, 37, 2.2)
+
+CUES = {
+    "entree": [("Nous voici", (-30, 3, 0.3)), ("Ici, on", None), ("L’arrachement", (-13, 13, 1.5)), ("Et dehors", None)],
+    "cloitre": [
+        ("Voici le cloître", WELL), ("Il n’était pas", None), ("Les belles arcades", WEST_ARCADE),
+        ("Le gothique", (14, 5, 0)), ("Levez les yeux", (2, 31, 4.5)), ("Celle de l’ouest", (-9, 19, 1.5)),
+        ("Celles du nord", (6, 29.5, 2)), ("L’âge d’or", None)],
+    "salle_capitulaire": [
+        ("Les trois ouvertures", (15.5, 5.5, 0.3)), ("Mais plus d’un siècle", (23, 2.5, 2)),
+        ("Admirez les voûtes", (24, 6, 3)), ("Pas de chapiteau", (19, 5, 1.6)), ("Après la Révolution", None)],
+    "grand_refectoire": [
+        ("Nous sommes", (-7, -7, 0.5)), ("Vers 1200", (-5, -14, 1)), ("Cherchez dans le mur", READER),
+        ("Au seizième siècle", None), ("Puis, vers 1620", REFEND), ("Pour cela", (-6, 3, 1)),
+        ("Sur ce mur", (-14.5, -5, 3)), ("Et dans les angles", (-15.5, -10.5, 1)), ("Pourquoi un réfectoire", None),
+        ("Comme pour l’église", (6, 32, 2))],
+    "boutique": [
+        ("De l’autre côté", turned(235, 0.12)), ("C’était le petit", turned(285, 0.1)), ("environ soixante-dix", turned(330)),
+        ("Au-dessus", turned(328, 0.38)), ("En sortant", turned(48))],
+    "galerie_ouest": [
+        ("Regardez les corbeaux", (-15.8, 13, 2.8)), ("Le calcaire", (-15, 17, -1.2)), ("Il représente", (-14, 21, -1.2)),
+        ("Il s’agit", (-12.6, 26, -1)), ("Et le baron", None)],
+    "ancienne_cuisine": [("L’un donnait", turned(340)), ("L’autre donnait", turned(265)), ("L’emplacement", None),
+                         ("Et une porte", turned(202))],
+    "mur_ouest": [
+        ("Longeons", (-19, 13, 1)), ("L’autre a été", None), ("Là se trouvait", (-19.5, 11, 0.5)),
+        ("On voit encore", (-19.5, 10, 0)), ("Les ouvertures", (-18, 17, 3.2)), ("Regardez maintenant", ARCH),
+        ("L’explication", (-17.5, 20, -2)), ("Par sécurité", (-17, 22, 0)), ("Plus loin, un pressoir", PRESS),
+        ("Nous sommes ici", None)],
+    "nef": [
+        ("À l’angle", CORNER), ("Juste en dessous", (-7.5, 36.5, -0.6)), ("La nef se composait", None),
+        ("À droite", (16, 29.5, 2)), ("À gauche", (17, 40, -0.5)), ("Que s’est-il", None)],
+    "croisee": [
+        ("Une grille", (32, 27, 0)), ("Au-delà", ALTAR), ("De chaque côté", None), ("Levez les yeux", turned(150, 0.75)),
+        ("Elle soutenait", turned(75, 0.7)), ("La corde", turned(40, 0.3)), ("Et pour monter", (36, 34, 2.5)),
+        ("Au sol", (29, 21.5, -2.2)), ("Quant aux deux", (30, 17, 2.5)), ("Mais avançons", ALTAR)],
+    "abside": [
+        ("Nous voici", ALTAR), ("À la Révolution", None), ("Presque deux siècles", ALTAR),
+        ("Dans le mur", NICHE), ("Et sous nos pieds", (35.5, 24, -1.8))],
+    "transept_nord": [
+        ("Combien d’autels", NORTH_APSE), ("un dans l’abside", ALTAR), ("Mais un inventaire", NORTH_APSE),
+        ("Sans doute dans une crypte", (28, 28, -2)), ("Et une fouille", (30, 32, -2)), ("L’absidiole qui", NORTH_APSE),
+        ("Et c’est de ce côté", (30, 45, 0))],
+    "absidioles_sud": [
+        ("De l’autre côté", (33, 18, 1)), ("À l’entrée", (32, 17.5, 2.6)), ("Tous, sauf un", LAST_APSE),
+        ("En haut à droite", DRAGONS), ("Au douzième siècle", LAST_APSE), ("Imaginez aussi", (31, 13.5, 3)),
+        ("Le matin", (33, 13, 1.2)), ("Dans ce bras", (21, 15, 0.5)), ("Une petite porte", TRANSEPT_SOUTH),
+        ("La troisième", (20, 23, 0)), ("À côté", CUPBOARD)],
+    "cote_est": [
+        ("Regardez le chevet", (34.5, 20.5, 2)), ("Le matin", (35, 23, 1.5)), ("Tout près", None),
+        ("Le granite cède", (32, 13, 1)), ("À la place", (29, 8, 0)), ("Plus loin, on", (27.5, 1.5, 0)),
+        ("Au-dessus", (27, 2, 3.5)), ("Le terrain", (31, 9, 1)), ("En haut", (33, 22, 3)), ("En bas", (31, -25, -3)),
+        ("Ce ruisseau", (45, -35, -3)), ("Mais il", (52, -25, -3)), ("Plus loin commence", (30, -60, 0)),
+        ("De l’eau", None)],
+    "passage_champs": [("Une autre association", (4, 3, 0)), ("Et les moines", (-6, 8, 0.5))],
+    "retour_cloitre": [("Nous revoici", GARTH), ("Merci", (-10, 12, 0.6))],
+}
+# Where the walk waits or hurries: at this second of the place, stand where the plan had put us at that other second.
+PACES = {
+    "nef": [(31, 31), (46, 31), (70, 70)],
+    "abside": [(13, 13), (33, 13), (41, 41)],
+    # Away from the east wall early, to see the reader's pulpit in it.
+    "grand_refectoire": [(1, 29), (13, 39), (24, 39.5), (36, 44), (50, 50)],
+}
+
+# The flight, second by second of the first place: where the drone is, then what it looks at.
+FLIGHT = [
+    (0, (66, -66, 44)), (9, (50, -46, 33)), (22, (54, -4, 29)), (34, (32, 50, 30)), (46, (-6, 66, 31)),
+    (57, (-36, 46, 38)), (67, (-42, 14, 43)), (78, (-54, -16, 24)), (90, (-41, -20.5, 5))]
+FLIGHT_LOOKS = [
+    (0, (0, 4, 0)), (13, (0, 6, 0)), (24, (2, 10, 0)), (33, (-4, 12, -1)), (39, (4, -30, 0)), (44, (12, -34, 0)), (49, (2, 6, 0)),
+    (64, (0, 10, 0)), (76, (-8, 8, 0)), (90, (-24, -3, 0.5))]
+
+
+def phrase_times(places):
+    """When each sentence starts, in seconds from the beginning of its place."""
+    kept = PIPELINE / "voice_times.json"
+    if not voice.RAW.exists():
+        return json.loads(kept.read_text())
+    texts, times = json.loads((PIPELINE / "narration.json").read_text()), {}
+    for place in places:
+        name, room = place["id"], place["to"] - place["from"]
+        text = voice.BREAK.join(texts[name])
+        cuts, spoken = voice.paragraph_cuts(name, text), voice.length(voice.RAW / f"{name}.mp3")
+        tempo, pause = voice.fit(spoken, len(cuts), room)
+        starts = json.loads((voice.RAW / f"{name}.json").read_text())["character_start_times_seconds"]
+        times[name] = [[round(voice.LEAD + starts[found.start(1)] / tempo + pause * sum(cut < starts[found.start(1)] for cut in cuts), 1), found.group(1)]
+                       for found in re.finditer(r"\s*([^.!?;:\n]+[.!?;:]*)", text) if found.group(1).strip()]
+    kept.write_text(json.dumps(times, ensure_ascii=False, indent=0))
+    return times
+
+
+def calm(values, most, blur):
+    """No faster than this either way, then rounded off."""
+    values = values.copy()
+    for order in (range(1, len(values)), range(len(values) - 2, -1, -1)):
+        for i in order:
+            before = values[i - order.step]
+            values[i] = np.clip(values[i], before - most, before + most)
+    return gaussian_filter1d(values, blur / STEP, mode="nearest")
+
+
+def aim(keys, places, times):
+    keys = np.array(keys, float)
+    seconds = np.arange(0, len(keys) - 1 + STEP / 2, STEP)
+    planned = np.array([np.interp(seconds, np.arange(len(keys)), column) for column in keys.T]).T
+    clock = seconds.copy()
+    for place in places:
+        if place["id"] in PACES:
+            now, planned_at = (place["from"] + np.array(column) for column in zip(*PACES[place["id"]]))
+            inside = (seconds >= place["from"]) & (seconds <= place["to"])
+            clock[inside] = np.interp(seconds[inside], [place["from"], *now, place["to"]], [place["from"], *planned_at, place["to"]])
+    clock = gaussian_filter1d(clock, 1.2 / STEP, mode="nearest")
+    where = np.array([np.interp(clock, seconds, planned[:, i]) for i in range(3)]).T
+    yaw, pitch = planned[:, 3].copy(), planned[:, 4].copy()
+    held = np.zeros(len(seconds), bool)
+    for place in places:
+        cues = CUES.get(place["id"], [])
+        dates = []
+        for words, target in cues:
+            found = [t for t, text in times[place["id"]] if text.startswith(words)]
+            if len(found) != 1:
+                raise SystemExit(f"{place['id']}: {len(found)} sentences start with {words!r}")
+            dates.append(max(place["from"] + found[0] - EARLY, place["from"]))
+        for (_, target), begin, end in zip(cues, dates, [*dates[1:], place["to"]]):
+            if target is None:
+                continue
+            now = (seconds >= begin) & (seconds <= end)
+            held |= now
+            if len(target) == 2:
+                yaw[now], pitch[now] = target
+            else:
+                away = np.array(target) - where[now]
+                yaw[now] = np.arctan2(away[:, 1], away[:, 0])
+                pitch[now] = np.arctan2(away[:, 2], np.hypot(away[:, 0], away[:, 1]))
+            yaw[now] += DRIFT * np.sin((seconds[now] - begin) * 2 * np.pi / DRIFT_TIME)
+    if held.any():
+        yaw = calm(np.unwrap(yaw), MAX_TURN, 0.8)
+        pitch = calm(np.clip(pitch, -0.6, 0.8), MAX_TILT, 0.8)
+    return np.column_stack([where, yaw, pitch])[::round(1 / STEP)]
+
+
+def flight(length):
+    now = np.arange(length + 1)
+    spot, look = (CubicSpline([t for t, _ in points], [at for _, at in points])(now) for points in (FLIGHT, FLIGHT_LOOKS))
+    look = gaussian_filter1d(look, 1.5, axis=0, mode="nearest")
+    away = look - spot
+    return np.column_stack([spot, np.unwrap(np.arctan2(away[:, 1], away[:, 0])), np.arctan2(away[:, 2], np.hypot(away[:, 0], away[:, 1]))])
+
+
+def main():
+    plan = json.loads((PIPELINE / "tour_plan.json").read_text())
+    times = phrase_times(plan["places"])
+    chains = [aim(keys, [p for p in plan["places"] if p["chain"] == number], times) for number, keys in enumerate(plan["chains"])]
+    # The walk around the abbey stays, for the headset: nobody should be flown about with their eyes covered.
+    first = plan["places"][0]
+    first["ground"] = first["chain"]
+    first["chain"] = len(chains)
+    chains.append(flight(first["to"] - first["from"]))
+    for number, keys in enumerate(chains):
+        pace = np.linalg.norm(np.diff(keys[:, :3], axis=0), axis=1).max()
+        print(f"chain {number}: {len(keys)} s, at most {pace:.1f} m/s, {np.degrees(np.abs(np.diff(keys[:, 3])).max()):.0f}°/s")
+    out = {"chains": [np.round(keys, 3).tolist() for keys in chains], "places": plan["places"]}
+    (voice.ROOT / "app" / "src" / "tour.json").write_text(json.dumps(out, separators=(",", ":")))
+
+
+if __name__ == "__main__":
+    main()

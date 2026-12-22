@@ -4,12 +4,12 @@ Le code tient dans ces fichiers :
 
 | Fichier | Lignes | Contenu |
 | --- | --- | --- |
-| [`app/src/main.js`](../app/src/main.js) | 2 309 | Rendu, caméra, visite, ciel, interface |
+| [`app/src/main.js`](../app/src/main.js) | 2 450 | Rendu, caméra, visite, ciel, interface |
 | [`app/src/cloud.js`](../app/src/cloud.js) | 596 | Octree, sélection, chargement, filtres, mémoire |
 | [`app/src/music.js`](../app/src/music.js) | 101 | Lecteur audio |
 | [`app/src/voice.js`](../app/src/voice.js) | 67 | Voix off de la visite guidée |
 | [`app/src/color.js`](../app/src/color.js), `color-shaders.js`, `color-files.js` | 567 | Visite en couleurs |
-| [`app/index.html`](../app/index.html), [`style.css`](../app/src/style.css) | 164 + 461 | Interface |
+| [`app/index.html`](../app/index.html), [`style.css`](../app/src/style.css) | 219 + 592 | Interface |
 
 ## Le cycle d'une image
 
@@ -180,7 +180,7 @@ La position et le regard sont interpolés par une spline de Catmull-Rom entre le
 ### Reprendre à l'instant près
 
 - **Pause :** `tour.held`, rien d'autre ne change.
-- **Clic dans l'image ou touche de déplacement :** `stopTour` mémorise `tourLeftAt` (lieu, instant, position, regard, allure). Le bouton devient « Reprendre la visite ». Si la caméra n'a pas bougé, la visite repart sans transition ; sinon, elle revient par le fondu.
+- **Glisser dans l'image, zoomer ou se déplacer :** le visiteur prend la caméra et la voix continue, voir [Prendre la main](#prendre-la-main--takeover-resumetour). Choisir un lieu quitte la visite : `stopTour` mémorise alors `tourLeftAt` (lieu, instant, position, regard, allure), et le bouton « Reprendre la visite » y ramène.
 - **Choix dans « Se rendre à » :** oublie ce point de reprise (`forgetTour`).
 
 ### Recherche dans la visite : `seekTour`, `setupSeek`
@@ -224,9 +224,21 @@ Si le navigateur refuse son espace de stockage (navigation privée, cache abîm�
 
 ## L'interface
 
-### Accueil, en deux étapes
+### Accueil
 
-Le visiteur choisit visite guidée ou libre, puis avec ou sans musique. Ce clic sert aussi à autoriser le son, ce que les navigateurs exigent. Le choix « guidée » lance la visite dès que le nuage est prêt (`ready`).
+Un clic suffit : « Visite guidée », en couleurs, avec la voix et sans musique, ou « Explorer librement ». Le reste se règle ensuite avec les boutons. Ce clic sert aussi à autoriser le son, ce que les navigateurs exigent. Avec un casque, un troisième bouton ouvre la visite dedans.
+
+La visite guidée attend les couleurs 10 s au plus (`COLOR_HEAD_START`), pour que le vol d'ouverture se fasse en couleurs. Un visiteur qui se déplace entre-temps n'est pas interrompu.
+
+### Prendre la main : `takeOver`, `resumeTour`
+
+Glisser dans l'image, se déplacer ou zoomer donne la caméra au visiteur (`tour.free`). Un simple clic ne fait rien. La voix continue, et la visite garde le compte de l'endroit où en est le guide. À la fin du lieu, le récit attend.
+
+« Reprendre la visite » ramène au guide : en glissant s'il est à moins de 3 m (`GLIDE_REACH`), sinon par le fondu, et au lieu suivant si le récit était fini. Choisir un lieu dans « Se rendre à » quitte la visite (`stopTour`).
+
+### Rester avec la voix : `catchUpWithVoice`
+
+Sur un appareil qui rame, le son avance plus vite que l'image. La caméra rattrape alors son retard, pour montrer ce qui est dit.
 
 ### Commandes
 
@@ -282,7 +294,7 @@ Le lieu courant est celui du point de parcours le plus proche, ou de la station 
 
 ### Mémorisé dans le navigateur (`localStorage`)
 
-`musicVolume`, `voiceOff`, `storyOpen` et `guideSeen`.
+`musicVolume`, `voiceOff`, `colorOff`, `storyOpen` et `guideSeen`.
 
 ### Musique : `music.js`
 
@@ -290,14 +302,14 @@ Lecture dans un ordre aléatoire, à la suite. Le volume passe par un `GainNode`
 
 ### Visite en couleurs : `color.js`
 
-Un second modèle, en triangles, remplace les points quand le visiteur le demande, à l'accueil ou par le bouton « En couleurs ». Il partage le repère du relevé : le parcours, la voix et le plan ne changent pas.
+Un second modèle, en triangles, remplace les points par défaut. Le bouton « En couleurs » ramène aux points, et ce choix est retenu. Il partage le repère du relevé : le parcours, la voix et le plan ne changent pas.
 
 - **Où :** les 15 lieux de `COLOR_PLACES` ([`color-files.js`](../app/src/color-files.js)), la vue d'ensemble et les salles de `COLOR_ROOMS` : la boutique et la salle Saint-Benoît. Ailleurs, le modèle est sombre et troué, et la visite revient aux points. Le casque et l'outil de nettoyage gardent toujours les points.
 - **Salles :** chacune a son propre modèle, habillé avec des photos et affiché seul, sans éclairage calculé puisque les photos portent déjà la lumière. Pour en ajouter une : ses deux fichiers et son entrée dans `salles.json`, puis une ligne dans `COLOR_ROOMS`.
 - **Passage :** `watchColor`, dans `main.js`, décide à chaque image. Le changement tombe sous le fondu de la visite guidée quand il y en a un, sinon il a son propre fondu.
-- **Chargement :** 32 Mo, téléchargés seulement si le visiteur choisit les couleurs. La visite commence dans les points et passe aux couleurs quand le modèle est prêt. En cas d'échec, elle continue dans les points avec un message. Les salles (7,5 Mo) suivent ; tant que l'une manque, elle reste en points.
+- **Chargement :** 32 Mo, téléchargés après le clic d'accueil, sauf si le visiteur était revenu aux points. Si le modèle tarde, la visite commence dans les points et passe aux couleurs quand le modèle est prêt. En cas d'échec, elle continue dans les points avec un message. Les salles (7,5 Mo) suivent ; tant que l'une manque, elle reste en points.
 - **Soleil fixe :** l'éclairage est en partie calculé d'avance. Le panneau de réglages, qui n'agit que sur les points, est masqué en couleurs.
-- **Fichiers absents :** sans les trois fichiers de `app/src/color/`, le bouton et le choix n'apparaissent pas.
+- **Fichiers absents :** sans les trois fichiers de `app/src/color/`, le bouton n'apparaît pas.
 
 ### Voix off : `voice.js`
 

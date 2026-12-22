@@ -34,7 +34,7 @@ Dans `app/src/color/`, livré avec le site. Il vient du projet « Visite libre d
 | Fichier | Taille | Contenu |
 |---|---|---|
 | `scene.json` | 8 Ko | Index des morceaux, soleil et réglages |
-| `scene.bin` | 29,8 Mo | Surfaces et feuillages, compressés par meshoptimizer |
+| `scene.bin` | 30,0 Mo | Surfaces et feuillages, compressés par meshoptimizer |
 | `ground.bin` | 2,3 Mo | Hauteur et nature du sol |
 | `salles.json` | 1 Ko | Index des salles : position, échelle, tailles des morceaux |
 | `boutique.bin`, `saint-benoit.bin` | 1,1 et 0,9 Mo | Surfaces de chaque salle, puis une carte d'obstacles que le site n'utilise pas |
@@ -149,12 +149,13 @@ Fichier de 4,8 Mo chargé seulement par l'outil de nettoyage (`?nettoyage=1`), s
 ```json
 {
   "chains": [[[x, y, z, yaw, pitch], "…une clé par seconde de marche…"]],
-  "places": [{ "id": "abords", "chain": 0, "from": 0, "to": 90 }]
+  "places": [{ "id": "abords", "chain": 18, "ground": 0, "from": 0, "to": 90 }]
 }
 ```
 
-- **Une chaîne** est une suite de positions reliées à pied. Entre deux chaînes, la visite passe par un fondu. Il y a 18 chaînes.
+- **Une chaîne** est une suite de positions reliées à pied. Entre deux chaînes, la visite passe par un fondu. Il y a 19 chaînes, dont la dernière est le vol d'ouverture.
 - **Une clé** vaut une seconde à la vitesse nominale de 0,6 m/s. Le lacet (`yaw`) et le tangage (`pitch`) sont en radians, avec un lacet nul vers l'est.
+- **`ground`** est la chaîne à pied d'un lieu montré en vol. Elle a la même durée, et sert dans le casque, sur le plan et pour « Se rendre à ».
 - **Un lieu** désigne un intervalle de clés dans une chaîne. Il y a 25 lieux et 1 352 clés, soit 22 min 32.
 
 ### `places.json`

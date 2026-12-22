@@ -140,8 +140,8 @@
     <p class="color-note" id="color-note" role="status" hidden></p>
 
     <aside class="tour-hint" id="tour-hint" hidden>
-      <p class="desktop">Vous pouvez quitter le parcours à tout moment&nbsp;: glissez dans l’image ou utilisez les flèches pour explorer librement chaque scène.</p>
-      <p class="touch">Touchez l’écran à tout moment pour explorer librement chaque scène&nbsp;: la visite vous attendra.</p>
+      <p class="desktop">Regardez autour de vous quand vous voulez&nbsp;: glissez dans l’image ou utilisez les flèches. La voix continue, et un bouton vous ramène à la visite.</p>
+      <p class="touch">Glissez le doigt quand vous voulez pour regarder autour de vous. La voix continue, et un bouton vous ramène à la visite.</p>
     </aside>
 
     <dialog class="music-dialog" id="music-dialog" aria-labelledby="music-title">
@@ -181,8 +181,8 @@
     <div class="welcome" id="welcome">
       <div class="card" role="dialog" aria-labelledby="welcome-title">
         <h2 id="welcome-title">Bienvenue à l'abbaye de la Grainetière</h2>
-        <div class="welcome-step" id="step-mode">
-          <p>L'abbaye vous attend, telle que le relevé laser l'a saisie. Comment voulez-vous la découvrir ?</p>
+        <div class="welcome-step">
+          <p>L'abbaye vous attend, en couleurs et racontée. La musique, la voix et l'affichage se règlent ensuite à tout moment.</p>
           <div class="prepare" id="prepare" hidden>
             <p id="prepare-text"></p>
             <div class="tour-track" id="prepare-track" hidden><div id="prepare-fill"></div></div>
@@ -190,20 +190,9 @@
             <button id="prepare-clear" hidden>Effacer les données téléchargées</button>
           </div>
           <button id="enter-guided" class="primary choice"><strong>▶ Visite guidée</strong><span id="guided-note"></span></button>
-          <button id="enter-free" class="choice"><strong>Visite libre</strong><span>Vous vous déplacez à votre rythme, où vous voulez.</span></button>
+          <button id="enter-free" class="choice"><strong>Explorer librement</strong><span>Vous vous déplacez à votre rythme, où vous voulez.</span></button>
+          <button id="enter-headset" class="choice" hidden><strong>Dans le casque</strong><span>La visite guidée en réalité virtuelle, dans le relevé laser.</span></button>
           <button id="welcome-credits" class="credits-link">Crédits et contact</button>
-        </div>
-        <div class="welcome-step" id="step-music" hidden>
-          <p>Souhaitez-vous l'accompagnement musical ? Il se coupe ou se change à tout moment.</p>
-          <label class="vr-choice" id="vr-choice" hidden><input id="vr-wanted" type="checkbox" checked /> Visiter dans le casque de réalité virtuelle</label>
-          <label class="vr-choice" id="voice-choice" hidden><input id="voice-wanted" type="checkbox" checked /> Écouter la voix off, qui raconte chaque lieu</label>
-          <fieldset class="look-choice" id="color-choice" hidden>
-            <legend>Voir l’abbaye</legend>
-            <label class="vr-choice"><input id="look-laser" name="look" type="radio" checked /> Dans le relevé laser, en niveaux de gris</label>
-            <label class="vr-choice"><input id="look-color" name="look" type="radio" /> En couleurs, sauf quelques salles (40 Mo de plus)</label>
-          </fieldset>
-          <button id="enter-music" class="primary">♪ Avec la musique</button>
-          <button id="enter-silent">Sans musique</button>
         </div>
       </div>
     </div>
