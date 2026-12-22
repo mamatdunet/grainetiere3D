@@ -18,7 +18,7 @@ flowchart LR
   E --> F[Navigateur du visiteur]
 ```
 
-Les données lourdes ne passent jamais par le serveur du site : le navigateur lit directement, dans le Blob, les morceaux d'octree dont la vue a besoin. Seules les chambres passent par le serveur, pour `/admin` uniquement. Le site lui-même pèse 21 Mo, dont 20 Mo de musique.
+Les données lourdes ne passent jamais par le serveur du site : le navigateur lit directement, dans le Blob, les morceaux d'octree dont la vue a besoin. Seules les chambres passent par le serveur, pour `/admin` uniquement. Le site lui-même pèse 33 Mo, dont 20 Mo de musique et 12 Mo de voix off, chargés au fil de la visite.
 
 ## Contenu du dépôt
 
@@ -28,6 +28,7 @@ Les données lourdes ne passent jamais par le serveur du site : le navigateur li
 | [`app/src/main.js`](app/src/main.js) | Rendu, caméra, visite, ciel, interface |
 | [`app/src/cloud.js`](app/src/cloud.js) | Lecture de l'octree : sélection des points, chargement, mémoire |
 | [`app/src/tour.json`](app/src/tour.json), [`places.json`](app/src/places.json) | Le parcours calculé et les textes de chaque lieu |
+| [`app/src/voice/`](app/src/voice), [`pipeline/narration.json`](pipeline/narration.json) | La voix off de la visite guidée et son texte |
 | [`app/middleware.js`](app/middleware.js) | La page de mot de passe |
 | [`pipeline/`](pipeline) | Les scripts Python hors ligne : conversion, masques, parcours, plan |
 | [`data/inventory/`](data/inventory) | L'inventaire des 643 scans et les rapports de conversion par zone |

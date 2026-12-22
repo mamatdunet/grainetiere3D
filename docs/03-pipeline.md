@@ -223,7 +223,8 @@ Le script affiche pour chaque chaîne l'écart minimal aux obstacles et la rotat
 
 1. Modifier `ROUTE`. Chaque lieu doit avoir son entrée dans `places.json`.
 2. Relancer le script ; les niveaux grossiers en cache évitent de tout retélécharger.
-3. Regarder le résultat dans le visualiseur. Tant que l'arrêt fait face à un mur proche, c'est en général `look` et `sweep` qu'il faut changer.
+3. Réenregistrer la voix off des lieux dont la durée a changé (voir [Modifier la voix off](05-exploitation.md#modifier-la-voix-off)).
+4. Regarder le résultat dans le visualiseur. Tant que l'arrêt fait face à un mur proche, c'est en général `look` et `sweep` qu'il faut changer.
 
 **Le parcours influe sur le préchargement :** les visiteurs qui ont déjà préchargé la visite ne disposeront pas des nouveaux nœuds, qui seront chargés par le réseau ou signalés comme manquants.
 
