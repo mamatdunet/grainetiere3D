@@ -443,6 +443,30 @@ button[aria-pressed="true"] {
 }
 .tour-hint[hidden] { display: none; }
 .tour-hint p { margin: 0; }
+.color-note {
+  position: fixed;
+  left: 50%;
+  top: 16px;
+  z-index: 2;
+  width: min(420px, calc(100vw - 32px));
+  margin: 0;
+  transform: translateX(-50%);
+  padding: 10px 14px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  pointer-events: none;
+  animation: hint-in 0.8s ease both;
+}
+.color-note[hidden], #color[hidden], .look-choice[hidden], #color-credit[hidden] { display: none; }
+#color { flex: none; min-width: 112px; font-variant-numeric: tabular-nums; }
+.look-choice { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; }
+.look-choice legend { margin-bottom: 6px; padding: 0; }
+/* The light, the points and the traces of the survey crew only make sense for the points. */
+.coloured .settings, .coloured .submenu { display: none; }
 @keyframes hint-in { from { opacity: 0; transform: translate(-50%, 8px); } }
 kbd {
   display: inline-block;
@@ -546,6 +570,7 @@ kbd {
   .place-title { font-size: 25px; top: 12px; right: 16px; max-width: calc(100vw - 32px); }
   .story-open .place-title:not(.centered) { display: none; }
   .story { top: 8px; left: 8px; max-width: calc(100vw - 16px); max-height: 48vh; }
+  .color-note { top: 64px; }
   .help { bottom: 176px; margin-right: 16px; }
   .tour-hint { bottom: calc(150px + env(safe-area-inset-bottom)); font-size: 16px; }
 }

@@ -1,0 +1,393 @@
+// The abbey in colour: a second model, drawn in place of the points around the buildings. It was rebuilt from the
+// same survey, in the same coordinates, so the tour, the voice and the map need no change. Colours, plants and part
+// of the roofs are interpreted, and the closed rooms are full of holes: there, the visit goes back to the points.
+import * as THREE from 'three';
+import { MeshoptDecoder } from 'meshoptimizer/decoder';
+import {
+  COMMON, DEPTH_ONLY, GRASS_FRAGMENT, GRASS_VERTEX, LEAF_FRAGMENT, LEAF_VERTEX, SKY_FRAGMENT, SKY_VERTEX,
+  SURFACE_FRAGMENT, SURFACE_VERTEX, TREE_FRAGMENT, TREE_VERTEX,
+} from './color-shaders.js';
+import { FILES } from './color-files.js';
+
+const GROUND_FILE_BYTES = 2_256_250;
+
+// Vertices are interleaved 16 bytes each: u16 position ×3, s8 normal ×3, u8 material, u8 colour ×3, u8 sky light ×3.
+const VERTEX_BYTES = 16;
+const LEAF_BYTES = 20;
+// The ground: a height, a colour and a sky light every 20 cm, then a map of obstacles this viewer has no use for.
+const GROUND = { width: 500, depth: 475, x: -49.9, y: -39.9, step: 0.2, bytes: 9 };
+const GROUND_MATERIAL = 5;
+const EXPOSURE_ABOVE = 0.72;
+const ABOVE_GROUND = 6;
+const JUMP = 3;
+const NEAR = 0.12;
+const FAR = 4000;
+const QUALITY = { min: 0.5, step: 0.8, slow: 30, sample: 45 };
+const pause = () => new Promise((resolve) => { setTimeout(resolve, 0); });
+
+export class ColorScene {
+  constructor(renderer, { light = false, onChange = () => {} } = {}) {
+    this.renderer = renderer;
+    this.light = light;
+    this.onChange = onChange;
+    this.progress = 0;
+    this.ready = false;
+    this.failed = false;
+    this.quality = 1;
+    this.exposure = 0.8;
+    this.lastDraw = 0;
+    this.lastPicture = 0;
+    this.pictures = 0;
+    this.elapsed = 0;
+    this.scene = new THREE.Scene();
+    this.shadows = new THREE.Scene();
+    this.camera = new THREE.PerspectiveCamera();
+    // Several samples per pixel: the page's own canvas has none, the points having no use for them.
+    this.target = new THREE.WebGLRenderTarget(1, 1, { samples: 4 });
+    this.copy = new THREE.ShaderMaterial({
+      depthTest: false,
+      depthWrite: false,
+      uniforms: { tColor: { value: this.target.texture } },
+      vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: 'uniform sampler2D tColor; varying vec2 vUv; void main() { gl_FragColor = vec4(texture2D(tColor, vUv).rgb, 1.0); }',
+    });
+  }
+
+  // Downloads and builds everything once; asked again after a failure, tries again.
+  load() {
+    this.loading ??= this.build().then(() => {
+      this.ready = true;
+    }, (error) => {
+      console.error('couleur', error);
+      this.failed = true;
+      this.loading = null;
+      this.scene.clear();
+      this.shadows.clear();
+    }).finally(() => this.onChange());
+    this.failed = false;
+    return this.loading;
+  }
+
+  async build() {
+    const plan = await fetch(FILES['./color/scene.json']).then((response) => {
+      if (!response.ok) throw new Error(`scene.json : ${response.status}`);
+      return response.json();
+    });
+    const received = [0, 0];
+    const sizes = [Math.max(...plan.parts.map((part) => part.ib[0] + part.ib[1]), plan.leafb[0] + plan.leafb[1]), GROUND_FILE_BYTES];
+    const read = async (name, rank) => {
+      const response = await fetch(FILES[`./color/${name}`]);
+      if (!response.ok) throw new Error(`${name} : ${response.status}`);
+      const pieces = [];
+      const reader = response.body.getReader();
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        pieces.push(value);
+        received[rank] += value.length;
+        this.progress = Math.min((received[0] + received[1]) / (sizes[0] + sizes[1]), 1);
+        this.onChange();
+      }
+      return new Uint8Array(await new Blob(pieces).arrayBuffer());
+    };
+    const [data, ground] = await Promise.all([read('scene.bin', 0), read('ground.bin', 1), MeshoptDecoder.ready]);
+
+    const vector = (values) => new THREE.Vector3(...values);
+    const sun = vector(plan.L);
+    const size = Math.min(this.renderer.capabilities.maxTextureSize, this.light ? 4096 : 8192);
+    const shadow = new THREE.WebGLRenderTarget(size, size, {
+      minFilter: THREE.NearestFilter,
+      magFilter: THREE.NearestFilter,
+      depthTexture: new THREE.DepthTexture(size, size, THREE.UnsignedIntType),
+    });
+    const sunCamera = new THREE.OrthographicCamera(-75, 75, 75, -75, 1, 320);
+    sunCamera.up.set(0, 0, 1);
+    sunCamera.position.set(0, 10, 0).addScaledVector(sun, 160);
+    sunCamera.lookAt(0, 10, 0);
+    sunCamera.updateMatrixWorld();
+    this.uniforms = {
+      L: { value: sun },
+      ombre: { value: shadow.depthTexture },
+      matO: { value: new THREE.Matrix4().multiplyMatrices(sunCamera.projectionMatrix, sunCamera.matrixWorldInverse) },
+      pas: { value: 1 / size },
+      expo: { value: this.exposure },
+      cam: { value: this.camera.position },
+      pas0: { value: 0.001 },
+    };
+    const material = (vertex, fragment, uniforms = {}, defines = {}, settings = {}) => new THREE.RawShaderMaterial({
+      glslVersion: THREE.GLSL3,
+      vertexShader: COMMON + vertex,
+      fragmentShader: `${COMMON}uniform float pas0;\n${fragment}`,
+      uniforms: { ...this.uniforms, ...uniforms },
+      defines,
+      side: THREE.DoubleSide,
+      ...settings,
+    });
+    const nearBox = { lo: { value: vector(plan.LO) }, sp: { value: vector(plan.SP) } };
+    const farBox = { lo: { value: vector(plan.R0) }, sp: { value: vector(plan.RS) } };
+    const surface = material(SURFACE_VERTEX, SURFACE_FRAGMENT, nearBox, this.light ? {} : { FIN: 1 });
+    const distant = material(SURFACE_VERTEX, SURFACE_FRAGMENT, farBox);
+    const caster = material(SURFACE_VERTEX, DEPTH_ONLY, nearBox);
+
+    const surfaceGeometry = (bytes, indices, low, high) => {
+      const geometry = new THREE.BufferGeometry();
+      const count = bytes.length / VERTEX_BYTES;
+      const shorts = new THREE.InterleavedBuffer(new Uint16Array(bytes.buffer, bytes.byteOffset, count * 8), 8);
+      const unsigned = new THREE.InterleavedBuffer(bytes, VERTEX_BYTES);
+      const signed = new THREE.InterleavedBuffer(new Int8Array(bytes.buffer, bytes.byteOffset, bytes.length), VERTEX_BYTES);
+      const add = (name, buffer, length, offset, normalized) => geometry.setAttribute(name, new THREE.InterleavedBufferAttribute(buffer, length, offset, normalized));
+      add('pos', shorts, 3, 0, true);
+      add('nor', signed, 3, 6, true);
+      add('mat', unsigned, 1, 9, false);
+      add('alb', unsigned, 3, 10, true);
+      add('amb', unsigned, 3, 13, true);
+      geometry.setIndex(new THREE.BufferAttribute(indices, 1));
+      geometry.boundingBox = new THREE.Box3(vector(low), vector(high));
+      geometry.boundingSphere = geometry.boundingBox.getBoundingSphere(new THREE.Sphere());
+      return geometry;
+    };
+    const place = (geometry, drawn, shadowed, culled = true) => {
+      for (const [scene, chosen] of [[this.scene, drawn], [this.shadows, shadowed]]) {
+        if (!chosen) continue;
+        const mesh = new THREE.Mesh(geometry, chosen);
+        mesh.frustumCulled = culled;
+        scene.add(mesh);
+      }
+    };
+    const slice = ([start, length]) => data.subarray(start, start + length);
+
+    for (const part of plan.parts) {
+      const vertices = new Uint8Array(part.v * VERTEX_BYTES);
+      const indices = new Uint8Array(part.i * 4);
+      MeshoptDecoder.decodeVertexBuffer(vertices, part.v, VERTEX_BYTES, slice(part.vb));
+      MeshoptDecoder.decodeIndexBuffer(indices, part.i, 4, slice(part.ib));
+      const isFar = part.n === 'far';
+      place(surfaceGeometry(vertices, new Uint32Array(indices.buffer), part.lo, part.hi), isFar ? distant : surface, isFar ? null : caster);
+      // The tour may already be under way in the points: let it draw between two pieces.
+      await pause();
+    }
+    this.addLeaves(plan, slice(plan.leafb), place, material, nearBox);
+    await pause();
+    this.addGround(plan, ground, place, surfaceGeometry, surface, caster, material);
+    await pause();
+    this.addDistantTrees(place, material);
+    place(new THREE.IcosahedronGeometry(10, 2), material(SKY_VERTEX, SKY_FRAGMENT, {}, {}, { depthWrite: false, depthFunc: THREE.LessEqualDepth }), null, false);
+    this.scene.children.at(-1).renderOrder = 9;
+
+    await this.renderer.compileAsync(this.scene, this.camera);
+    const before = this.renderer.getRenderTarget();
+    this.renderer.setRenderTarget(shadow);
+    this.renderer.clear();
+    this.renderer.render(this.shadows, sunCamera);
+    this.renderer.setRenderTarget(before);
+    this.shadows.clear();
+  }
+
+  // One triangle for each leaf.
+  addLeaves(plan, packed, place, material, box) {
+    const count = plan.leaves;
+    const bytes = new Uint8Array(count * LEAF_BYTES);
+    MeshoptDecoder.decodeVertexBuffer(bytes, count, LEAF_BYTES, packed);
+    const geometry = new THREE.InstancedBufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1.15, 0, 0, 0.7, 0.72, 0, 0.7, -0.72, 0]), 3));
+    const buffer = (Type) => {
+      const stride = LEAF_BYTES / Type.BYTES_PER_ELEMENT;
+      return new THREE.InstancedInterleavedBuffer(new Type(bytes.buffer, 0, count * stride), stride);
+    };
+    const [shorts, unsigned, signed] = [Uint16Array, Uint8Array, Int8Array].map(buffer);
+    const add = (name, source, length, offset) => geometry.setAttribute(name, new THREE.InterleavedBufferAttribute(source, length, offset, true));
+    add('ce', shorts, 3, 0);
+    add('ax', signed, 3, 6);
+    add('bx', signed, 3, 9);
+    add('ta', unsigned, 1, 12);
+    add('alb', unsigned, 3, 13);
+    add('amb', unsigned, 3, 16);
+    geometry.instanceCount = count;
+    place(geometry, material(LEAF_VERTEX, LEAF_FRAGMENT, box), material(LEAF_VERTEX, DEPTH_ONLY, box, { OMBRE: 1 }), false);
+  }
+
+  addGround(plan, bytes, place, surfaceGeometry, surface, caster, material) {
+    const { width, depth, x: x0, y: y0, step } = GROUND;
+    const view = new DataView(bytes.buffer, bytes.byteOffset);
+    const heights = new Float32Array(width * depth);
+    const tint = new Uint8Array(width * depth * 4);
+    const vertices = new Uint8Array(width * depth * VERTEX_BYTES);
+    const shorts = new Uint16Array(vertices.buffer);
+    const normals = new Int8Array(vertices.buffer);
+    // The abbey's own axes, turned from those of the survey.
+    const cos = Math.cos(-0.3316);
+    const sin = Math.sin(-0.3316);
+    for (let j = 0, k = 0; j < depth; j++) {
+      for (let i = 0; i < width; i++, k++) {
+        const at = k * GROUND.bytes;
+        heights[k] = (view.getUint16(at, true) / 65535) * 16 - 8;
+        for (let c = 0; c < 3; c++) {
+          vertices[k * VERTEX_BYTES + 10 + c] = bytes[at + 2 + c];
+          vertices[k * VERTEX_BYTES + 13 + c] = tint[k * 4 + c] = bytes[at + 5 + c];
+        }
+        const x = x0 + i * step;
+        const y = y0 + j * step;
+        const u = x * cos + y * sin;
+        const v = -x * sin + y * cos;
+        // Grass only grows in the garth and around the buildings.
+        const lawn = (u > -15.4 && u < 11 && v > -13.5 && v < 29) || u > 26 || v > 31.5 || u < -24 || v < -16.5;
+        tint[k * 4 + 3] = lawn ? bytes[at + 8] : 255;
+        vertices[k * VERTEX_BYTES + 9] = GROUND_MATERIAL;
+      }
+    }
+    for (let j = 0, k = 0; j < depth; j++) {
+      for (let i = 0; i < width; i++, k++) {
+        const position = [x0 + i * step, y0 + j * step, heights[k]];
+        for (let c = 0; c < 3; c++) shorts[k * 8 + c] = ((position[c] - plan.LO[c]) / plan.SP[c]) * 65535;
+        const dx = (heights[k + (i < width - 1 ? 1 : 0)] - heights[k - (i > 0 ? 1 : 0)]) / (2 * step);
+        const dy = (heights[j < depth - 1 ? k + width : k] - heights[j > 0 ? k - width : k]) / (2 * step);
+        const length = 127 / Math.hypot(dx, dy, 1);
+        normals[k * VERTEX_BYTES + 6] = -dx * length;
+        normals[k * VERTEX_BYTES + 7] = -dy * length;
+        normals[k * VERTEX_BYTES + 8] = length;
+      }
+    }
+    const indices = new Uint32Array((width - 1) * (depth - 1) * 6);
+    let next = 0;
+    for (let j = 0; j < depth - 1; j++) {
+      for (let i = 0; i < width - 1; i++) {
+        const a = j * width + i;
+        indices.set([a, a + 1, a + width + 1, a, a + width + 1, a + width], next);
+        next += 6;
+      }
+    }
+    place(surfaceGeometry(vertices, indices, [-50, -40, -8], [50, 55, 8]), surface, caster);
+    this.heights = heights;
+    this.tint = tint;
+
+    const texture = (values, format, type) => {
+      const made = new THREE.DataTexture(values, width, depth, format, type);
+      made.minFilter = made.magFilter = THREE.LinearFilter;
+      made.needsUpdate = true;
+      return made;
+    };
+    const blades = this.light ? 26_000 : 95_000;
+    const grass = new THREE.InstancedBufferGeometry();
+    grass.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 0, 0, 1]), 3));
+    grass.setAttribute('r', new THREE.InstancedBufferAttribute(new Float32Array(blades * 4).map(() => Math.random()), 4));
+    grass.instanceCount = blades;
+    place(grass, material(GRASS_VERTEX, GRASS_FRAGMENT, {
+      sol: { value: texture(Uint16Array.from(heights, THREE.DataUtils.toHalfFloat), THREE.RedFormat, THREE.HalfFloatType) },
+      teinte: { value: texture(tint, THREE.RGBAFormat, THREE.UnsignedByteType) },
+      R: { value: this.light ? 11 : 17 },
+    }), null, false);
+  }
+
+  // Beyond the survey: made up, always the same way, in hedges and woods.
+  addDistantTrees(place, material) {
+    let seed = 7;
+    const random = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    const modulo = (a, b) => ((a % b) + b) % b;
+    const trees = [];
+    for (let k = 0; k < 40_000 && trees.length < (this.light ? 700 : 1600); k++) {
+      const x = random() * 1500 - 750;
+      const y = random() * 1500 - 750;
+      const far = Math.hypot(x, y);
+      if (far < 115) continue;
+      const wood = Math.sin(x * 0.011 + 1) + Math.sin(y * 0.013 + 2.2) + Math.sin((x + y) * 0.007);
+      const hedge = Math.min(modulo(x * 0.9 + y * 0.4, 130), modulo(y * 0.9 - x * 0.4, 110)) < 3.5;
+      if ((far > 330 && wood > 0.1) || far > 560 || (hedge && random() < 0.8)) trees.push([x, y, -3.2, 0.65 + random() * 0.5, random() * 6.28]);
+    }
+    const shapes = 3;
+    const triangles = 420;
+    const crowded = material(TREE_VERTEX, TREE_FRAGMENT);
+    for (let shape = 0; shape < shapes; shape++) {
+      const clumps = Array.from({ length: 24 }, () => {
+        const angle = random() * 6.28;
+        const z = (0.24 + random() * 0.7) * 14;
+        const radius = 4.6 * Math.sqrt(Math.max(0.1, 1 - ((z / 14 - 0.62) / 0.42) ** 2)) * (0.3 + random() * 0.7);
+        return [Math.cos(angle) * radius, Math.sin(angle) * radius, z, 1.6 + random() * 1.1];
+      });
+      const positions = new Float32Array(triangles * 9);
+      const direction = () => new THREE.Vector3(random() - 0.5, random() - 0.5, random() - 0.5).normalize();
+      for (let i = 0; i < triangles; i++) {
+        const clump = clumps[Math.floor(random() * clumps.length)];
+        const away = direction().multiplyScalar(clump[3] * (0.6 + random() * 0.4));
+        const along = direction();
+        const across = new THREE.Vector3().crossVectors(along, direction()).normalize();
+        const size = 1.6 * (0.7 + random() * 0.6);
+        const center = new THREE.Vector3(clump[0] + away.x, clump[1] + away.y, clump[2] + away.z * 0.8);
+        [[-1, 0], [0.7, 0.8], [0.7, -0.8]].forEach(([a, b], corner) => {
+          center.clone().addScaledVector(along, a * size).addScaledVector(across, b * size).toArray(positions, i * 9 + corner * 3);
+        });
+      }
+      const mine = trees.filter((_, i) => i % shapes === shape);
+      const geometry = new THREE.InstancedBufferGeometry();
+      geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geometry.setAttribute('pl', new THREE.InstancedBufferAttribute(new Float32Array(mine.flatMap((tree) => tree.slice(0, 4))), 4));
+      geometry.setAttribute('an', new THREE.InstancedBufferAttribute(new Float32Array(mine.map((tree) => tree[4])), 1));
+      geometry.instanceCount = mine.length;
+      place(geometry, crowded, null, false);
+    }
+  }
+
+  // A value of the ground grid at any point, from its four neighbours.
+  onGround(values, size, offset, x, y) {
+    const { width, depth, x: x0, y: y0, step } = GROUND;
+    const i = THREE.MathUtils.clamp((x - x0) / step, 0, width - 2);
+    const j = THREE.MathUtils.clamp((y - y0) / step, 0, depth - 2);
+    const [a, b] = [Math.floor(i), Math.floor(j)];
+    const at = (p, q) => values[(q * width + p) * size + offset];
+    const { lerp } = THREE.MathUtils;
+    return lerp(lerp(at(a, b), at(a + 1, b), i - a), lerp(at(a, b + 1), at(a + 1, b + 1), i - a), j - b);
+  }
+
+  // As the eye does, the exposure follows the light of the place: brighter under a roof than in the garth.
+  wantedExposure({ x, y, z }) {
+    if (z - this.onGround(this.heights, 1, 0, x, y) > ABOVE_GROUND) return EXPOSURE_ABOVE;
+    const light = 2 * (this.onGround(this.tint, 4, 1, x, y) / 255) ** 2;
+    return THREE.MathUtils.clamp(0.64 * (0.75 / Math.max(light, 0.03)) ** 0.42, 0.6, 1.5);
+  }
+
+  // Draws the view into the page. Returns whether another picture is needed for the exposure to settle.
+  draw(view, width, height, copyToPage) {
+    const now = performance.now();
+    this.followPace(now);
+    const w = Math.round(width * this.quality);
+    const h = Math.round(height * this.quality);
+    if (this.target.width !== w || this.target.height !== h) this.target.setSize(w, h);
+    const { camera, uniforms } = this;
+    // Just arrived from elsewhere: no eye needs time to get used to a place it was already in.
+    const arrived = now - this.lastDraw > 1000 || camera.position.distanceTo(view.position) > JUMP;
+    camera.position.copy(view.position);
+    camera.quaternion.copy(view.quaternion);
+    camera.fov = view.fov;
+    camera.aspect = view.aspect;
+    camera.near = NEAR;
+    camera.far = FAR;
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    uniforms.pas0.value = (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)) / h;
+    const wanted = this.wantedExposure(camera.position);
+    const elapsed = Math.min((now - this.lastDraw) / 1000, 0.1);
+    this.lastDraw = now;
+    this.exposure = arrived ? wanted : this.exposure + (wanted - this.exposure) * (1 - Math.exp(-elapsed * 1.6));
+    uniforms.expo.value = this.exposure;
+    this.renderer.setRenderTarget(this.target);
+    this.renderer.clear();
+    this.renderer.render(this.scene, camera);
+    copyToPage(this.copy);
+    return Math.abs(wanted - this.exposure) > 0.005;
+  }
+
+  // Too slow for this machine: fewer pixels, for good.
+  followPace(now) {
+    const gap = now - this.lastPicture;
+    this.lastPicture = now;
+    // A pause between two pictures means the view was at rest.
+    if (gap > 250) return;
+    this.elapsed += gap;
+    this.pictures += 1;
+    if (this.pictures < QUALITY.sample) return;
+    if (this.elapsed / this.pictures > QUALITY.slow) this.quality = Math.max(QUALITY.min, this.quality * QUALITY.step);
+    this.pictures = this.elapsed = 0;
+  }
+}

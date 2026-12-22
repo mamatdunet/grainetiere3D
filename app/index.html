@@ -26,6 +26,7 @@
         </div>
         <button id="tour" aria-pressed="false">▶ Lancer la visite guidée</button>
         <button id="story-toggle" class="story-toggle" aria-pressed="false" aria-controls="story">Afficher les explications</button>
+        <button id="color" aria-pressed="false" hidden>En couleurs</button>
         <button id="voice" class="icon" aria-pressed="true" aria-label="Couper la voix off">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" />
@@ -136,6 +137,8 @@
       <p class="touch">Un doigt pour regarder, deux doigts pour avancer (pincer) et se déplacer (glisser). Les boutons de vitesse règlent l’allure.</p>
     </aside>
 
+    <p class="color-note" id="color-note" role="status" hidden></p>
+
     <aside class="tour-hint" id="tour-hint" hidden>
       <p class="desktop">Vous pouvez quitter le parcours à tout moment&nbsp;: glissez dans l’image ou utilisez les flèches pour explorer librement chaque scène.</p>
       <p class="touch">Touchez l’écran à tout moment pour explorer librement chaque scène&nbsp;: la visite vous attendra.</p>
@@ -153,6 +156,10 @@
       <dl>
         <dt>Relevé laser et nuage de points</dt>
         <dd>Fournis et réalisés par Art Graphique &amp; Patrimoine.</dd>
+        <div id="color-credit" hidden>
+        <dt>Version en couleurs</dt>
+        <dd>Modèle reconstruit d'après le relevé laser d'Art Graphique &amp; Patrimoine. Couleurs, végétation et une partie des toitures interprétées.</dd>
+        </div>
         <dt>Textes des lieux</dt>
         <dd>Philippe Gaury.</dd>
         <dt>Voix off</dt>
@@ -190,6 +197,11 @@
           <p>Souhaitez-vous l'accompagnement musical ? Il se coupe ou se change à tout moment.</p>
           <label class="vr-choice" id="vr-choice" hidden><input id="vr-wanted" type="checkbox" checked /> Visiter dans le casque de réalité virtuelle</label>
           <label class="vr-choice" id="voice-choice" hidden><input id="voice-wanted" type="checkbox" checked /> Écouter la voix off, qui raconte chaque lieu</label>
+          <fieldset class="look-choice" id="color-choice" hidden>
+            <legend>Voir l’abbaye</legend>
+            <label class="vr-choice"><input id="look-laser" name="look" type="radio" checked /> Dans le relevé laser, en niveaux de gris</label>
+            <label class="vr-choice"><input id="look-color" name="look" type="radio" /> En couleurs à l’extérieur (32 Mo de plus)</label>
+          </fieldset>
           <button id="enter-music" class="primary">♪ Avec la musique</button>
           <button id="enter-silent">Sans musique</button>
         </div>
