@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { loadAbbey, PointCloud } from './cloud.js';
 import { Music } from './music.js';
 import { Voice, MAX_RATE } from './voice.js';
-import { colorAvailable, COLOR_PLACES } from './color-files.js';
+import { colorAvailable, COLOR_PLACES, COLOR_ROOMS } from './color-files.js';
 import tourPlan from './tour.json';
 import placeTexts from './places.json';
 import mapProjection from './minimap.json';
@@ -358,7 +358,8 @@ let stale = true;
 let cloud = null;
 let colorScene = null;
 let colorWanted = false;
-let colorShown = false;
+// What is on screen in colour: 'outside', the place of a room, or nothing.
+let colorShown = null;
 
 const speedValue = document.getElementById('speed-value');
 function setSpeed(value) {
@@ -1315,7 +1316,7 @@ async function setupPreload() {
 // Hand the next place's first view to the loader ahead of time, so that the cut finds it ready.
 function warmNextPlace() {
   const next = tour.stops[tour.target ?? (tour.index + 1) % tour.stops.length];
-  if (colorScene?.ready && colorWanted && COLOR_PLACES.has(next.id)) return;
+  if (colorScene?.ready && colorWanted && (COLOR_PLACES.has(next.id) || colorScene.rooms.has(next.id))) return;
   const view = camera.clone();
   const [x, y, z, yaw, pitch] = next.keys[next.from];
   view.position.set(x, y, z);
@@ -1752,7 +1753,7 @@ function runPass(material, output) {
 
 function draw() {
   if (colorShown) {
-    if (colorScene.draw(camera, target.width, target.height, (material) => runPass(material, null))) dirty = true;
+    if (colorScene.draw(camera, target.width, target.height, (material) => runPass(material, null), colorShown)) dirty = true;
     return;
   }
   renderer.setRenderTarget(target);
@@ -1864,13 +1865,14 @@ function setupCredits() {
 }
 
 // The visit in colour, when the visitor asks for it: another model takes the place of the points around the
-// buildings (see color.js). In the rooms, which it leaves out, and in a headset, the points stay.
+// buildings and in two rooms (see color.js). In the other rooms and in a headset, the points stay.
 const colorButton = document.getElementById('color');
 const colorNote = document.getElementById('color-note');
 const COLOR_NOTE_TIME = 7000;
 const COLOR_DISSOLVE_WAIT = 1200;
 const COLOR_NOTES = {
   shown: 'Couleurs, végétation et une partie des toitures sont interprétées, à partir du relevé laser.',
+  inside: 'Salle habillée avec des photos de l’abbaye. Ce qu’elles ne montrent pas est reconstitué.',
   room: 'Cette salle n’est pas prête en couleurs : la voici dans le relevé laser.',
   failed: 'La version en couleurs n’a pas pu être chargée. La visite continue dans le relevé laser.',
 };
@@ -1879,7 +1881,9 @@ let colorNoteTimer = 0;
 let colorDissolveAt = 0;
 
 function colorHere() {
-  return colorWanted && Boolean(colorScene?.ready) && !headset?.active && !cleanup && (!currentPlace || COLOR_PLACES.has(currentPlace));
+  if (!colorWanted || !colorScene?.ready || headset?.active || cleanup) return null;
+  if (!currentPlace || COLOR_PLACES.has(currentPlace)) return 'outside';
+  return colorScene.isInRoom(currentPlace, camera.position) ? currentPlace : null;
 }
 
 function tellColor(name) {
@@ -1895,7 +1899,7 @@ function showColorButton() {
   const loading = colorWanted && !colorScene?.ready;
   colorButton.setAttribute('aria-pressed', String(colorWanted));
   colorButton.textContent = loading ? `Couleurs : ${Math.floor((colorScene?.progress ?? 0) * 99)} %` : 'En couleurs';
-  colorButton.title = colorWanted ? 'Revenir au relevé laser, en niveaux de gris' : 'Voir les extérieurs de l’abbaye en couleurs';
+  colorButton.title = colorWanted ? 'Revenir au relevé laser, en niveaux de gris' : 'Voir l’abbaye en couleurs';
 }
 
 // Called at every picture: goes from one rendering to the other, under the fade of the tour if there is one,
@@ -1912,12 +1916,12 @@ function watchColor(now) {
     colorDissolveAt = now;
   }
   colorShown = here;
-  document.body.classList.toggle('coloured', here);
+  document.body.classList.toggle('coloured', Boolean(here));
   // What hid things before says nothing about the points to load now.
   cloud.occlusion = null;
   stale = dirty = true;
-  if (here) tellColor('shown');
-  else if (colorWanted && !headset?.active) tellColor('room');
+  if (here) tellColor(here === 'outside' ? 'shown' : 'inside');
+  else if (colorWanted && !headset?.active && !COLOR_ROOMS[currentPlace]) tellColor('room');
 }
 
 async function setColor(wanted) {
@@ -2074,7 +2078,7 @@ const GUIDE_STEPS = [
   { target: '#vr-open', title: 'Le casque de réalité virtuelle', text: 'Passe la visite dans le casque et la commande aux manettes. Une aide y rappelle chaque bouton.' },
   { target: '#story-toggle', title: 'Les explications', text: 'Affiche un court texte sur le lieu où vous êtes, avec une version détaillée à la demande. La visite guidée attend pendant la lecture du texte détaillé.' },
   { target: '#voice', title: 'La voix off', text: 'Pendant la visite guidée, une voix raconte chaque lieu. Ce bouton la coupe ou la rétablit. La musique baisse d’elle-même quand la voix parle.' },
-  { target: '#color', title: 'L’abbaye en couleurs', text: 'Remplace le relevé laser par un modèle en couleurs, au même endroit. Il couvre les extérieurs, le cloître et l’église ; dans les salles, la visite revient au relevé laser. Les couleurs sont interprétées.' },
+  { target: '#color', title: 'L’abbaye en couleurs', text: 'Remplace le relevé laser par un modèle en couleurs, au même endroit. Il couvre les extérieurs, le cloître, l’église, la salle Saint-Benoît et la boutique ; dans les autres salles, la visite revient au relevé laser. Les couleurs sont interprétées.' },
   { target: '#mute', title: 'La musique', text: 'Ce bouton la lance ou la coupe, le bouton voisin permet de choisir un morceau et le volume.' },
   { target: '.minimap', title: 'Le plan', text: 'Le point orange indique où vous êtes, et le triangle dans quelle direction vous regardez. Pendant la visite guidée, le parcours s’y dessine.' },
   { target: '#goto', title: 'Se rendre à', text: 'Emmène directement vers un lieu de la visite, ou vers une zone du relevé.' },
@@ -2302,4 +2306,4 @@ ready = start().catch((error) => {
 });
 
 // Read by automated checks and handy in the console.
-window.__nuage = { camera, look, applyLook, draw, step, renderer, music, voice, setColor, get color() { return { wanted: colorWanted, shown: colorShown, scene: colorScene }; }, get cloud() { return cloud; }, get tour() { return tour; }, tourPlan, showPlaceTitle, sunDirection };
+window.__nuage = { camera, look, applyLook, draw, step, renderer, music, voice, setColor, get color() { return { wanted: colorWanted, shown: Boolean(colorShown), view: colorShown, scene: colorScene }; }, get cloud() { return cloud; }, get tour() { return tour; }, tourPlan, showPlaceTitle, sunDirection };

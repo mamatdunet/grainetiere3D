@@ -36,6 +36,9 @@ Dans `app/src/color/`, livré avec le site. Il vient du projet « Visite libre d
 | `scene.json` | 8 Ko | Index des morceaux, soleil et réglages |
 | `scene.bin` | 29,8 Mo | Surfaces et feuillages, compressés par meshoptimizer |
 | `ground.bin` | 2,3 Mo | Hauteur et nature du sol |
+| `salles.json` | 1 Ko | Index des salles : position, échelle, tailles des morceaux |
+| `boutique.bin`, `saint-benoit.bin` | 1,1 et 0,9 Mo | Surfaces de chaque salle, puis une carte d'obstacles que le site n'utilise pas |
+| `boutique.jpg`, `saint-benoit.jpg` | 3,3 et 2,3 Mo | Photos de chaque salle, réunies en une planche de 4096 × 4096 |
 
 ## Sur Vercel Blob
 
