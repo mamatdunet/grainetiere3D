@@ -27,6 +27,16 @@ Toutes les données publiées sont exprimées en mètres dans un repère local :
 
 Cette origine n'est stockée dans aucun fichier publié : elle se recalcule à partir de `data/inventory/inventory.jsonl`.
 
+## Le modèle en couleurs
+
+Dans `app/src/color/`, livré avec le site. Il vient du projet « Visite libre de l'abbaye », reconstruit d'après le même relevé, dans le même repère.
+
+| Fichier | Taille | Contenu |
+|---|---|---|
+| `scene.json` | 8 Ko | Index des morceaux, soleil et réglages |
+| `scene.bin` | 29,8 Mo | Surfaces et feuillages, compressés par meshoptimizer |
+| `ground.bin` | 2,3 Mo | Hauteur et nature du sol |
+
 ## Sur Vercel Blob
 
 Adresse de base : `https://earmm4k9vwqulmnw.public.blob.vercel-storage.com/abbaye`
