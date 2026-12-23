@@ -4,7 +4,7 @@ Le code tient dans ces fichiers :
 
 | Fichier | Lignes | Contenu |
 | --- | --- | --- |
-| [`app/src/main.js`](../app/src/main.js) | 2 675 | Rendu, caméra, visite, ciel, interface |
+| [`app/src/main.js`](../app/src/main.js) | 2 723 | Rendu, caméra, visite, ciel, interface |
 | [`app/src/cloud.js`](../app/src/cloud.js) | 692 | Octree, sélection, chargement, filtres, mémoire |
 | [`app/src/music.js`](../app/src/music.js) | 101 | Lecteur audio |
 | [`app/src/voice.js`](../app/src/voice.js) | 67 | Voix off de la visite guidée |
@@ -330,7 +330,7 @@ Un second modèle, en triangles, remplace les points par défaut. Le bouton « E
 
 L'église, les galeries sud, est et nord du cloître et le grand réfectoire. Une hypothèse, tirée du même projet que le modèle en couleurs et dans le même repère. Le plan suit les murs relevés, les hauteurs de l'église viennent de gravures anciennes, les arcades de la galerie ouest, le reste est supposé. Une seule partie se relève à la fois, celle dont parle la voix (`choose`).
 
-- **Quand :** pendant les plans marqués `church` du cloître, du grand réfectoire, de la nef et de la croisée, que le visiteur ait pris la main ou non. Elle disparaît quand la voix raconte les démolitions. La mention `#church-note` (`REBUILT_NOTES`) reste affichée tant qu'elle est debout, et la voix le dit aussi.
+- **Quand :** pendant les plans marqués `church` du cloître, du grand réfectoire, de la nef et de la croisée, que le visiteur ait pris la main ou non. Elle disparaît quand la voix raconte les démolitions. Hors de la visite, on y va par « Se rendre à », groupe bleu : elle reste debout jusqu'au choix suivant ou au départ de la visite. La mention `#church-note` (`REBUILT_NOTES`) reste affichée tant qu'elle est debout, et la voix le dit aussi.
 - **Comment :** `watchChurch`, dans `main.js`, appelle `raiseChurch`. Un masque retire les ruines, les feuillages et l'herbe qu'elle recouvre, et les ombres sont recalculées.
 - **Où elle manque :** dans le relevé laser, un message la signale. Dans le casque, qui n'a pas les couleurs, la voix en parle sans la montrer.
 - **Lumière :** `roomAt` dit dans quelle pièce est la caméra, et `CHURCH_EXPOSURE` règle l'exposition.
@@ -359,6 +359,7 @@ Un enregistrement par lieu, fait pour durer autant que l'étape : une seconde de
 | --- | --- |
 | `precharger=1` | Propose le préchargement. Budget porté à 16 M, curseur limité à 16. Ignoré sur écran tactile |
 | `lieu=<id>` | Ouvre la visite à ce lieu. L'adresse suit le lieu en cours (`showPlaceInAddress`) : il suffit de la copier pour le partager |
+| `reconstitution=<id>` | Ouvre une partie reconstituée : `eglise`, `eglise-interieur`, `galeries` ou `refectoire` (`REBUILT`). Suivie dans l'adresse comme `lieu` |
 | `detail=<millions>` | Fixe le budget de points, jusqu'à 40. Ignoré sur écran tactile. Désactive l'allègement |
 | `lieux=<id,id>` | Limite la visite à ces lieux |
 | `zone=<id>` | Démarre dans cette zone |

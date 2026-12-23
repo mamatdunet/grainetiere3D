@@ -600,6 +600,17 @@ const WALKING_SPEED = 1.6;
 
 let showZone = () => {};
 const PLACE_PREFIX = 'lieu:';
+// The rebuilt parts one can go to directly: the one raised (see church.js), the place of the tour it belongs to, then where
+// the camera stands and what it looks at.
+const REBUILT_PREFIX = 'reconstitution:';
+const REBUILT = [
+  { id: 'eglise', label: 'L’église abbatiale, vue du dehors', part: 'church', place: 'nef', from: [-26.8, 56.5, 16.8], to: [6, 36, 5] },
+  { id: 'eglise-interieur', label: 'L’église abbatiale, à l’intérieur', part: 'church', place: 'nef', from: [-5.9, 39.7, 1.3], to: [37, 25, 5] },
+  { id: 'galeries', label: 'Les galeries du cloître', part: 'galleries', place: 'cloitre', from: [-10.2, 6.5, 0.2], to: [11.9, 19.2, 0.9] },
+  { id: 'refectoire', label: 'Le grand réfectoire', part: 'refectory', place: 'grand_refectoire', from: [-20.0, -3.3, -0.2], to: [-5.1, -8.6, 1.4] },
+];
+// The one chosen, outside the tour.
+let rebuilt = null;
 // The sky over the abbey at a given moment: the sun's real course, and colours chosen by its height above the
 // horizon in degrees. Scanned surfaces take the light too; they cast no shadows, having none to compute from.
 const ABBEY_LATITUDE = THREE.MathUtils.degToRad(46.84);
@@ -714,6 +725,14 @@ function buildUi(abbey, startZone, overview) {
     }));
   };
   select.add(new Option("Vue d'ensemble", ''));
+  if (colorAvailable && !options.has('nettoyage')) {
+    const group = document.createElement('optgroup');
+    group.label = 'Reconstitutions en 3D (interprétations)';
+    // The menus of phones and Macs ignore the colours of a page: the mark says it everywhere.
+    for (const { id, label } of REBUILT) group.append(new Option(`🔷 ${label}`, `${REBUILT_PREFIX}${id}`));
+    for (const element of [group, ...group.children]) element.className = 'rebuilt';
+    select.add(group);
+  }
   const placeGroup = document.createElement('optgroup');
   placeGroup.label = 'Lieux de la visite';
   for (const place of tourPlan.places) placeGroup.append(new Option(placeTexts.places[place.id].title, `${PLACE_PREFIX}${place.id}`));
@@ -726,6 +745,16 @@ function buildUi(abbey, startZone, overview) {
   select.addEventListener('change', () => {
     stopTour();
     forgetTour();
+    chooseRebuilt(REBUILT.find(({ id }) => `${REBUILT_PREFIX}${id}` === select.value) ?? null);
+    if (rebuilt) {
+      const [x, y, z] = rebuilt.to.map((value, axis) => value - rebuilt.from[axis]);
+      showZone(null, true);
+      descend();
+      goTo(rebuilt.from, 1.6, { yaw: Math.atan2(y, x), pitch: Math.atan2(z, Math.hypot(x, y)) });
+      setCurrentPlace(rebuilt.place);
+      if (!colorWanted) setColor(true);
+      return;
+    }
     if (select.value.startsWith(PLACE_PREFIX)) {
       const place = tourPlan.places.find((p) => `${PLACE_PREFIX}${p.id}` === select.value);
       const [x, y, z, yaw, pitch] = groundKeys(place)[place.from];
@@ -963,7 +992,8 @@ function noteTour(now) {
 }
 
 // A shared address opens the visit at the place it names.
-const linkedPlace = tourPlan.places.find(({ id }) => id === options.get('lieu'))?.id;
+const linkedRebuilt = REBUILT.find(({ id }) => id === options.get('reconstitution'));
+const linkedPlace = linkedRebuilt?.place ?? tourPlan.places.find(({ id }) => id === options.get('lieu'))?.id;
 const startAt = cutShort ?? (linkedPlace && { place: linkedPlace, seconds: 0 });
 
 // Makes the tour start there. Nowhere is where the camera was: it comes through the usual fade.
@@ -996,12 +1026,13 @@ function startTour() {
     setSpeed(pace);
     tourLeftAt = null;
   } else {
-    const choice = document.getElementById('zone').value;
+    const choice = rebuilt ? `${PLACE_PREFIX}${rebuilt.place}` : document.getElementById('zone').value;
     const startPlace = choice.startsWith(PLACE_PREFIX) ? choice.slice(PLACE_PREFIX.length) : choice && placeAt(camera.position);
     const here = stops.findIndex((stop) => stop.id === startPlace);
     tour = { stops, index: -1, target: here >= 0 ? here : undefined, phase: 'next', clock: 0, time: 0 };
     setSpeed(TOUR_SPEED);
   }
+  chooseRebuilt(null);
   fovGoal = tourFov();
   showTourButton();
   drawRoute();
@@ -1685,6 +1716,7 @@ function placeAt({ x, y, z }) {
 function watchPlace(now) {
   if ((tour && !tour.free) || flight || now - placeCheckAt < PLACE_CHECK_EVERY || !document.getElementById('welcome').hidden) return;
   placeCheckAt = now;
+  if (inRebuilt()) return;
   const here = placeAt(camera.position);
   // Twice in a row, so that walking along a wall does not make the title flicker.
   if (here !== currentPlace && here === placeSeen) setCurrentPlace(here);
@@ -1721,11 +1753,26 @@ function showPlaceTitle(text) {
 function showPlaceInAddress(id) {
   if (cleanup) return;
   const address = new URL(location.href);
-  for (const name of ['lieu', 'zone', 'station', 'yaw', 'pitch', 'vue']) address.searchParams.delete(name);
+  for (const name of ['lieu', 'reconstitution', 'zone', 'station', 'yaw', 'pitch', 'vue']) address.searchParams.delete(name);
   if (id) address.searchParams.set('lieu', id);
+  if (rebuilt) address.searchParams.set('reconstitution', rebuilt.id);
   // Safari refuses too many changes in a row: the next place will do.
   try { history.replaceState(history.state, '', address); } catch { /* see above */ }
 }
+
+function chooseRebuilt(choice) {
+  const zone = document.getElementById('zone');
+  zone.classList.toggle('rebuilt', Boolean(choice));
+  if (choice === rebuilt) return;
+  // The tour starts from there: the menu must not say that it still stands.
+  if (!choice && zone.value.startsWith(REBUILT_PREFIX)) zone.value = `${PLACE_PREFIX}${rebuilt.place}`;
+  rebuilt = choice;
+  dirty = true;
+  showPlaceInAddress(currentPlace);
+}
+
+// In a rebuilt room, or waiting for it, the shop or the ruins that take its place today are out of the way.
+const inRebuilt = () => Boolean(rebuilt && (flight || colorScene?.standing !== rebuilt.part || colorScene.church.roomAt(camera.position)));
 
 function setCurrentPlace(id) {
   placeSeen = id;
@@ -1736,7 +1783,8 @@ function setCurrentPlace(id) {
   drawRoute();
   if (tour && id) document.getElementById('zone').value = `${PLACE_PREFIX}${id}`;
   if (!id) return;
-  showPlaceTitle(placeTexts.places[id]);
+  // What is told of a rebuilt part takes the title's place.
+  if (!rebuilt) showPlaceTitle(placeTexts.places[id]);
 }
 
 // Texts of the guided visit: a few lines for each place, and the longer extract on demand. The tour waits
@@ -2139,7 +2187,7 @@ const POINTS_AT_REST = { touch: 500_000, desktop: 4_000_000 };
 
 function colorHere() {
   if (!colorWanted || !colorScene?.ready || headset?.active || cleanup) return null;
-  if (!currentPlace || COLOR_PLACES.has(currentPlace)) return 'outside';
+  if (!currentPlace || COLOR_PLACES.has(currentPlace) || inRebuilt()) return 'outside';
   return colorScene.isInRoom(currentPlace, camera.position) ? currentPlace : null;
 }
 
@@ -2189,12 +2237,12 @@ function watchColor(now) {
   else if (colorWanted && !headset?.active && !COLOR_ROOMS[currentPlace]) tellColor('room');
 }
 
-// The church, the galleries and the refectory as they may have stood, raised while the voice describes it, whoever holds the camera. Never without the
-// words that say it is only a hypothesis.
+// The church, the galleries and the refectory as they may have stood, raised while the voice describes them, whoever
+// holds the camera, or when the visitor goes to one. Never without the words that say it is only a hypothesis.
 function watchChurch(now, here) {
   // No place yet while the tour is about to start.
   const stop = tour?.phase === 'loading' ? undefined : tour?.stops[tour.index];
-  const told = stop && viewAt(stop, tour.time)?.church;
+  const told = tour ? stop && viewAt(stop, tour.time)?.church : rebuilt?.part;
   const standing = told && here === 'outside' && colorScene.church ? told : null;
   if (told && !standing && !headset?.active) tellColor(colorWanted ? 'churchLate' : 'churchColour');
   if (standing) {
@@ -2405,7 +2453,7 @@ function setupMusic() {
     if (!guided && linkedPlace) {
       ready.then(() => {
         const zone = document.getElementById('zone');
-        zone.value = `${PLACE_PREFIX}${linkedPlace}`;
+        zone.value = linkedRebuilt ? `${REBUILT_PREFIX}${linkedRebuilt.id}` : `${PLACE_PREFIX}${linkedPlace}`;
         zone.dispatchEvent(new Event('change'));
       });
     }
@@ -2430,7 +2478,7 @@ const GUIDE_STEPS = [
   { target: '#color', title: 'L’abbaye en couleurs', text: 'Passe du modèle en couleurs au relevé laser, en niveaux de gris, au même endroit. Il couvre les extérieurs, le cloître, l’église, la salle Saint-Benoît et la boutique ; dans les autres salles, la visite revient au relevé laser. Les couleurs sont interprétées.' },
   { target: '#mute', title: 'La musique', text: 'Ce bouton la lance ou la coupe, le bouton voisin permet de choisir un morceau et le volume.' },
   { target: '.minimap', title: 'Le plan', text: 'Le point orange indique où vous êtes, et le triangle dans quelle direction vous regardez. Pendant la visite guidée, le parcours s’y dessine.' },
-  { target: '#goto', title: 'Se rendre à', text: 'Emmène directement vers un lieu de la visite, ou vers une zone du relevé.' },
+  { target: '#goto', title: 'Se rendre à', text: 'Emmène directement vers un lieu de la visite ou une zone du relevé. En bleu, les parties disparues de l’abbaye, reconstituées en 3D : ce sont des interprétations.' },
   { target: '#fine-settings', title: 'Les réglages fins', text: 'Trois profils s’y trouvent : Fluide privilégie un mouvement régulier, Détaillé le nombre de points, pour un ordinateur puissant. Les curseurs permettent d’aller plus loin.' },
   { target: '#sky-box', title: 'La lumière du ciel', text: 'Par défaut, un grand soleil d’été, en milieu de journée. Le curseur permet de choisir un autre moment, et le bouton « Heure réelle » de suivre le ciel de l’abbaye en ce moment.' },
   { target: '#hide-traces', title: 'Les traces de la captation', text: 'Le relevé a gardé les silhouettes et les trépieds de l’équipe qui l’a réalisé. Ce bouton masque ceux qu’une détection automatique a reconnus : une partie reste visible.' },
