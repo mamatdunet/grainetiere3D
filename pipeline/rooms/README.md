@@ -6,7 +6,7 @@ Les scripts qui ont fabriqué la salle capitulaire et les trois niveaux de la to
 
 ## La tour de l'abbé
 
-Forme mesurée, sans photo. Pour chaque zone `tour_n0`, `tour_n1`, `tour_n2` :
+Forme mesurée. Rez-de-chaussée sans photo ; étages habillés avec une vue à 360° chacun (voir plus bas). Pour chaque zone `tour_n0`, `tour_n1`, `tour_n2` :
 
 1. `getzone.py <zone>` : télécharge les points. `cyl.py <zone> <z bas>,<z haut>` : garde ceux qui entourent l'axe.
 2. `tgeo.py` : les réglages. `OUT` donne le contour des murs, lu à l'œil sur le plan puis calé au centimètre sur les points ; `CFG`, les ouvertures ; `BEAM`, les grosses poutres.
@@ -19,5 +19,22 @@ Forme mesurée, sans photo. Pour chaque zone `tour_n0`, `tour_n1`, `tour_n2` :
 1. `getzone.py`, puis `arch.py` : ne garde que l'architecture. `poisson3.py`, `simp.py`, `holes.py` : la surface.
 2. `unfold.py`, `pk.sh` : dépliage.
 3. `pose.py`, `masks.py` : place de chaque photo, et ce qu'il faut y ignorer. Les photos ne sont pas dans le dépôt.
-4. `bake1.py`, `bake2.py`, `bake3.py 1.4` : grain du laser, projection des photos, puis raccords. Ce que les photos ne montrent pas reçoit le grain du laser et la couleur des pierres voisines.
+4. `bake1.py`, `bake2.py`, `bake360.py`, `bake3.py 1.2` : grain du laser, projection des photos, puis raccords. Ce que les photos ne montrent pas reçoit le grain du laser et la couleur des pierres voisines.
 5. `pack.py` : fichiers du site.
+
+## Les vues à 360°
+
+Une vue par salle, prise en 2019, hors du dépôt (`gm/<nom>.jpg`).
+
+1. `pano.py`, `psplat.py`, `ppose.py`, `prefine.py` : retrouvent d'où la vue a été prise, en la comparant aux points du laser. `pbend.py` corrige ses petites déformations.
+2. `pmask.py` : ce qu'on n'en garde pas sur les murs (meubles, personnes, papiers affichés, trépieds). `psee.py` : la couleur d'un point de la salle, si la vue le voit vraiment.
+3. `tcolor.py` et `bake360.py` s'en servent.
+
+## Le mobilier
+
+Chaque meuble est un volume simple placé à la main, d'après les points du laser (`plan.py`, `band.py`) et la vue (`ground.py`).
+
+1. `kit.py` : les formes (caisse, lit, chaise, banc, lampe, tapis) et leur habillage. Une face que la vue montre prend sa photo, sauf couleur invraisemblable ; les autres prennent la teinte et le grain du meuble.
+2. `fur1.py`, `fur2.py`, `furc.py` : les meubles du premier étage, du dernier et de la salle capitulaire. Les relancer avant `tcolor.py` ou `bake3.py`, qui posent leur ombre au sol et aux murs.
+3. `back.py tour1 tour2 cap` : vues de contrôle. `clear.py` : distance entre les meubles et les trajets de la visite et du drone.
+4. `packm.sh` : fichiers du site.

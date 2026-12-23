@@ -4,7 +4,7 @@ import numpy as np,open3d as o3d,cv2,time
 from scipy.spatial import cKDTree
 from tmap import L
 from tgeo import CFG,BEAM,W
-z=sys.argv[1];t0=time.time();zf,zc,cx,cy=L[z];top=CFG[z]['top'];S=3072;TC=o3d.core.Tensor;rng=np.random.default_rng(1);a=np.load(f'{z}/atlas.npz');uv,T,V,N=a['uv'],a['T'].astype('u4'),a['V'],a['N']
+z=sys.argv[1];t0=time.time();zf,zc,cx,cy=L[z];top=CFG[z]['top'];S=4096;TC=o3d.core.Tensor;rng=np.random.default_rng(1);a=np.load(f'{z}/atlas.npz');uv,T,V,N=a['uv'],a['T'].astype('u4'),a['V'],a['N']
 s=o3d.t.geometry.RaycastingScene(nthreads=2);s.add_triangles(TC(np.column_stack([uv*S,np.zeros(len(uv))]).astype('f4')),TC(T));y,x=np.mgrid[0:S,0:S];r=np.zeros((S,S,6),'f4');r[...,0]=x+.5;r[...,1]=y+.5;r[...,2]=1;r[...,5]=-1;h=s.cast_rays(TC(r));p=h['primitive_ids'].numpy();b=h['primitive_uvs'].numpy();k=p!=0xffffffff;idx=np.flatnonzero(k.ravel());tr=T[p[k]];u=b[k];w=np.column_stack([1-u.sum(1),u]).astype('f4')
 P=(V[tr]*w[...,None]).sum(1).astype('f4');fn=np.cross(V[T[:,1]]-V[T[:,0]],V[T[:,2]]-V[T[:,0]]);fn/=np.maximum(np.linalg.norm(fn,axis=1,keepdims=True),1e-12);NN=fn[p[k]].astype('f4')
 # faces look into the room

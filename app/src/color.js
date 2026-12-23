@@ -279,9 +279,17 @@ export class ColorScene {
       if (!FILES[`./color/${file}.bin`]) continue;
       const plan = plans.find(({ f }) => f === file);
       if (Boolean(plan?.creux) !== open) continue;
+      const load = async (name) => {
+        const [data, photos] = await Promise.all([read(`${name}.bin`, 'arrayBuffer'), read(`${name}${this.light ? LIGHT_PHOTOS : ''}.jpg`, 'blob')]);
+        return [new Uint8Array(data), await createImageBitmap(photos)];
+      };
       try {
-        const [data, photos] = await Promise.all([read(`${file}.bin`, 'arrayBuffer'), read(`${file}${this.light ? LIGHT_PHOTOS : ''}.jpg`, 'blob')]);
-        this.addRoom(place, plan, new Uint8Array(data), await createImageBitmap(photos));
+        this.addRoom(place, plan, ...await load(file));
+        this.onChange();
+        // Its furniture, a model of its own: without it the room is only bare.
+        const furniture = plans.find(({ avec }) => avec === file);
+        if (!open || !furniture || !FILES[`./color/${furniture.f}.bin`]) continue;
+        this.openRooms.get(place).group.add(this.roomMesh(furniture, ...await load(furniture.f), plan.expo));
         this.onChange();
       } catch (error) {
         console.error(place, error);
@@ -289,7 +297,8 @@ export class ColorScene {
     }
   }
 
-  addRoom(place, plan, data, photos) {
+  // A room, or its furniture. expo: how bright the place is, for one that stands among the rest.
+  roomMesh(plan, data, photos, expo) {
     const [vertexBytes, indexBytes] = plan.t;
     const vertices = new Uint8Array(plan.v * ROOM_VERTEX_BYTES);
     const indices = new Uint8Array(plan.i * 4);
@@ -306,12 +315,17 @@ export class ColorScene {
     map.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
     sendPicture(this.renderer, map);
     // The photographs already hold the light of the room.
-    const mesh = new THREE.Mesh(geometry, plan.creux
-      ? this.material(ROOM_VERTEX, ROOM_FRAGMENT, { photos: { value: map }, expoP: { value: plan.expo } })
+    const mesh = new THREE.Mesh(geometry, expo
+      ? this.material(ROOM_VERTEX, ROOM_FRAGMENT, { photos: { value: map }, expoP: { value: expo } })
       : new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide, toneMapped: false }));
     mesh.position.set(...plan.lo);
     mesh.scale.set(...plan.sp);
     mesh.frustumCulled = false;
+    return mesh;
+  }
+
+  addRoom(place, plan, data, photos) {
+    const mesh = this.roomMesh(plan, data, photos, plan.creux && plan.expo);
     if (plan.creux) {
       this.openRoom(place, plan, mesh);
       return;
@@ -341,7 +355,7 @@ export class ColorScene {
     turned.rotation.z = ABBEY_TURN;
     turned.add(mesh);
     this.scene.add(turned);
-    this.openRooms.set(place, plan);
+    this.openRooms.set(place, { ...plan, group: turned });
   }
 
   // Shown alone, a room makes no sense from outside its walls.
