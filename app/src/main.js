@@ -383,6 +383,7 @@ let flight = null;
 let dirty = true;
 let cleanup = null;
 let headset = null;
+let drone = null;
 let stale = true;
 let cloud = null;
 let colorScene = null;
@@ -422,6 +423,7 @@ function resize() {
   reduceB.setSize(Math.ceil(reduceA.width / OCCLUSION_STEP), Math.ceil(reduceA.height / OCCLUSION_STEP));
   camera.aspect = w / h;
   if (tour) fovGoal = tourFov();
+  if (drone) camera.fov = fovGoal = droneFov();
   camera.updateProjectionMatrix();
   dirty = true;
 }
@@ -437,6 +439,10 @@ const KEY_MOVES = {
 const VERTICAL = { KeyE: 1, KeyQ: -1, PageUp: 1, PageDown: -1 };
 
 addEventListener('keydown', (event) => {
+  if (drone) {
+    pilotKey(event);
+    return;
+  }
   if ((event.target instanceof HTMLInputElement || event.target.getAttribute?.('role') === 'slider') && event.code.startsWith('Arrow')) return;
   if (event.code === 'Space' && tour && !event.repeat && !event.target.closest?.('button, input, select, summary, a, dialog, .guide, .welcome')) {
     event.preventDefault();
@@ -459,7 +465,7 @@ const DRAG_START = 5;
 const pointers = new Map();
 let pinch = null;
 canvas.addEventListener('pointerdown', (event) => {
-  if (cleanup?.pointerDown(event)) return;
+  if (drone || cleanup?.pointerDown(event)) return;
   canvas.setPointerCapture(event.pointerId);
   pointers.set(event.pointerId, { x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY });
   pinch = null;
@@ -518,6 +524,7 @@ function zoom(amount) {
 }
 canvas.addEventListener('wheel', (event) => {
   event.preventDefault();
+  if (drone) return;
   // With Shift held, some systems turn the wheel sideways.
   const delta = event.deltaY || event.deltaX;
   if (event.ctrlKey) zoom(delta * 0.01);
@@ -1714,7 +1721,7 @@ function placeAt({ x, y, z }) {
 }
 
 function watchPlace(now) {
-  if ((tour && !tour.free) || flight || now - placeCheckAt < PLACE_CHECK_EVERY || !document.getElementById('welcome').hidden) return;
+  if (drone || (tour && !tour.free) || flight || now - placeCheckAt < PLACE_CHECK_EVERY || !document.getElementById('welcome').hidden) return;
   placeCheckAt = now;
   if (inRebuilt()) return;
   const here = placeAt(camera.position);
@@ -1753,7 +1760,8 @@ function showPlaceTitle(text) {
 function showPlaceInAddress(id) {
   if (cleanup) return;
   const address = new URL(location.href);
-  for (const name of ['lieu', 'reconstitution', 'zone', 'station', 'yaw', 'pitch', 'vue']) address.searchParams.delete(name);
+  for (const name of ['drone', 'lieu', 'reconstitution', 'zone', 'station', 'yaw', 'pitch', 'vue']) address.searchParams.delete(name);
+  if (drone) address.searchParams.set('drone', '1');
   if (id) address.searchParams.set('lieu', id);
   if (rebuilt) address.searchParams.set('reconstitution', rebuilt.id);
   // Safari refuses too many changes in a row: the next place will do.
@@ -1912,6 +1920,10 @@ function step(dt) {
     camera.fov += (fovGoal - camera.fov) * (1 - Math.exp(-dt * 1.5));
     camera.updateProjectionMatrix();
     dirty = true;
+  }
+  if (drone) {
+    stepDrone(dt);
+    return;
   }
   if (tour) {
     stepTour(dt);
@@ -2167,6 +2179,7 @@ const churchNote = document.getElementById('church-note');
 const REBUILT_NOTES = {
   church: ['Église reconstituée : une interprétation', 'Ce n’est pas la vraie église. Voûtes, toits, façade, vitraux et mobilier sont supposés.'],
   galleries: ['Galeries reconstituées : interprétation', 'Ce ne sont pas les vraies galeries. Elles sont imaginées d’après celle de l’ouest.'],
+  all: ['Abbaye reconstituée : interprétation', 'Ce n’est pas la vraie abbaye. Église, galeries et réfectoire sont en grande partie supposés.'],
   refectory: ['Réfectoire reconstitué : interprétation', 'Ce n’est pas le vrai réfectoire. Voûtes, toit, vitraux et mobilier sont supposés.'],
 };
 const COLOR_NOTE_TIME = 7000;
@@ -2187,7 +2200,7 @@ const POINTS_AT_REST = { touch: 500_000, desktop: 4_000_000 };
 
 function colorHere() {
   if (!colorWanted || !colorScene?.ready || headset?.active || cleanup) return null;
-  if (!currentPlace || COLOR_PLACES.has(currentPlace) || inRebuilt()) return 'outside';
+  if (drone || !currentPlace || COLOR_PLACES.has(currentPlace) || inRebuilt()) return 'outside';
   return colorScene.isInRoom(currentPlace, camera.position) ? currentPlace : null;
 }
 
@@ -2233,7 +2246,7 @@ function watchColor(now) {
   } else {
     colorScene?.target.dispose();
   }
-  if (here) tellColor(here === 'outside' ? 'shown' : 'inside');
+  if (here && !drone) tellColor(here === 'outside' ? 'shown' : 'inside');
   else if (colorWanted && !headset?.active && !COLOR_ROOMS[currentPlace]) tellColor('room');
 }
 
@@ -2242,9 +2255,9 @@ function watchColor(now) {
 function watchChurch(now, here) {
   // No place yet while the tour is about to start.
   const stop = tour?.phase === 'loading' ? undefined : tour?.stops[tour.index];
-  const told = tour ? stop && viewAt(stop, tour.time)?.church : rebuilt?.part;
+  const told = drone ? drone.lap === 'rebuilt' && 'all' : tour ? stop && viewAt(stop, tour.time)?.church : rebuilt?.part;
   const standing = told && here === 'outside' && colorScene.church ? told : null;
-  if (told && !standing && !headset?.active) tellColor(colorWanted ? 'churchLate' : 'churchColour');
+  if (told && !standing && !drone && !headset?.active) tellColor(colorWanted ? 'churchLate' : 'churchColour');
   if (standing) {
     const [title, text] = REBUILT_NOTES[standing];
     setText(document.getElementById('church-note-title'), title);
@@ -2286,11 +2299,168 @@ function setupColor() {
   if (!colorAvailable || options.has('nettoyage')) return;
   colorButton.hidden = false;
   document.getElementById('color-credit').hidden = false;
+  setupDrone();
   colorButton.addEventListener('click', () => {
     setColor(!colorWanted);
     try { localStorage.setItem('colorOff', colorWanted ? '' : '1'); } catch { /* private mode */ }
   });
   showColorButton();
+}
+
+// The simulated flight of a racing drone, in colour: once through the abbey as it stands, once through the rebuilt one.
+// Both laps begin and end at the same spot, facing the abbey, where it rises (see drone.js and pipeline/fly_drone.py).
+const LAP_NAMES = { today: 'Aujourd’hui', rebuilt: 'Reconstituée' };
+const DRONE_FOV = { wide: 82, tall: 98 };
+const droneFov = () => (camera.aspect < 1 ? DRONE_FOV.tall : DRONE_FOV.wide);
+const cockpit = document.getElementById('cockpit');
+// The lean is the first thing to make one queasy.
+const steady = matchMedia('(prefers-reduced-motion: reduce)');
+let droneSound = true;
+
+async function startDrone() {
+  if (drone) return;
+  // From the click itself, or browsers would refuse the sound.
+  const { LAPS, lengthOf, poseAt, Motors } = droneTools ?? await import('./drone.js');
+  if (drone || headset?.active) return;
+  stopTour();
+  forgetTour();
+  chooseRebuilt(null);
+  flight = null;
+  keys.clear();
+  pointers.clear();
+  velocity.set(0, 0, 0);
+  drone = { LAPS, lengthOf, poseAt, motors: null, lap: LAPS[0], time: 0, held: false, ended: false, wasColour: colorWanted, seen: '' };
+  try { drone.motors = new Motors(); } catch (error) { console.error('moteurs', error); }
+  document.getElementById('zone').value = '';
+  showZone(null);
+  setCurrentPlace(null);
+  showPlaceInAddress(null);
+  document.getElementById('help').hidden = true;
+  document.body.classList.add('flying');
+  cockpit.hidden = false;
+  resize();
+  showDroneButtons();
+  stepDrone(0);
+  const mine = drone;
+  if (!colorScene?.ready || !colorWanted) await setColor(true);
+  if (drone === mine && !colorScene?.ready) leaveDrone();
+  // At this pace, the usual one would leave the rooms in the dark.
+  else if (drone === mine) colorScene.adapting = 5;
+  document.getElementById('drone-pause').focus();
+}
+
+function leaveDrone() {
+  if (!drone) return;
+  const { motors, wasColour } = drone;
+  drone = null;
+  motors?.close();
+  if (colorScene) colorScene.adapting = 1.6;
+  cockpit.hidden = true;
+  document.body.classList.remove('flying');
+  camera.fov = fovGoal = NORMAL_FOV;
+  resize();
+  // Level again, where the flight stopped.
+  look.pitch = THREE.MathUtils.clamp(look.pitch, -0.6, 0.6);
+  applyLook();
+  setSpeed(camera.position.z > OVERVIEW_HEIGHT ? OVERVIEW_SPEED : WALKING_SPEED);
+  if (!wasColour) setColor(false);
+  showPlaceInAddress(null);
+  canvas.focus();
+}
+
+function chooseLap(lap) {
+  Object.assign(drone, { lap, time: 0, held: false, ended: false });
+  dirty = true;
+  showDroneButtons();
+}
+
+function holdDrone() {
+  if (drone.ended) {
+    chooseLap(drone.LAPS[0]);
+    return;
+  }
+  drone.held = !drone.held;
+  showDroneButtons();
+}
+
+function pilotKey(event) {
+  if (event.code === 'Escape') leaveDrone();
+  else if (event.code === 'Space' && !event.repeat && !event.target.closest?.('button')) {
+    event.preventDefault();
+    holdDrone();
+  }
+}
+
+function showDroneButtons() {
+  document.getElementById('drone-pause').textContent = drone.ended ? 'Revoir le vol' : drone.held ? 'Reprendre' : 'Pause';
+  document.getElementById('drone-lap').textContent = drone.lap === 'today' ? 'Voir l’abbaye reconstituée' : 'Voir l’abbaye d’aujourd’hui';
+  document.getElementById('drone-sound').setAttribute('aria-pressed', String(droneSound));
+}
+
+function stepDrone(dt) {
+  const { lap, lengthOf, poseAt, LAPS } = drone;
+  const flying = colorShown === 'outside' && !drone.held && !drone.ended && (lap === 'today' || colorScene.standing === 'all');
+  if (flying) drone.time += dt;
+  if (drone.time >= lengthOf(lap)) {
+    if (lap === LAPS[0] && colorScene.church) {
+      drone.lap = LAPS[1];
+      drone.time = 0;
+      showDroneButtons();
+    } else if (!drone.ended) {
+      // Hovers there: for good, or until the rebuilt parts are loaded.
+      drone.time = lengthOf(lap);
+      if (lap === LAPS[1]) {
+        drone.ended = true;
+        showDroneButtons();
+      }
+    }
+  }
+  const [x, y, z, yaw, pitch, lean] = poseAt(drone.lap, drone.time);
+  const gone = Math.hypot(x - camera.position.x, y - camera.position.y, z - camera.position.z);
+  const pace = flying && dt > 0 ? Math.min(gone / dt, 20) : 0;
+  drone.pace = (drone.pace ?? pace) + (pace - (drone.pace ?? pace)) * Math.min(6 * dt, 1);
+  drone.motors?.follow(drone.pace, Math.min(Math.abs(lean) * 1.5 + Math.max(z - camera.position.z, 0) / (dt * 12 || 1), 1), droneSound && !drone.held && !document.hidden);
+  if (gone > 0 || dirty || !dt) {
+    camera.position.set(x, y, z);
+    look.yaw = yaw;
+    look.pitch = pitch;
+    applyLook();
+    if (!steady.matches) camera.rotateZ(lean);
+    camera.updateMatrixWorld();
+  }
+  showCockpit(z, pitch, steady.matches ? 0 : lean);
+}
+
+function showCockpit(z, pitch, lean) {
+  const { lap, time, lengthOf } = drone;
+  const waiting = !colorScene?.ready ? `Chargement des couleurs : ${Math.floor((colorScene?.progress ?? 0) * 99)} %`
+    : !colorScene.church && (lap === 'rebuilt' || time >= lengthOf(lap)) ? 'Chargement de l’abbaye reconstituée…' : '';
+  setText(document.getElementById('osd-lap'), LAP_NAMES[lap]);
+  setText(document.getElementById('osd-clock'), `${formatClock(time)} / ${formatClock(lengthOf(lap))}`);
+  setText(document.getElementById('osd-speed'), String(Math.round(drone.pace * 3.6)));
+  const ground = colorScene?.heights ? colorScene.onGround(colorScene.heights, 1, 0, camera.position.x, camera.position.y) : 0;
+  // Up in the air, one is over the abbey rather than in one of its places.
+  const place = waiting || (z - ground < 5 && placeTexts.places[placeAt(camera.position)]?.title) || '';
+  setText(document.getElementById('osd-height'), Math.max(z - ground, 0).toFixed(1).replace('.', ','));
+  setText(document.getElementById('osd-place'), place);
+  // One degree of the view is this many pixels in its middle.
+  const rise = (Math.tan(pitch) / Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)) * (innerHeight / 2);
+  document.getElementById('osd-horizon').style.transform = `rotate(${lean}rad) translateY(${THREE.MathUtils.clamp(rise, -innerHeight / 3, innerHeight / 3)}px)`;
+}
+
+let droneTools = null;
+function setupDrone() {
+  const button = document.getElementById('drone');
+  button.hidden = false;
+  import('./drone.js').then((tools) => { droneTools = tools; }).catch(() => { /* tried again on the click */ });
+  button.addEventListener('click', startDrone);
+  document.getElementById('drone-pause').addEventListener('click', holdDrone);
+  document.getElementById('drone-lap').addEventListener('click', () => chooseLap(drone.LAPS[drone.lap === 'today' ? 1 : 0]));
+  document.getElementById('drone-quit').addEventListener('click', leaveDrone);
+  document.getElementById('drone-sound').addEventListener('click', () => {
+    droneSound = !droneSound;
+    showDroneButtons();
+  });
 }
 
 // In colour unless the visitor went back to the points last time.
@@ -2436,10 +2606,19 @@ function setupMusic() {
     document.getElementById('guided-note').textContent = `À partir de ce lieu : ${placeTexts.places[linkedPlace].title}.`;
   }
   document.getElementById('enter-beginning').hidden = !startAt || startAt.place === tourPlan.places[0].id;
-  const enter = ({ guided, inHeadset = false, fromBeginning = false }) => {
+  const flying = document.getElementById('enter-drone');
+  flying.hidden = !colorAvailable || options.has('nettoyage');
+  const flightShared = options.has('drone') && !flying.hidden;
+  if (flightShared) {
+    const guided = document.getElementById('enter-guided');
+    guided.before(flying);
+    guided.classList.remove('primary');
+    flying.classList.add('primary');
+  }
+  const enter = ({ guided, inHeadset = false, fromBeginning = false, inDrone = false }) => {
     welcome.hidden = true;
     // Kept back until now: on a phone it would sit half under the welcome card.
-    document.getElementById('help').hidden = guided;
+    document.getElementById('help').hidden = guided || inDrone;
     if (guided) {
       voice.unlock();
       if (!fromBeginning) startElsewhere();
@@ -2450,7 +2629,8 @@ function setupMusic() {
     if (inHeadset) enterHeadset();
     if (guided) openTour(inHeadset ? null : colours);
     callForGuide();
-    if (!guided && linkedPlace) {
+    if (inDrone) startDrone();
+    else if (!guided && linkedPlace) {
       ready.then(() => {
         const zone = document.getElementById('zone');
         zone.value = linkedRebuilt ? `${REBUILT_PREFIX}${linkedRebuilt.id}` : `${PLACE_PREFIX}${linkedPlace}`;
@@ -2461,8 +2641,9 @@ function setupMusic() {
   document.getElementById('enter-beginning').addEventListener('click', () => enter({ guided: true, fromBeginning: true }));
   document.getElementById('enter-guided').addEventListener('click', () => enter({ guided: true }));
   document.getElementById('enter-headset').addEventListener('click', () => enter({ guided: true, inHeadset: true }));
+  flying.addEventListener('click', () => enter({ guided: false, inDrone: true }));
   document.getElementById('enter-free').addEventListener('click', () => enter({ guided: false }));
-  document.getElementById('enter-guided').focus();
+  (flightShared ? flying : document.getElementById('enter-guided')).focus();
 }
 
 // A tour of the interface itself: each pop-in points at one control and says what it is for.
@@ -2621,6 +2802,7 @@ function changeOpening() {
 
 function enterHeadset() {
   if (!headset || headset.active) return;
+  leaveDrone();
   flight = null;
   // High above the abbey is no place to find oneself in a headset: start on the ground, where the tour does.
   if (!tour && camera.position.z > OVERVIEW_HEIGHT) {
@@ -2720,4 +2902,4 @@ ready = start().catch((error) => {
 });
 
 // Read by automated checks and handy in the console.
-window.__nuage = { camera, look, applyLook, draw, step, renderer, music, voice, setColor, get color() { return { wanted: colorWanted, shown: Boolean(colorShown), view: colorShown, scene: colorScene }; }, get cloud() { return cloud; }, get tour() { return tour; }, tourPlan, showPlaceTitle, sunDirection };
+window.__nuage = { camera, look, applyLook, draw, step, renderer, music, voice, setColor, get color() { return { wanted: colorWanted, shown: Boolean(colorShown), view: colorShown, scene: colorScene }; }, get cloud() { return cloud; }, get tour() { return tour; }, get drone() { return drone; }, tourPlan, showPlaceTitle, sunDirection };

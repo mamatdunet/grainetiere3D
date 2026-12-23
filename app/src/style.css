@@ -595,6 +595,55 @@ button[aria-pressed="true"] {
 .church-note strong { display: block; font: 400 19px/1.3 var(--display); color: var(--rebuilt); }
 .church-note[hidden], .color-note[hidden], #color[hidden], #color-credit[hidden] { display: none; }
 #color { flex: none; min-width: 112px; font-variant-numeric: tabular-nums; }
+/* The simulated drone: nothing on screen but what its pilot would see. */
+.cockpit[hidden], #drone[hidden], .choice[hidden] { display: none; }
+.flying .bar, .flying .side, .flying .dock, .flying .story, .flying .help, .flying .color-note, .flying .place-title,
+.flying .subtitles { display: none; }
+/* Of what says that it is a hypothesis, only the title: the rest would hide the way. */
+.flying .church-note { width: max-content; max-width: calc(100vw - 32px); padding: 5px 12px; }
+.flying .church-note strong { font-size: 16px; }
+.flying .church-note span { display: none; }
+.osd {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  color: #fff;
+  font: 600 16px/1.3 ui-monospace, Menlo, Consolas, monospace;
+  text-shadow: 0 0 3px #000, 0 1px 2px #000;
+}
+.osd > span { position: absolute; }
+.osd-top { top: 20px; left: 24px; }
+.osd-top i { display: inline-block; width: 10px; height: 10px; margin-right: 4px; border-radius: 50%; background: #e5402f; }
+.osd-clock { top: 20px; right: 24px; }
+.osd-speed { top: 50%; left: 24px; }
+.osd-height { top: 50%; right: 24px; }
+.osd-place { bottom: 92px; left: 24px; right: 24px; text-align: center; }
+.osd-aim, .osd-horizon { position: absolute; top: 50%; left: 50%; }
+.osd-aim { width: 14px; height: 14px; margin: -7px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 3px #000; }
+.osd-horizon { width: 220px; height: 2px; margin: -1px -110px; opacity: 0.75; background: linear-gradient(90deg, #fff 34%, transparent 34% 66%, #fff 66%); }
+.cockpit-bar {
+  position: fixed;
+  left: 50%;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  transform: translateX(-50%);
+}
+.cockpit-bar button { min-height: 44px; }
+@media (max-width: 720px) {
+  .osd { font-size: 14px; }
+  .osd-top { left: 16px; }
+  .osd-clock { right: 16px; }
+  .osd-speed { left: 16px; }
+  .osd-height { right: 16px; }
+  .osd-place { bottom: 140px; }
+  .flying .church-note { top: 48px; }
+}
 /* The light, the points and the traces of the survey crew only make sense for the points. */
 .coloured .settings, .coloured .submenu { display: none; }
 @keyframes hint-in { from { opacity: 0; transform: translate(-50%, 8px); } }

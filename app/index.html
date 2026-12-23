@@ -38,6 +38,7 @@
           <button id="speed-up" aria-label="Accélérer" title="Accélérer (touche +)"><span class="wide">+</span><svg class="narrow" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M3 6v12l9-6zM13 6v12l9-6z" /></svg></button>
         </div>
         <button id="tour" aria-pressed="false">▶ Lancer la visite guidée</button>
+        <button id="drone" title="Traverser l’abbaye comme un pilote de drone, aujourd’hui puis reconstituée" hidden>Vol en drone</button>
         <button id="story-toggle" class="story-toggle" aria-pressed="false" aria-controls="story">Afficher les explications</button>
         <button id="color" aria-pressed="false" hidden>En couleurs</button>
         <button id="voice" class="icon" aria-pressed="true" aria-label="Couper la voix off">
@@ -154,6 +155,25 @@
       <p class="touch">Un doigt pour regarder, deux doigts pour avancer (pincer) et se déplacer (glisser). Les boutons de vitesse règlent l’allure.</p>
     </aside>
 
+    <!-- The simulated drone: what a pilot sees in the goggles, and the few buttons of the flight (see drone.js). -->
+    <section class="cockpit" id="cockpit" aria-label="Vol en drone, simulation" hidden>
+      <div class="osd" aria-hidden="true">
+        <span class="osd-top"><i></i> Vol simulé · <span id="osd-lap"></span></span>
+        <span class="osd-clock" id="osd-clock"></span>
+        <span class="osd-speed"><span id="osd-speed"></span> km/h</span>
+        <span class="osd-height"><span id="osd-height"></span> m</span>
+        <span class="osd-place" id="osd-place"></span>
+        <div class="osd-aim"></div>
+        <div class="osd-horizon" id="osd-horizon"></div>
+      </div>
+      <div class="panel cockpit-bar">
+        <button id="drone-pause">Pause</button>
+        <button id="drone-lap"></button>
+        <button id="drone-sound" aria-pressed="true">Son</button>
+        <button id="drone-quit">Quitter</button>
+      </div>
+    </section>
+
     <p class="color-note" id="color-note" role="status" hidden></p>
     <p class="church-note" id="church-note" role="status" hidden><strong id="church-note-title"></strong> <span id="church-note-text"></span></p>
 
@@ -212,6 +232,7 @@
           </div>
           <button id="enter-guided" class="primary choice"><strong>▶ Visite guidée</strong><span id="guided-note"></span></button>
           <button id="enter-beginning" class="choice" hidden><strong>Depuis le début</strong><span>La visite guidée complète, dès les abords de l'abbaye.</span></button>
+          <button id="enter-drone" class="choice" hidden><strong>Vol en drone</strong><span>Deux minutes à toute allure dans l’abbaye : aujourd’hui, puis reconstituée.</span></button>
           <button id="enter-free" class="choice"><strong>Explorer librement</strong><span>Vous vous déplacez à votre rythme, où vous voulez.</span></button>
           <button id="enter-headset" class="choice" hidden><strong>Dans le casque</strong><span>La visite guidée en réalité virtuelle, dans le relevé laser.</span></button>
           <button id="welcome-credits" class="credits-link">Crédits et contact</button>

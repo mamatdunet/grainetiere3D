@@ -17,7 +17,7 @@ const FRONT = -22.6;
 // And the walls between the rooms, from south to north.
 const REFECTORY_NORTH = -5.4;
 const CHURCH_SOUTH = 29.45;
-// Told and shown one at a time. The number each has in the shaders is its rank, from 1.
+// Told and shown one at a time, except from the drone. The number each has in the shaders is its rank, from 1.
 const PARTS = ['church', 'galleries', 'refectory'];
 
 async function read(name, as) {
@@ -48,7 +48,8 @@ export class Church {
       return made;
     };
     this.drawn = mesh(material(CHURCH_VERTEX, CHURCH_FRAGMENT, { ...box, enduit: { value: plaster }, granit: { value: granite } }));
-    this.caster = mesh(material(CHURCH_VERTEX, DEPTH_ONLY, box));
+    // An array: the walls of all the buildings are then drawn one after the other, without the windows in between.
+    this.caster = mesh([material(CHURCH_VERTEX, DEPTH_ONLY, box)]);
     this.parts = plan.parts;
 
     // After two maps for walking about, that this viewer has no use for.
@@ -76,14 +77,16 @@ export class Church {
     return new Church(renderer, plan, new Uint8Array(data), textures.slice(0, 2), material, box);
   }
 
-  // Shows one building alone, by its name. Its windows come last, and cast no shadow: they let the sun through.
-  // Returns its number for the shaders.
+  // Shows one building alone, by its name, or 'all' of them. The windows of each come last, and cast no shadow: they let
+  // the sun through. Returns its number for the shaders.
   choose(part) {
-    const [from, all, walls] = this.parts[part];
-    this.drawn.geometry.setDrawRange(from, all);
-    this.caster.geometry.setDrawRange(from, walls);
+    const shown = part === 'all' ? PARTS : [part];
+    this.caster.geometry.clearGroups();
+    for (const name of shown) this.caster.geometry.addGroup(this.parts[name][0], this.parts[name][2], 0);
+    if (part === 'all') this.drawn.geometry.setDrawRange(0, Infinity);
+    else this.drawn.geometry.setDrawRange(...this.parts[part].slice(0, 2));
     this.part = part;
-    return PARTS.indexOf(part) + 1;
+    return part === 'all' ? PARTS.length + 1 : PARTS.indexOf(part) + 1;
   }
 
   // Which room of the building shown a point is over, and how far it is from west to east, in metres; null elsewhere.
@@ -95,6 +98,6 @@ export class Church {
     if (u < FRONT || i < 0 || j < 0 || i >= GRID.width || j >= GRID.depth) return null;
     if (!this.floor[j * GRID.width + i]) return null;
     const name = v < REFECTORY_NORTH ? 'refectory' : v < CHURCH_SOUTH && (u < 11.2 || v < 20) ? 'galleries' : 'church';
-    return name === this.part ? { name, u } : null;
+    return name === this.part || this.part === 'all' ? { name, u } : null;
   }
 }

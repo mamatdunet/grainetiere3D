@@ -4,13 +4,14 @@ Le code tient dans ces fichiers :
 
 | Fichier | Lignes | Contenu |
 | --- | --- | --- |
-| [`app/src/main.js`](../app/src/main.js) | 2 723 | Rendu, caméra, visite, ciel, interface |
+| [`app/src/main.js`](../app/src/main.js) | 2 905 | Rendu, caméra, visite, ciel, interface |
 | [`app/src/cloud.js`](../app/src/cloud.js) | 692 | Octree, sélection, chargement, filtres, mémoire |
 | [`app/src/music.js`](../app/src/music.js) | 101 | Lecteur audio |
 | [`app/src/voice.js`](../app/src/voice.js) | 67 | Voix off de la visite guidée |
 | [`app/src/captions.js`](../app/src/captions.js) | 113 | Sous-titres, chiffres animés, photos et leurs crédits |
-| [`app/src/color.js`](../app/src/color.js), `color-shaders.js`, `color-files.js` | 659 | Visite en couleurs |
-| [`app/src/church.js`](../app/src/church.js) | 100 | Église, galeries et réfectoire reconstitués |
+| [`app/src/color.js`](../app/src/color.js), `color-shaders.js`, `color-files.js` | 661 | Visite en couleurs |
+| [`app/src/church.js`](../app/src/church.js) | 103 | Église, galeries et réfectoire reconstitués |
+| [`app/src/drone.js`](../app/src/drone.js) | 72 | Vol simulé en drone : position à chaque instant, bruit des moteurs |
 | [`app/src/gpu.js`](../app/src/gpu.js) | 42 | Envoi à la carte graphique, sans copie gardée dans la page |
 | [`app/index.html`](../app/index.html), [`style.css`](../app/src/style.css) | 240 + 753 | Interface |
 
@@ -336,6 +337,16 @@ L'église, les galeries sud, est et nord du cloître et le grand réfectoire. Un
 - **Lumière :** `roomAt` dit dans quelle pièce est la caméra, et `CHURCH_EXPOSURE` règle l'exposition.
 - **Chargement :** 6 Mo, après les salles.
 
+### Le vol en drone : `drone.js`
+
+Un vol simulé, vu par la caméra d'un drone de course : un tour dans l'abbaye d'aujourd'hui, puis un tour dans l'abbaye reconstituée. Les deux commencent et finissent au même point, face à l'abbaye, où elle se relève. Le trajet est calculé d'avance par [`fly_drone.py`](03-pipeline.md#le-vol-en-drone--fly_dronepy).
+
+- **`startDrone`, `leaveDrone`** : entrent en vol et en sortent. La visite guidée s'arrête, les panneaux s'effacent (classe `flying`), les couleurs sont activées. En quittant, on reste où est le drone, l'horizon à plat.
+- **`stepDrone`** : avance dans le tour en cours, place et penche la caméra. Le drone attend sur place tant que les couleurs ou les parties reconstituées ne sont pas chargées.
+- **Tout est debout au second tour**, contrairement au reste de la visite : `watchChurch` demande `all`. La mention « interprétation » reste affichée, réduite à son titre.
+- **`Motors`** : le bruit est fabriqué par le navigateur, sans fichier son.
+- **Clavier** : Espace met en pause, Échap quitte. Si le système demande moins d'animations, le drone ne penche pas.
+
 ### Sous-titres, chiffres et photos : `captions.js`
 
 `showCaptions`, dans `main.js`, donne à chaque image le lieu et la seconde : celle du son quand la voix parle, sinon celle du parcours. Les sous-titres marchent donc aussi voix coupée. Ils sont éteints par défaut et leur choix est retenu. Les nombres défilent jusqu'à leur valeur, sauf si le visiteur demande moins d'animations (`prefers-reduced-motion`). Rien de tout cela n'apparaît dans le casque. `--foot`, mesuré à chaque changement de taille, place le tout juste au-dessus des commandes.
@@ -359,6 +370,7 @@ Un enregistrement par lieu, fait pour durer autant que l'étape : une seconde de
 | --- | --- |
 | `precharger=1` | Propose le préchargement. Budget porté à 16 M, curseur limité à 16. Ignoré sur écran tactile |
 | `lieu=<id>` | Ouvre la visite à ce lieu. L'adresse suit le lieu en cours (`showPlaceInAddress`) : il suffit de la copier pour le partager |
+| `drone=1` | Met le vol en drone en tête de l'accueil. Présent dans l'adresse pendant le vol |
 | `reconstitution=<id>` | Ouvre une partie reconstituée : `eglise`, `eglise-interieur`, `galeries` ou `refectoire` (`REBUILT`). Suivie dans l'adresse comme `lieu` |
 | `detail=<millions>` | Fixe le budget de points, jusqu'à 40. Ignoré sur écran tactile. Désactive l'allègement |
 | `lieux=<id,id>` | Limite la visite à ces lieux |

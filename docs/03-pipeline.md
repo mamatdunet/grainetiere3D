@@ -22,6 +22,7 @@ Vue d'ensemble :
 | `speck_mask.py` | Masque des points isolés et des boules d'échos | Local | `speck-mask.bin` |
 | `plan_tour.py` | Calcule le parcours | Local | `pipeline/tour_plan.json` |
 | `aim_tour.py` | Dirige la caméra vers ce que dit la voix, ajoute le vol d'ouverture | Local | `tour.json` |
+| `fly_drone.py` | Calcule le vol en drone, sans toucher les murs | Local, Node | `drone.json` |
 | `split_church.mjs` | Range l'abbaye reconstituée par bâtiment et ajoute un muret entre le sol des galeries et le terrain actuel, une fois à chaque nouvel export | Local | `color/eglise.bin`, `eglise.json` |
 | `make_voice.py` | Enregistre la voix off et la cale sur le parcours | Local | `voice/*.mp3` |
 | `make_photos.py` | Recadre et réduit les photos | Local | `photos/*.jpg`, `photos.json` |
@@ -209,6 +210,16 @@ python pipeline/aim_tour.py
 - **`VIEWS`** : des plans de coupe, quand la voix parle d'autre chose que du lieu. Chacun donne la phrase qui l'amène, la position et le point regardé au début et à la fin. `None` revient à la marche. `CHURCH`, `GALLERIES` et `REFECTORY` relèvent chacun un bâtiment reconstitué, et lui seul, avec la mention qui correspond. La voix dit alors que c'est une interprétation. La coupe tombe 0,5 s avant la phrase (`CUT_EARLY`).
 - **`LAST_LOOK`** : un lieu suivi d'un fondu se termine 3 s après le dernier mot.
 - **`voice_times.json`** : la date de chaque phrase, tirée des enregistrements bruts. Il est réécrit quand `data/voice/` est présent. Après une modification du texte, relancer le script.
+
+### Le vol en drone : `fly_drone.py`
+
+```bash
+python pipeline/fly_drone.py [dossier du modèle ouvert]
+```
+
+Moins d'une minute, sans secret. Le modèle en couleurs devient une grille d'obstacles de 20 cm, une fois tel quel, une fois avec les parties reconstituées. `ROUTES` nomme les points de passage de chaque tour, en mètres dans les axes de l'abbaye. Le script cherche le chemin libre entre eux, l'arrondit en s'écartant des murs, puis règle la vitesse selon les virages et la place. Il affiche la durée et la plus petite distance à un obstacle, et prévient en dessous de 20 cm.
+
+À relancer si le modèle en couleurs change.
 
 ### Sous-titres, chiffres et photos : `make_captions.py`
 
