@@ -22,6 +22,18 @@ if (way === 'unpack') {
   }
   open('leaves', plan.leaves, 20, plan.leafb, 'decodeVertexBuffer');
   writeFileSync(`${folder}/scene.json`, JSON.stringify(plan));
+  // The rebuilt parts too, for fly_drone.py. They are never closed again from here.
+  const rebuilt = JSON.parse(readFileSync(`${model}/eglise.json`));
+  const lost = new Uint8Array(readFileSync(`${model}/eglise.bin`));
+  const [vertexBytes, indexBytes] = rebuilt.t;
+  const [, , columns, rows] = rebuilt.g;
+  for (const [name, count, stride, at, length, decode] of [
+    ['church.v', rebuilt.v, 16, 0, vertexBytes, 'decodeVertexBuffer'], ['church.i', rebuilt.i, 4, vertexBytes, indexBytes, 'decodeIndexBuffer']]) {
+    const out = new Uint8Array(count * stride);
+    MeshoptDecoder[decode](out, count, stride, lost.subarray(at, at + length));
+    writeFileSync(`${folder}/${name}`, out);
+  }
+  writeFileSync(`${folder}/church.grids`, lost.subarray(vertexBytes + indexBytes + (2 * columns * rows) / 8));
 } else {
   const pieces = [];
   let at = 0;

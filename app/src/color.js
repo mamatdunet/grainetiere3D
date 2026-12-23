@@ -52,6 +52,8 @@ export class ColorScene {
     this.failed = false;
     this.quality = 1;
     this.exposure = 0.8;
+    // How fast the eye gets used to another light.
+    this.adapting = 1.6;
     this.lastDraw = 0;
     this.lastPicture = 0;
     this.pictures = 0;
@@ -499,7 +501,7 @@ export class ColorScene {
     const wanted = this.wantedExposure(camera.position);
     const elapsed = Math.min((now - this.lastDraw) / 1000, 0.1);
     this.lastDraw = now;
-    this.exposure = arrived ? wanted : this.exposure + (wanted - this.exposure) * (1 - Math.exp(-elapsed * 1.6));
+    this.exposure = arrived ? wanted : this.exposure + (wanted - this.exposure) * (1 - Math.exp(-elapsed * this.adapting));
     uniforms.expo.value = this.exposure;
     this.renderer.setRenderTarget(this.target);
     this.renderer.clear();

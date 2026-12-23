@@ -1,0 +1,313 @@
+"""Fly a racing drone through the abbey: a first lap as it stands today, a second one through what has been rebuilt.
+
+The coloured model (the one the page shows) is turned into a grid of obstacles, once for each state. For each lap, ROUTES
+names the places to go through; the shortest free way between them is found, then bent into a smooth flight that keeps
+off the walls, and flown as fast as its turns and the room around it allow. The drone leans into its turns.
+Both laps start and end at the same spot, so that the second follows the first without a cut.
+Reads app/src/color, writes app/src/drone.json: python pipeline/fly_drone.py [folder for the opened model]
+"""
+import heapq
+import json
+import math
+import subprocess
+import sys
+import tempfile
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+
+import numpy as np
+from scipy.interpolate import CubicSpline
+from scipy.ndimage import distance_transform_edt, gaussian_filter1d, map_coordinates
+from scipy.optimize import minimize
+
+ROOT = Path(__file__).resolve().parents[1]
+COLOR = ROOT / "app" / "src" / "color"
+COS, SIN = 0.94552, 0.32556      # the abbey's own axes: u to the east, v to the north
+STEP = 0.2                       # metres, side of a cell
+LOW, CELLS = np.array([-60.0, -64.0, -4.0]), np.array([610, 680, 180])
+SPACING = 0.4                    # metres between two points of the way
+ROOM = 1.3                       # metres: what is kept from the walls where there is space
+ABBEY, OVER_SHARE = (2, 14, 2), 0.6    # what is looked at from high up, and how much
+STRAIGHT = 20                    # points flown straight on at both ends of a lap
+TIGHT = 0.3                      # metres: never less
+RATE = 10                        # positions per second in the file
+GRAVITY = 9.81
+
+HOME, HEADING, HOME_SPEED = (-40, -42, 22), (0.44, 0.88, -0.12), 7.0    # facing the abbey: it rises there between the laps
+# In metres along the abbey's axes. First down between the big trees and the west wall. The church is entered by its front. From the transept, one leaps over the wall that is
+# left into the garth today; rebuilt, a door leads down to the galleries.
+CHURCH_IN = [HOME, (-28, -16, 14), (-25.4, 0, 4), (-25.2, 12, 2.4), (-26.5, 22, 3), (-32, 30, 4.5), (-33.5, 34.5, 3.2), (-29, 35.8, 1.8), (-23.4, 35.8, 1.2)]
+ROUTES = {
+    # Through the chapter house, then out by the gap in the ruins of the great refectory.
+    "today": [*CHURCH_IN, (-6, 35.8, 1.6), (12, 35.8, 2.5), (22.5, 35.8, 3.5), (18, 27, 5), (11.6, 25, 9), (3, 21, 2),
+              (3, 12, -0.4), (14, 12.2, -0.4), (20.4, 9.2, -0.4), (14, 6, -0.4), (5, 4, 0), (-3, -4, 0.8), (-3.6, -13.4, 0.9),
+              (0, -24, 4), (14, -38, 13), (6, -56, 20), (-24, -61, 23), HOME],
+    # The galleries and the great refectory have no other way out than the church: back by it, and around the whole abbey.
+    "rebuilt": [*CHURCH_IN, (-6, 35.8, 5), (12, 35.8, 7), (24, 35.8, 4.5), (17, 27, 2), (11.9, 27.8, 0.8), (9.7, 20, -0.6),
+                (9.9, 6, -0.6), (4, -2, -0.6), (-14, -2, -0.6), (-16.3, -4.9, -1.3), (-14, -9.5, 0.5), (-2, -9.5, 2),
+                (1, -7.8, 2), (-13, -8.5, 0), (-16.3, -4.9, -1.3), (-12, -2, -0.6), (4, -2, -0.6), (9.9, 6, -0.6),
+                (9.7, 20, -0.6), (11.9, 27.8, 0.8), (16.5, 32, 3), (10, 35.8, 4.5), (-8, 35.8, 3.5), (-23.4, 35.8, 1.2),
+                (-30, 37, 2.5), (-34, 48, 11), (-16, 62, 20), (12, 64, 24), (42, 44, 25), (50, 6, 25), (36, -36, 23),
+                (6, -58, 22), (-24, -61, 23), HOME],
+}
+
+
+def along(points):
+    x, y, z = points.T
+    return np.column_stack([x * COS - y * SIN, x * SIN + y * COS, z])
+
+
+def back(points):
+    u, v, z = points.T
+    return np.column_stack([u * COS + v * SIN, -u * SIN + v * COS, z])
+
+
+class Model:
+    """Everything solid, as points no further apart than a cell."""
+
+    def __init__(self, folder):
+        self.folder = folder
+        plan = json.loads((folder / "scene.json").read_text())
+        self.low, self.span = np.array(plan["LO"]), np.array(plan["SP"])
+        self.parts = [part["n"] for part in plan["parts"] if part["n"] != "far"]
+        grids = np.fromfile(folder / "church.grids", np.uint8)
+        cells = 630 * 700
+        self.mask = grids[cells:3 * cells].reshape(700, 630, 2) / 255
+
+    def surface(self, name):
+        words = np.fromfile(self.folder / f"{name}.v", np.uint16).reshape(-1, 8)[:, :3]
+        corners = along(self.low + words / 65535 * self.span)[np.fromfile(self.folder / f"{name}.i", np.uint32).reshape(-1, 3)]
+        longest = np.linalg.norm(corners - np.roll(corners, 1, axis=1), axis=2).max(1)
+        pieces = np.clip(np.ceil(longest / (0.75 * STEP)), 1, 200).astype(int)
+        for n in np.unique(pieces):
+            a, b, c = corners[pieces == n].transpose(1, 0, 2)
+            for i in range(n + 1):
+                for j in range(n + 1 - i):
+                    yield a + (b - a) * (i / n) + (c - a) * (j / n)
+
+    def leaves(self):
+        words = np.fromfile(self.folder / "leaves", np.uint8).reshape(-1, 20)[:, :6].copy().view(np.uint16)
+        return along(self.low + words / 65535 * self.span)
+
+    def ground(self):
+        cells = np.fromfile(COLOR / "ground.bin", np.uint8)[:500 * 475 * 9].reshape(-1, 9)
+        height = cells[:, :2].copy().view(np.uint16)[:, 0] / 65535 * 16 - 8
+        j, i = np.divmod(np.arange(len(cells)), 500)
+        points = np.column_stack([-49.9 + i * 0.2, -39.9 + j * 0.2, height])
+        return np.concatenate([along(points + [dx, dy, 0]) for dx in (0, 0.1) for dy in (0, 0.1)])
+
+    def gone(self, points):
+        """What the rebuilt parts hide of today's abbey: as in color-shaders.js, all parts standing."""
+        u, v, z = points.T
+        i, j = np.floor((u + 27.5) / 0.1).astype(int), np.floor((v + 16.5) / 0.1).astype(int)
+        on = (i >= 0) & (j >= 0) & (i < 630) & (j < 700) & (z > -3)
+        mask = np.zeros((len(points), 2))
+        mask[on] = self.mask[j[on], i[on]]
+        rubble = (z > 1.5) & (u > -21.4) & (u < 4.3) & (v > -20) & (v < -15)
+        return (mask[:, 0] > 0.24) | ((mask[:, 1] > 0.5) & (z < 1.6)) | rubble
+
+    def solids(self):
+        grids = {name: np.zeros(CELLS, bool) for name in ROUTES}
+
+        def put(name, points):
+            cell = np.floor((points - LOW) / STEP).astype(int)
+            grids[name][tuple(cell[((cell >= 0) & (cell < CELLS)).all(1)].T)] = True
+
+        def both(points):
+            put("today", points)
+            put("rebuilt", points[~self.gone(points)])
+        for part in self.parts:
+            for points in self.surface(part):
+                both(points)
+        both(self.leaves())
+        both(self.ground())
+        for points in self.surface("church"):
+            put("rebuilt", points)
+        return grids
+
+
+class Space:
+    def __init__(self, solid):
+        # From the side of a cell rather than its middle.
+        self.free = (distance_transform_edt(~solid) * STEP - STEP / 2).astype(np.float32)
+
+    def cell(self, point):
+        return tuple(np.floor((np.array(point) - LOW) / STEP).astype(int))
+
+    def around(self, points, slope=False):
+        """The room left around points, in metres, and which way it grows."""
+        at = ((points - LOW) / STEP - 0.5).T
+        look = lambda shift: map_coordinates(self.free, at + np.reshape(shift, (3, 1)), order=1, mode="nearest")
+        room = look((0, 0, 0))
+        if not slope:
+            return room
+        unit = np.eye(3) * 0.5
+        return room, np.column_stack([(look(e) - look(-e)) / STEP for e in unit])
+
+    def way(self, start, end):
+        """Straight on in the open, otherwise the shortest free way that would rather keep off the walls (A*)."""
+        line = np.linspace(start, end, int(np.linalg.norm(np.subtract(end, start)) / STEP) + 2)
+        if self.around(line).min() > 0.7:
+            return line
+        start, end = self.cell(start), self.cell(end)
+        steps = [(i, j, k, (i * i + j * j + k * k) ** 0.5) for i in (-1, 0, 1) for j in (-1, 0, 1) for k in (-1, 0, 1) if i or j or k]
+        best, before, done = {start: 0.0}, {}, set()
+        queue = [(0.0, start)]
+        while queue:
+            _, here = heapq.heappop(queue)
+            if here == end:
+                way = [here]
+                while way[-1] in before:
+                    way.append(before[way[-1]])
+                return LOW + (np.array(way[::-1]) + 0.5) * STEP
+            if here in done:
+                continue
+            done.add(here)
+            for i, j, k, length in steps:
+                there = (here[0] + i, here[1] + j, here[2] + k)
+                if there in done or min(there) < 0 or any(a >= b for a, b in zip(there, CELLS)):
+                    continue
+                room = float(self.free[there])
+                if room < TIGHT and there != end:
+                    continue
+                cost = best[here] + length * (1 + 1.2 * max(0.0, 1 - room / ROOM))
+                if cost < best.get(there, 1e9):
+                    best[there], before[there] = cost, here
+                    away = math.dist(there, end)
+                    heapq.heappush(queue, (cost + 1.3 * away, there))
+        raise SystemExit(f"no way from {start} to {end}")
+
+
+def evenly(points, spacing=SPACING):
+    gone = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(points, axis=0), axis=1))])
+    kept = np.concatenate([[True], np.diff(gone) > 1e-6])
+    count = int(round(gone[-1] / spacing)) + 1
+    return np.column_stack([np.interp(np.linspace(0, gone[-1], count), gone[kept], column) for column in points[kept].T])
+
+
+def bend(space, points, stops):
+    """Rounds the way off, as far as the walls allow."""
+    straight = SPACING * np.array(HEADING) / np.linalg.norm(HEADING) * np.arange(STRAIGHT)[:, None]
+    fixed = np.r_[0:STRAIGHT, len(points) - STRAIGHT:len(points)]
+    ends = np.concatenate([HOME + straight, HOME - straight[::-1]])
+    points = points.copy()
+    points[fixed] = ends
+    ranks = [int(np.argmin(np.linalg.norm(points - stop, axis=1))) for stop in stops]
+
+    def cost(flat):
+        p = flat.reshape(-1, 3)
+        slope = np.zeros_like(p)
+        total = 0.0
+        for order, weight in ((2, 60.0), (3, 60.0)):
+            d = np.diff(p, order, axis=0)
+            total += weight * (d ** 2).sum()
+            back_ = 2 * weight * d
+            for _ in range(order):
+                back_ = -np.diff(np.pad(back_, ((1, 1), (0, 0))), axis=0)
+            slope += back_
+        # Even steps, or the way would pile up in the open.
+        d = np.diff(p, axis=0)
+        length = np.linalg.norm(d, axis=1)
+        over = length - SPACING
+        total += 4 * (over ** 2).sum()
+        push = (8 * over / np.maximum(length, 1e-6))[:, None] * d
+        slope[1:] += push
+        slope[:-1] -= push
+        room, grows = space.around(p, slope=True)
+        for wanted, weight in ((ROOM, 0.35), (TIGHT + 0.12, 120.0)):
+            lack = np.maximum(wanted - room, 0)
+            total += weight * (lack ** 2).sum()
+            slope -= (2 * weight * lack)[:, None] * grows
+        for rank, stop in zip(ranks, stops):
+            total += 0.05 * ((p[rank] - stop) ** 2).sum()
+            slope[rank] += 0.1 * (p[rank] - stop)
+        slope[fixed] = 0
+        return total, slope.ravel()
+
+    found = minimize(cost, points.ravel(), jac=True, method="L-BFGS-B", options={"maxiter": 3000, "maxfun": 4000, "maxcor": 30})
+    p = found.x.reshape(-1, 3)
+    p[fixed] = ends
+    return p
+
+
+def fly(space, name):
+    stops = [np.array(stop, float) for stop in ROUTES[name]]
+    way = np.concatenate([space.way(a, b)[(0 if k == 0 else 1):] for k, (a, b) in enumerate(zip(stops, stops[1:]))])
+    # A first rounding of the stairs left by the grid, then twice over as the length changes.
+    way = evenly(way)
+    for _ in range(3):
+        way = evenly(bend(space, way, stops[1:-1]))
+    return way
+
+
+def pace(space, way):
+    """How fast at each point: by the room around, the turns, and what a drone can do in between."""
+    fine = CubicSpline(np.arange(len(way)) * SPACING, way)
+    at = np.arange(0, (len(way) - 1) * SPACING, 0.1)
+    spot, first, second = fine(at), fine(at, 1), fine(at, 2)
+    size = np.linalg.norm(first, axis=1)
+    turn = np.linalg.norm(np.cross(first, second), axis=1) / size ** 3
+    room = space.around(spot)
+    speed = np.minimum(np.interp(room, [0.3, 0.8, 2, 6, 14], [3.6, 5, 7.5, 12, 15]), np.sqrt(6.5 / np.maximum(turn, 1e-4)))
+    speed[0] = speed[-1] = HOME_SPEED
+    for order in (range(1, len(speed)), range(len(speed) - 2, -1, -1)):
+        for i in order:
+            speed[i] = min(speed[i], np.sqrt(speed[i - order.step] ** 2 + 2 * 5.0 * 0.1))
+    speed = gaussian_filter1d(speed, 15, mode="nearest")
+    clock = np.concatenate([[0], np.cumsum(0.1 * size[1:] / speed[1:])])
+    return clock, spot, room
+
+
+def film(clock, spot):
+    """What the camera of the drone sees: ahead, a little into the turn, leaning with it."""
+    fps = 50
+    now = np.arange(0, clock[-1], 1 / fps)
+    p = np.column_stack([np.interp(now, clock, column) for column in spot.T])
+    # Straight on for a second before and after, so that the end of a lap is the beginning of the other.
+    straight = HOME_SPEED * np.array(HEADING) / np.linalg.norm(HEADING) * (np.arange(1, fps + 1) / fps)[:, None]
+    p = np.concatenate([p[0] - straight[::-1], p, p[-1] + straight])
+    p = gaussian_filter1d(p, 0.06 * fps, axis=0, mode="nearest")
+    speed = np.gradient(p, 1 / fps, axis=0)
+    speed = gaussian_filter1d(speed, 0.12 * fps, axis=0, mode="nearest")
+    ahead = np.minimum(np.arange(len(p)) + int(0.45 * fps), len(p) - 1)
+    aim = p[ahead] - p
+    aim[-int(0.45 * fps):] = speed[-int(0.45 * fps):]
+    # High up, it turns towards the abbey, as when filming around it.
+    high = OVER_SHARE * np.clip((p[:, 2] - 9) / 9, 0, 1)[:, None]
+    abbey = np.array(ABBEY) - p
+    aim = aim / np.linalg.norm(aim, axis=1)[:, None] * (1 - high) + abbey / np.linalg.norm(abbey, axis=1)[:, None] * high
+    yaw = np.unwrap(np.arctan2(aim[:, 1], aim[:, 0]))
+    pitch = np.arctan2(aim[:, 2], np.hypot(aim[:, 0], aim[:, 1]))
+    yaw, pitch = gaussian_filter1d(yaw, 0.3 * fps, mode="nearest"), gaussian_filter1d(pitch, 0.3 * fps, mode="nearest") * 0.75
+    flat = np.hypot(speed[:, 0], speed[:, 1])
+    side = np.gradient(np.unwrap(np.arctan2(speed[:, 1], speed[:, 0])), 1 / fps) * flat
+    lean = gaussian_filter1d(np.clip(0.75 * np.arctan(side / GRAVITY), -0.65, 0.65), 0.25 * fps, mode="nearest")
+    return np.column_stack([p, yaw, pitch, lean])[fps:-fps][::fps // RATE]
+
+
+def lap(name, solid):
+    space = Space(solid)
+    way = fly(space, name)
+    clock, spot, room = pace(space, way)
+    keys = film(clock, spot)
+    tight = np.argsort(room)[:1][0]
+    speed = np.linalg.norm(np.diff(keys[:, :3], axis=0), axis=1) * RATE
+    turn = np.degrees(np.abs(np.diff(keys[:, 3]))).max() * RATE
+    print(f"{name}: {clock[-1]:.0f} s, {len(way) * SPACING:.0f} m, {speed.min():.1f} to {speed.max():.1f} m/s, turns up to {turn:.0f}°/s, "
+          f"at least {room.min():.2f} m from anything (at {np.round(spot[tight], 1)})")
+    if room.min() < 0.2:
+        print("  TOO CLOSE")
+    keys[:, :3], keys[:, 3] = back(keys[:, :3]), keys[:, 3] - np.arctan2(SIN, COS)
+    return name, np.round(keys, 3).tolist()
+
+
+def main():
+    folder = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(tempfile.mkdtemp())
+    if not (folder / "church.v").exists():
+        subprocess.run(["node", ROOT / "pipeline" / "scene_codec.mjs", "unpack", COLOR, folder], check=True)
+    with ProcessPoolExecutor(2) as pool:
+        laps = dict(pool.map(lap, *zip(*Model(folder).solids().items())))
+    (ROOT / "app" / "src" / "drone.json").write_text(json.dumps({"rate": RATE, **laps}, separators=(",", ":")))
+
+if __name__ == "__main__":
+    main()

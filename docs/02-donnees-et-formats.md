@@ -162,6 +162,10 @@ Fichier de 4,8 Mo chargé seulement par l'outil de nettoyage (`?nettoyage=1`), s
 - **Un lieu** désigne un intervalle de clés dans une chaîne. Il y a 25 lieux, soit 22 min 2.
 - **`views`** (facultatif : cloître, grand réfectoire, nef et croisée) liste des plans de coupe : `from`, en secondes depuis le début du lieu, et `keys`, une clé par seconde. Sans `keys`, l'image revient à la marche. `church` relève l'abbaye reconstituée, dans ce plan ou autour de la marche ; sa valeur (`church`, `galleries`, `refectory`) choisit la mention affichée. Le casque les ignore.
 
+### `drone.json`
+
+Le vol en drone. `rate` : positions par seconde. `today` et `rebuilt` : les deux tours, une ligne par position, `[x, y, z, lacet, tangage, roulis]`, en mètres et en radians. Le roulis est positif vers la gauche.
+
 ### `captions.json` et `photos.json`
 
 Ce que la page affiche pendant que la voix parle, écrit par `make_captions.py`. Pour chaque lieu, en secondes depuis son début :
