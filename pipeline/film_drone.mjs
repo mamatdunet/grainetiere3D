@@ -41,7 +41,7 @@ await page.route('**/assets/color-*.js', async (route) => {
   change(/95e3/, '3e5');
   change(/R:\{value:([^}]*)17\}/, 'R:{value:$1 24}');
   // Each big leaf becomes a spray of small ones, no two alike.
-  change(/vec3 c=lo\+ce\*sp;if\(cache\(c\)\)/, `vec3 c=lo+ce*sp;ivec3 g=ivec3(ce*65535.+.5)+gl_InstanceID%${LEAVES}*ivec3(101,57,23);vec3 e=vec3(h1(g),h1(g.yzx+7),h1(g.zxy+31))-.5;if(cache(c))`);
+  change(/vec3 c=lo\+ce\*sp;if\(cache\(c\)/, `vec3 c=lo+ce*sp;ivec3 g=ivec3(ce*65535.+.5)+gl_InstanceID%${LEAVES}*ivec3(101,57,23);vec3 e=vec3(h1(g),h1(g.yzx+7),h1(g.zxy+31))-.5;if(cache(c)`);
   change(/float s=ta\*1\.2\*mix\(\.42,1\.,smoothstep\(1\.5,16\.,distance\(c,cam\)\)\);/, `float s=ta*${LEAF_SIZE}*(1.+.5*e.x)*mix(.6,1.,smoothstep(1.5,30.,distance(c,cam)));c+=e*ta*2.1;`);
   change(/vec3 t=normalize\(ax\),b=normalize\(bx\);/, 'vec3 t=normalize(normalize(ax)+e.yzx*1.7),b=normalize(bx+e.zxy*1.2);b=normalize(b-t*dot(b,t));');
   change(/C=alb\*alb\*\(max/, 'C=alb*alb*vec3(1.02+.35*e.z,.9,.95-.3*e.z)*(1.+.5*e.y)*(max');
@@ -73,7 +73,7 @@ await page.goto(`${site}/?detail=1&drone=1`);
 await page.waitForFunction(() => window.__nuage?.cloud);
 await page.click('#enter-drone');
 await page.setViewportSize({ width: 200, height: 120 });
-await page.waitForFunction(() => __nuage.color.scene?.church && __nuage.color.scene.rooms.size > 1);
+await page.waitForFunction(() => __nuage.color.scene?.church && __nuage.color.scene.openRooms.size > 3);
 
 const length = await page.evaluate(async ({ lap, WIDTH, HEIGHT, FPS, LEAVES }) => {
   const { renderer, drone, color: { scene: model } } = window.__nuage;

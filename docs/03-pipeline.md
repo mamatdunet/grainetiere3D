@@ -350,3 +350,7 @@ python pipeline/clean_color.py
 Le modèle en couleurs a été reconstruit depuis le relevé brut : il ignorait le nettoyage fait à la main sur les points. Le script télécharge `nettoyage.json` et retire ce qui tombe dans les cellules nettoyées ou masquées, les petits morceaux qui flottent et les feuilles isolées. Il ne touche ni aux tuiles ni aux grands morceaux du bâti qui sont hors de ces cellules. Il faut `numpy`, `scipy` et Node, avec les dépendances de `app/` installées.
 
 À relancer après chaque nouveau nettoyage à la main, puis déployer : le bouton du site n'agit que sur les points.
+
+## Salles ouvertes : `rooms/`
+
+La salle capitulaire et la tour de l'abbé ont leur propre modèle, posé dans le grand. Les étapes sont dans [`pipeline/rooms/README.md`](../pipeline/rooms/README.md). `encode_room.mjs` écrit les fichiers d'une salle et son entrée dans `salles.json`.

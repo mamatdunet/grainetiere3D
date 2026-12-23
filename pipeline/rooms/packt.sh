@@ -1,0 +1,3 @@
+python3 pack.py tour_n0 tour-0 '{"nom":"Tour de l’abbé, salle des gardes","sol":-2.62,"expo":1.3,"creux":[{"at":[-31.4,-16.55,-0.85],"half":[4.35,4.35,2.2],"round":true}]}' 86
+python3 pack.py tour_n1 tour-1 '{"nom":"Tour de l’abbé, premier étage","sol":1.27,"expo":1.3,"creux":[{"at":[-31.4,-16.55,3.35],"half":[4.35,4.35,2.05],"round":true}]}' 86
+python3 pack.py tour_n2 tour-2 '{"nom":"Tour de l’abbé, dernier étage","sol":5.42,"expo":1.3,"creux":[{"at":[-31.1,-16.75,7.14],"half":[4.1,4.1,1.74],"round":true},{"at":[-31.3,-16.4,9.04],"half":[3.35,3.35,0.17],"round":true},{"at":[-31.3,-16.4,9.45],"half":[2.2,2.2,0.25],"round":true},{"at":[-31.3,-16.4,9.87],"half":[1.6,1.6,0.18],"round":true}]}' 86

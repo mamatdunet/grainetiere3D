@@ -1546,7 +1546,7 @@ async function setupPreload() {
 // Hand the next place's first view to the loader ahead of time, so that the cut finds it ready.
 function warmNextPlace() {
   const next = tour.stops[tour.target ?? (tour.index + 1) % tour.stops.length];
-  if (colorScene?.ready && colorWanted && (COLOR_PLACES.has(next.id) || colorScene.rooms.has(next.id))) return;
+  if (colorScene?.ready && colorWanted && (COLOR_PLACES.has(next.id) || colorScene.openRooms.has(next.id) || colorScene.rooms.has(next.id))) return;
   warmView(next.keys[next.from]);
 }
 
@@ -2186,6 +2186,7 @@ const COLOR_NOTE_TIME = 7000;
 const COLOR_DISSOLVE_WAIT = 1200;
 const COLOR_NOTES = {
   waiting: 'La visite commence dans un instant, le temps de charger les couleurs.',
+  tower: 'La tour de l’abbé : murs, cheminées et charpente relevés au laser. Meubles retirés ; couleurs et matières interprétées.',
   shown: 'Couleurs, végétation et une partie des toitures sont interprétées, à partir du relevé laser.',
   inside: 'Salle habillée avec des photos de l’abbaye. Ce qu’elles ne montrent pas est reconstitué.',
   room: 'Cette salle n’est pas prête en couleurs : la voici dans le relevé laser.',
@@ -2193,6 +2194,7 @@ const COLOR_NOTES = {
   churchLate: 'L’abbaye reconstituée est encore en chargement.',
   failed: 'La version en couleurs n’a pas pu être chargée. La visite continue dans le relevé laser.',
 };
+const OPEN_ROOM_NOTES = { salle_capitulaire: 'inside', tour_garde: 'tower', tour_abbe: 'tower', tour_sommet: 'tower' };
 const colorNotesSeen = new Set();
 let colorNoteTimer = 0;
 let colorDissolveAt = 0;
@@ -2205,7 +2207,7 @@ function colorHere() {
     const room = drone.roomAt(drone.lap, drone.time);
     return colorScene.rooms.has(room) ? room : 'outside';
   }
-  if (!currentPlace || COLOR_PLACES.has(currentPlace) || inRebuilt()) return 'outside';
+  if (!currentPlace || COLOR_PLACES.has(currentPlace) || colorScene.openRooms.has(currentPlace) || inRebuilt()) return 'outside';
   return colorScene.isInRoom(currentPlace, camera.position) ? currentPlace : null;
 }
 
@@ -2234,6 +2236,8 @@ function watchColor(now) {
   }
   const here = colorHere();
   watchChurch(now, here);
+  const note = here === 'outside' && !inRebuilt() && colorScene.openRooms.has(currentPlace) ? OPEN_ROOM_NOTES[currentPlace] : null;
+  if (note && !drone) tellColor(note);
   if (here === colorShown) return;
   // The drone goes through a door at full speed: nothing to soften.
   if (tour?.phase !== 'loading' && document.getElementById('welcome').hidden && !(drone && here && colorShown)) {
@@ -2252,7 +2256,7 @@ function watchColor(now) {
   } else {
     colorScene?.target.dispose();
   }
-  if (here && !drone) tellColor(here === 'outside' ? 'shown' : 'inside');
+  if (here && !drone && !note) tellColor(here === 'outside' ? 'shown' : 'inside');
   else if (colorWanted && !headset?.active && !COLOR_ROOMS[currentPlace]) tellColor('room');
 }
 
@@ -2662,7 +2666,7 @@ const GUIDE_STEPS = [
   { target: '#story-toggle', title: 'Les explications', text: 'Affiche un court texte sur le lieu où vous êtes, avec une version détaillée à la demande. La visite guidée attend pendant la lecture du texte détaillé.' },
   { target: '#voice', title: 'La voix off', text: 'Pendant la visite guidée, une voix raconte chaque lieu. Ce bouton la coupe ou la rétablit. La musique baisse d’elle-même quand la voix parle.' },
   { target: '#subtitles-toggle', title: 'Les sous-titres', text: 'Affiche en bas de l’image ce que dit la voix off, au moment où elle le dit. Ils restent disponibles quand la voix est coupée.' },
-  { target: '#color', title: 'L’abbaye en couleurs', text: 'Passe du modèle en couleurs au relevé laser, en niveaux de gris, au même endroit. Il couvre les extérieurs, le cloître, l’église, la salle Saint-Benoît et la boutique ; dans les autres salles, la visite revient au relevé laser. Les couleurs sont interprétées.' },
+  { target: '#color', title: 'L’abbaye en couleurs', text: 'Passe du modèle en couleurs au relevé laser, en niveaux de gris, au même endroit. Il couvre les extérieurs, le cloître, l’église, la salle capitulaire, la tour de l’abbé, la salle Saint-Benoît et la boutique ; dans les autres salles, la visite revient au relevé laser. Les couleurs sont interprétées.' },
   { target: '#mute', title: 'La musique', text: 'Ce bouton la lance ou la coupe, le bouton voisin permet de choisir un morceau et le volume.' },
   { target: '.minimap', title: 'Le plan', text: 'Le point orange indique où vous êtes, et le triangle dans quelle direction vous regardez. Pendant la visite guidée, le parcours s’y dessine.' },
   { target: '#goto', title: 'Se rendre à', text: 'Emmène directement vers un lieu de la visite ou une zone du relevé. En bleu, les parties disparues de l’abbaye, reconstituées en 3D : ce sont des interprétations.' },

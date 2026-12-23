@@ -1,11 +1,11 @@
 // The abbey in colour: a second model, drawn in place of the points around the buildings. It was rebuilt from the
 // same survey, in the same coordinates, so the tour, the voice and the map need no change. Colours, plants and part
-// of the roofs are interpreted. Two closed rooms have a model of their own, dressed with photographs and shown alone; in
-// the others, the visit goes back to the points.
+// of the roofs are interpreted. Some rooms have a model of their own, dressed with photographs: closed ones are shown
+// alone, open ones take their place in the rest. In the others, the visit goes back to the points.
 import * as THREE from 'three';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
 import {
-  COMMON, DEPTH_ONLY, GRASS_FRAGMENT, GRASS_VERTEX, LEAF_FRAGMENT, LEAF_VERTEX, RUINS_DEPTH, SKY_FRAGMENT, SKY_VERTEX,
+  COMMON, DEPTH_ONLY, GRASS_FRAGMENT, GRASS_VERTEX, LEAF_FRAGMENT, LEAF_VERTEX, ROOM_FRAGMENT, ROOM_VERTEX, RUINS_DEPTH, SKY_FRAGMENT, SKY_VERTEX,
   SURFACE_FRAGMENT, SURFACE_VERTEX, TREE_FRAGMENT, TREE_VERTEX,
 } from './color-shaders.js';
 import { Church } from './church.js';
@@ -27,8 +27,10 @@ const ROOF = 9;
 // Places under a vault or a roof that the ground's light knows nothing of, along the abbey's axes: a box and its exposure.
 const DIM_PLACES = [
   { low: [13.4, 0.5, -3], high: [24.4, 3.6, 2.6], exposure: 2.2 }, // the passage to the fields
-  { low: [11.8, 4.4, -3], high: [21.8, 13.6, 2.6], exposure: 3.4 }, // the chapter house
-  { low: [-34.9, -19.9, 5.2], high: [-27.1, -12.1, 7.8], exposure: 2.6 }, // the top of the abbot's tower
+  { low: [11.8, 4.4, -3], high: [21.8, 13.6, 2.6], exposure: 3.4, name: 'salle_capitulaire' }, // the chapter house
+  { low: [-34.9, -19.9, -3], high: [-27.1, -12.1, 1.32], exposure: 2.6, name: 'tour_garde' }, // the abbot's tower, floor by floor
+  { low: [-34.9, -19.9, 1.32], high: [-27.1, -12.1, 5.4], exposure: 2.6, name: 'tour_abbe' },
+  { low: [-34.9, -19.9, 5.4], high: [-27.1, -12.1, 9], exposure: 2.6, name: 'tour_sommet' },
 ];
 const CHURCH_EXPOSURE = { choir: 9, nave: 9, galleries: 3.4, refectory: 17 };
 // The abbey's own axes, turned from those of the survey.
@@ -39,6 +41,8 @@ const ROOM_NEAR = 0.05;
 const ROOM_MARGIN = 0.3;
 // What the windows and the gaps of a room open onto.
 const ROOM_OUTSIDE = 0xccd6d1;
+// As many as in the shaders.
+const MAX_HOLES = 10;
 const LIGHT_PHOTOS = '-2048';
 const JUMP = 3;
 const NEAR = 0.12;
@@ -66,6 +70,8 @@ export class ColorScene {
     this.elapsed = 0;
     this.scene = new THREE.Scene();
     this.rooms = new Map();
+    // Those that take their place in the rest.
+    this.openRooms = new Map();
     this.church = null;
     this.standing = null;
     this.shadows = new THREE.Scene();
@@ -85,8 +91,11 @@ export class ColorScene {
   load() {
     this.loading ??= this.build().then(() => {
       this.ready = true;
-      this.loadRooms().catch((error) => console.error('salles en couleurs', error))
-        .then(() => this.loadChurch()).catch((error) => console.error('église reconstituée', error));
+      const failed = (error) => console.error('salles en couleurs', error);
+      // The rebuilt parts before the open rooms: the visit needs them sooner.
+      this.loadRooms(false).catch(failed)
+        .then(() => this.loadChurch()).catch((error) => console.error('église reconstituée', error))
+        .then(() => this.loadRooms(true)).catch(failed);
     }, (error) => {
       console.error('couleur', error);
       this.failed = true;
@@ -157,6 +166,8 @@ export class ColorScene {
       expo: { value: this.exposure },
       cam: { value: this.camera.position },
       pas0: { value: 0.001 },
+      creux: { value: Array.from({ length: MAX_HOLES }, () => new THREE.Matrix4()) },
+      creuxN: { value: 0 },
     };
     const material = (vertex, fragment, uniforms = {}, defines = {}, settings = {}) => new THREE.RawShaderMaterial({
       glslVersion: THREE.GLSL3,
@@ -173,6 +184,7 @@ export class ColorScene {
     const distant = material(SURFACE_VERTEX, SURFACE_FRAGMENT, farBox);
     const caster = material(SURFACE_VERTEX, RUINS_DEPTH, nearBox);
     this.churchParts = { material, box: nearBox };
+    this.material = material;
 
     const surfaceGeometry = (bytes, indices, low, high) => {
       const geometry = new THREE.BufferGeometry();
@@ -254,7 +266,7 @@ export class ColorScene {
   }
 
   // The rooms come once the rest is there: the visit does not wait for them.
-  async loadRooms() {
+  async loadRooms(open) {
     if (!FILES['./color/salles.json']) return;
     const read = async (name, as) => {
       const response = await fetch(FILES[`./color/${name}`]);
@@ -264,8 +276,10 @@ export class ColorScene {
     const plans = await read('salles.json', 'json');
     // One after the other; one that fails leaves its place to the points.
     for (const [place, file] of Object.entries(COLOR_ROOMS)) {
+      if (!FILES[`./color/${file}.bin`]) continue;
+      const plan = plans.find(({ f }) => f === file);
+      if (Boolean(plan?.creux) !== open) continue;
       try {
-        const plan = plans.find(({ f }) => f === file);
         const [data, photos] = await Promise.all([read(`${file}.bin`, 'arrayBuffer'), read(`${file}${this.light ? LIGHT_PHOTOS : ''}.jpg`, 'blob')]);
         this.addRoom(place, plan, new Uint8Array(data), await createImageBitmap(photos));
         this.onChange();
@@ -292,15 +306,42 @@ export class ColorScene {
     map.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
     sendPicture(this.renderer, map);
     // The photographs already hold the light of the room.
-    const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide, toneMapped: false }));
+    const mesh = new THREE.Mesh(geometry, plan.creux
+      ? this.material(ROOM_VERTEX, ROOM_FRAGMENT, { photos: { value: map }, expoP: { value: plan.expo } })
+      : new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide, toneMapped: false }));
     mesh.position.set(...plan.lo);
     mesh.scale.set(...plan.sp);
     mesh.frustumCulled = false;
+    if (plan.creux) {
+      this.openRoom(place, plan, mesh);
+      return;
+    }
     const scene = new THREE.Scene();
     scene.background = new THREE.Color().setHex(ROOM_OUTSIDE, THREE.LinearSRGBColorSpace);
     scene.rotation.z = ABBEY_TURN;
     scene.add(mesh);
     this.rooms.set(place, { scene, plan });
+  }
+
+  // Put in its place among the rest, less what the big model has there. plan.creux: boxes given by their middle, half
+  // their size, and how much u and v lean on each other, along the abbey's axes; or round, by its radius.
+  openRoom(place, plan, mesh) {
+    const { creux, creuxN } = this.uniforms;
+    const turn = new THREE.Matrix4().makeRotationZ(ABBEY_TURN);
+    for (const { at: [u, v, z], half: [a, b, h], lean: [k, l] = [0, 0], round = false } of plan.creux) {
+      creux.value[creuxN.value].set(
+        1 / a, -k / a, 0, (k * v - u) / a,
+        -l / b, 1 / b, 0, (l * u - v) / b,
+        0, 0, 1 / h, -z / h,
+        0, 0, 0, round ? 1 : 0,
+      ).multiply(turn.clone().invert());
+      creuxN.value += 1;
+    }
+    const turned = new THREE.Group();
+    turned.rotation.z = ABBEY_TURN;
+    turned.add(mesh);
+    this.scene.add(turned);
+    this.openRooms.set(place, plan);
   }
 
   // Shown alone, a room makes no sense from outside its walls.
@@ -472,7 +513,7 @@ export class ColorScene {
     if (room) return CHURCH_EXPOSURE[room.name];
     const spot = [x * Math.cos(ABBEY_TURN) + y * Math.sin(ABBEY_TURN), y * Math.cos(ABBEY_TURN) - x * Math.sin(ABBEY_TURN), z];
     const dim = DIM_PLACES.find(({ low, high }) => spot.every((at, k) => at > low[k] && at < high[k]));
-    if (dim) return dim.exposure;
+    if (dim) return this.openRooms.get(dim.name)?.expo ?? dim.exposure;
     if (z - this.onGround(this.heights, 1, 0, x, y) > ABOVE_GROUND) return EXPOSURE_ABOVE;
     const light = 2 * (this.onGround(this.tint, 4, 1, x, y) / 255) ** 2;
     return THREE.MathUtils.clamp(0.57 * (0.75 / Math.max(light, 0.03)) ** 0.42, 0.52, 1.5);
