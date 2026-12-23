@@ -36,7 +36,7 @@ Dans `app/src/color/`, livré avec le site. Il vient du projet « Visite libre d
 | `scene.json` | 8 Ko | Index des morceaux, soleil et réglages |
 | `scene.bin` | 30,0 Mo | Surfaces et feuillages, compressés par meshoptimizer |
 | `ground.bin` | 2,3 Mo | Hauteur et nature du sol |
-| `eglise.bin`, `eglise.json` | 2,8 Mo | L'église reconstituée : surfaces, puis la hauteur du sol et le masque des ruines qu'elle recouvre |
+| `eglise.bin`, `eglise.json` | 5,5 Mo | L'église, trois galeries du cloître et le grand réfectoire reconstitués : surfaces, puis la hauteur du sol et le masque des ruines qu'ils recouvrent |
 | `eglise-enduit.jpg`, `eglise-granit.jpg` | 0,2 et 0,3 Mo | Ses matières |
 | `salles.json` | 1 Ko | Index des salles : position, échelle, tailles des morceaux |
 | `boutique.bin`, `saint-benoit.bin` | 1,1 et 0,9 Mo | Surfaces de chaque salle, puis une carte d'obstacles que le site n'utilise pas |
@@ -158,8 +158,8 @@ Fichier de 4,8 Mo chargé seulement par l'outil de nettoyage (`?nettoyage=1`), s
 - **Une chaîne** est une suite de positions reliées à pied. Entre deux chaînes, la visite passe par un fondu. Il y a 19 chaînes, dont la dernière est le vol d'ouverture.
 - **Une clé** vaut une seconde à la vitesse nominale de 0,6 m/s. Le lacet (`yaw`) et le tangage (`pitch`) sont en radians, avec un lacet nul vers l'est.
 - **`ground`** est la chaîne à pied d'un lieu montré en vol. Elle a la même durée, et sert dans le casque, sur le plan et pour « Se rendre à ».
-- **Un lieu** désigne un intervalle de clés dans une chaîne. Il y a 25 lieux, soit 21 min 45.
-- **`views`** (facultatif : cloître, nef et croisée) liste des plans de coupe : `from`, en secondes depuis le début du lieu, et `keys`, une clé par seconde. Sans `keys`, l'image revient à la marche. `church` relève l'église reconstituée, dans ce plan ou autour de la marche. Le casque les ignore.
+- **Un lieu** désigne un intervalle de clés dans une chaîne. Il y a 25 lieux, soit 22 min 2.
+- **`views`** (facultatif : cloître, grand réfectoire, nef et croisée) liste des plans de coupe : `from`, en secondes depuis le début du lieu, et `keys`, une clé par seconde. Sans `keys`, l'image revient à la marche. `church` relève l'abbaye reconstituée, dans ce plan ou autour de la marche ; sa valeur (`church`, `galleries`, `refectory`) choisit la mention affichée. Le casque les ignore.
 
 ### `captions.json` et `photos.json`
 

@@ -113,7 +113,7 @@
 "Voici le cloître, le cœur de l’abbaye, et son très vieux puits, alimenté par la veine d’eau qui passe sous nos pieds."
 ],
 [
-8.0,
+8.1,
 "Il n’était pas toujours suffisant, alors les moines avaient un plan B :"
 ],
 [
@@ -121,7 +121,7 @@
 "la fontaine de Boulocheau, à quelques minutes en charrette, qui ne tarit jamais."
 ],
 [
-19.4,
+19.5,
 "Ce monument est-il roman, ou gothique ?"
 ],
 [
@@ -129,7 +129,7 @@
 "Les deux !"
 ],
 [
-23.0,
+22.9,
 "C’est comme une maison :"
 ],
 [
@@ -141,87 +141,107 @@
 "Les belles arcades, et le bahut, ce muret où les moines venaient s’asseoir, sont d’un style roman finissant."
 ],
 [
-34.3,
+34.2,
 "Le gothique, nous le verrons un peu plus loin."
 ],
 [
-39.2,
+39.0,
 "Levez les yeux."
 ],
 [
-40.3,
+40.0,
 "Sur les quatre côtés, des corbeaux de pierre portaient la charpente de quatre galeries couvertes."
 ],
 [
-45.6,
+45.4,
 "Celle de l’ouest a été entièrement refaite au début du dix-septième siècle."
 ],
 [
-49.7,
+49.6,
+"Et les trois autres ?"
+],
+[
+50.7,
+"Relevons-les un instant."
+],
+[
+52.1,
+"Attention :"
+],
+[
+52.7,
+"ce n’est qu’une interprétation, imaginée d’après la galerie ouest."
+],
+[
+56.4,
+"On pouvait alors faire tout le tour du cloître à l’abri."
+],
+[
+59.3,
 "Celles du nord et de l’est ont été démolies avant 1850, pour construire deux maisons de cultivateurs, détruites à leur tour en 1969."
 ],
 [
-61.8,
+71.2,
 "L’âge d’or de l’abbaye correspond au Moyen Âge :"
 ],
 [
-64.7,
+74.1,
 "presque quatre siècles."
 ],
 [
-66.3,
+75.7,
 "Elle fonde quatre prieurés, à Sainte-Florence, Saint-Fulgent, Saint-Michel-Mont-Mercure et Maché."
 ],
 [
-72.7,
+82.0,
 "Mais la guerre de Cent Ans l’oblige à se fortifier."
 ],
 [
-75.6,
+84.8,
 "En 1372, une troupe anglo-gasconne veut entrer."
 ],
 [
-79.6,
+88.7,
 "Les religieux refusent, et la troupe se venge sur la basse-cour."
 ],
 [
-85.8,
+95.0,
 "Puis vient le déclin, comme pour tous les monastères."
 ],
 [
-88.9,
+98.2,
 "L’abbé n’est plus élu par les moines, mais nommé par le roi."
 ],
 [
-92.3,
+101.5,
 "Il touche une grande partie des revenus, sans même être présent."
 ],
 [
-95.9,
+105.0,
 "Autour de l’abbaye, les barons de Mouchamps sont devenus de puissants adeptes de la Réforme."
 ],
 [
-100.8,
+109.9,
 "Elle est attaquée trois fois, en 1560, 1569 et 1574."
 ],
 [
-109.9,
+118.9,
 "En 1790, l’abbaye est confisquée, puis vendue en trois parties."
 ],
 [
-114.9,
+123.8,
 "Elle devient une métairie, une ferme de trente hectares, où vivent deux familles."
 ],
 [
-122.0,
+130.9,
 "Sa dernière propriétaire, Anne Babut, la cède à une vingtaine de passionnés de patrimoine, réunis autour de Pierre Chatry."
 ],
 [
-128.9,
+137.9,
 "Ils financent d’importants travaux, et accueillent gratuitement une communauté de moines, fin 1978."
 ],
 [
-135.2,
+144.1,
 "En 1984, ils donnent l’abbaye à une association, qui en prend soin aujourd’hui encore."
 ]
 ],
@@ -323,55 +343,71 @@
 "Nous sommes à l’emplacement du grand réfectoire."
 ],
 [
-3.8,
+3.7,
+"Relevons-le un instant."
+],
+[
+5.3,
+"Attention :"
+],
+[
+6.0,
+"là encore, ce n’est qu’une interprétation, pas le vrai réfectoire."
+],
+[
+10.0,
 "Vers 1200, trois grandes voûtes couvraient ici environ deux cents mètres carrés, sans étage, et neuf hautes baies laissaient abondamment entrer la lumière du sud."
 ],
 [
-15.9,
+22.2,
 "Cherchez dans le mur cette niche surélevée, éclairée par une étroite ouverture :"
 ],
 [
-20.5,
+26.7,
 "c’est la chaire du lecteur."
 ],
 [
-24.8,
+31.0,
 "Au seizième siècle, pendant les guerres de Religion, le réfectoire est incendié."
 ],
 [
-29.2,
+35.4,
 "On le répare, avec des moyens de fortune."
 ],
 [
-31.6,
+38.0,
 "Puis, vers 1620, les moines, moins nombreux, le divisent en deux, par un mur de refend."
 ],
 [
-37.7,
-"Pour cela, ils démolissent entièrement les voûtes et les toitures, ainsi que la galerie sud du cloître."
+44.2,
+"Pour cela, ils démolissent entièrement les voûtes et les toitures."
 ],
 [
-46.1,
+47.8,
+"Ils abattent aussi la galerie sud du cloître, que voici, telle qu’on peut l’imaginer."
+],
+[
+54.9,
 "Sur ce mur, les traces des solives témoignent d’une nouvelle toiture, plus basse, à deux pentes."
 ],
 [
-51.7,
+60.4,
 "Elle couvrait une salle dont on ignore l’usage."
 ],
 [
-54.3,
+62.9,
 "Et dans les angles, on aperçoit encore les colonnettes d’origine."
 ],
 [
-60.4,
+69.1,
 "Pourquoi un réfectoire aussi grand ?"
 ],
 [
-62.4,
+71.1,
 "Comme pour l’église, démesurée elle aussi, la réponse tient en quelques mots :"
 ],
 [
-66.9,
+75.6,
 "pour la gloire de Dieu."
 ]
 ],
