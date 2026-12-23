@@ -11,7 +11,7 @@ float ombreA(vec3 p){vec4 q=matO*vec4(p,1.);vec3 s=q.xyz*.5+.5;if(s.x<.002||s.y<
  vec2 t=s.xy/pas-.5,i=floor(t),f=t-i;float a=0.,w=0.;for(int y=-1;y<=2;y++)for(int x=-1;x<=2;x++){vec2 d=1.9-abs(vec2(x,y)-f);if(d.x<=0.||d.y<=0.)continue;float k=d.x*d.y;w+=k;a+=k*step(s.z,texture(ombre,(i+vec2(x,y)+.5)*pas).r);}return a/w;}
 vec3 brume(vec3 c,vec3 p){vec3 d=p-cam;float l=length(d);d/=l;float h=1.-exp(-max(l-45.,0.)*.00095),s=clamp(dot(d,L),0.,1.);return mix(c,(vec3(.62,.70,.80)+vec3(.55,.36,.12)*s*s*s)*.85,h);}
 vec3 ton(vec3 c){c*=expo;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);c=pow(clamp(c,0.,1.),vec3(1./2.2));float g=dot(c,vec3(.333));c=mix(vec3(g),c,.9);return mix(c,c*c*(3.-2.*c),.22);}
-const vec3 SOL=vec3(3.,2.62,2.12);
+const vec3 SOL=vec3(2.9,2.65,2.28);const float CIEL=1.55;const vec3 FOND=vec3(.115,.108,.095);
 `;
 
 export const SURFACE_VERTEX = /* glsl */ `#define VERT
@@ -36,7 +36,7 @@ void main(){vec3 n=normalize(N);float fp=length(P-cam)*pas0,k=1.,b=0.;vec3 a=A;
  if(M!=1&&fp<.012){float s=M==2?60.:M==5?35.:38.;b=(vn((P+L*.35/s)*s)-vn(P*s))*clamp(1.5-fp*140.,0.,1.)*.9;}
  #endif
  float d=max(nl-b*sqrt(max(0.,1.-nl*nl)+.05),0.),s=d>0.?d*ombreA(P+L*.06+n*(nl>0.?.035:0.)):0.;
- o=vec4(ton(brume(a*max(k,0.)*(max(B,vec3(.035,.032,.028))*(1.-b*.35)+SOL*s),P)),1.);}
+ o=vec4(ton(brume(a*max(k,0.)*((B*CIEL+FOND)*(1.-b*.35)+SOL*s),P)),1.);}
 `;
 
 export const LEAF_VERTEX = /* glsl */ `in vec3 position;in vec3 ce;in vec3 ax;in vec3 bx;in float ta;in vec3 alb;in vec3 amb;uniform vec3 lo,sp;uniform mat4 viewMatrix,projectionMatrix;out vec3 P;out vec2 q;flat out vec3 C;
@@ -44,7 +44,7 @@ void main(){vec3 c=lo+ce*sp;float s=ta*1.2*mix(.42,1.,smoothstep(1.5,16.,distanc
 #ifdef OMBRE
 gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
 #else
-vec3 n=normalize(cross(t,b));float nl=dot(n,L),d=.62*max(nl,0.)+.38*max(-nl,0.)+.12;C=alb*alb*(max(amb*amb*2.,vec3(.10,.12,.12))+SOL*d*ombreA(c+L*.12));gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
+vec3 n=normalize(cross(t,b));float nl=dot(n,L),d=.62*max(nl,0.)+.38*max(-nl,0.)+.12;C=alb*alb*(max(amb*amb*2.*CIEL,vec3(.16,.18,.17))+SOL*d*ombreA(c+L*.12));gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
 #endif
 }
 `;
@@ -58,7 +58,7 @@ export const TREE_FRAGMENT = /* glsl */ `in vec3 P;flat in vec3 C;out vec4 o;voi
 export const GRASS_VERTEX = /* glsl */ `in vec3 position;in vec4 r;uniform mat4 viewMatrix,projectionMatrix;uniform sampler2D sol,teinte;uniform float R;out vec3 P,C;
 void main(){vec2 g=cam.xy+mod(r.xy*R-cam.xy,R)-R*.5;vec2 t=(g-vec2(-50.,-40.))/vec2(100.,95.);vec4 e=texture(teinte,t);float d=distance(g,cam.xy),k=clamp((R*.5-d)/(R*.22),0.,1.)*step(e.a,.05+r.z*.5)*step(abs(cam.z-1.6-texture(sol,t).r),6.);
  float an=r.w*6.283,h=(.045+.05*r.z)*k;vec2 w=vec2(cos(an),sin(an))*position.x*.0065*k,l=vec2(sin(an*3.7),cos(an*5.1))*h*.45;P=vec3(g+w+l*position.z,texture(sol,t).r-.01+h*position.z);
- vec3 a=vec3(.12,.175,.036)*(.72+.58*fract(r.w*17.))*(.62+.62*position.z);C=a*(e.rgb*e.rgb*2.+SOL*.8*ombreA(P+L*.06));gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}
+ vec3 a=vec3(.12,.175,.036)*(.72+.58*fract(r.w*17.))*(.62+.62*position.z);C=a*(e.rgb*e.rgb*2.*CIEL+SOL*.8*ombreA(P+L*.06));gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}
 `;
 
 export const GRASS_FRAGMENT = /* glsl */ `in vec3 P,C;out vec4 o;void main(){o=vec4(ton(brume(C,P)),1.);}
@@ -73,7 +73,7 @@ export const SKY_VERTEX = /* glsl */ `in vec3 position;uniform mat4 viewMatrix,p
 `;
 
 export const SKY_FRAGMENT = /* glsl */ `in vec3 P;out vec4 o;void main(){vec3 d=normalize(P);float z=max(d.z,.0001),zz=pow(z,.55),s=clamp(dot(d,L),0.,1.);vec3 c=mix(vec3(.62,.74,.90),vec3(.13,.28,.60),zz)+vec3(.5,.36,.2)*pow(s,5.);
- vec2 q=d.xy/(z+.13);float n=0.,a=.5;vec2 w=q*1.7+37.;for(int i=0;i<6;i++){n+=a*vn(vec3(w,float(i)*3.));w*=2.03;a*=.5;}float k=smoothstep(.5,.74,n)*clamp(z*7.,0.,1.)*.8;c=mix(c,vec3(.98,.95,.92)+.35*s,k)+vec3(1.,.8,.55)*.9*pow(s,300.)*2.;o=vec4(ton(c),1.);}
+ vec2 q=d.xy/(z+.13);float n=0.,a=.5;vec2 w=q*1.7+37.;for(int i=0;i<6;i++){n+=a*vn(vec3(w,float(i)*3.));w*=2.03;a*=.5;}float k=smoothstep(.57,.82,n)*clamp(z*7.,0.,1.)*.75;c=mix(c,vec3(.98,.95,.92)+.35*s,k)+vec3(1.,.8,.55)*.9*pow(s,300.)*2.;o=vec4(ton(c),1.);}
 `;
 
 export const DEPTH_ONLY = /* glsl */ `out vec4 o;

@@ -1,0 +1,250 @@
+{
+ "ciel": {
+  "caption": "L’abbaye aujourd’hui, vue du ciel",
+  "author": "Théo Brosset",
+  "licence": "CC BY-SA 4.0",
+  "size": [
+   900,
+   675
+  ],
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.fr",
+  "page": "https://commons.wikimedia.org/wiki/File:Abbaye_Notre-Dame_de_La_Graineti%C3%A8re.jpg"
+ },
+ "arcades": {
+  "caption": "Les arcades et le bahut de la galerie ouest",
+  "author": "Selbymay",
+  "licence": "CC BY-SA 3.0",
+  "size": [
+   900,
+   596
+  ],
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/deed.fr",
+  "page": "https://commons.wikimedia.org/wiki/File:Les_Herbiers_-_Abbaye_Notre-Dame_de_la_Graineti%C3%A8re_02.jpg"
+ },
+ "corbeaux": {
+  "caption": "Des corbeaux de pierre, sous la charpente",
+  "author": "Selbymay",
+  "licence": "CC BY-SA 3.0",
+  "size": [
+   900,
+   637
+  ],
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/deed.fr",
+  "page": "https://commons.wikimedia.org/wiki/File:Les_Herbiers_-_Abbaye_Notre-Dame_de_la_Graineti%C3%A8re_03.jpg",
+  "cropped": true
+ },
+ "gravure-cloitre": {
+  "caption": "Le cloître au dix-neuvième siècle, gravé par Octave de Rochebrune",
+  "author": "Octave de Rochebrune",
+  "licence": "domaine public",
+  "size": [
+   800,
+   547
+  ]
+ },
+ "baies": {
+  "caption": "Les hautes baies du réfectoire, côté sud",
+  "author": "Selbymay",
+  "licence": "CC BY-SA 3.0",
+  "size": [
+   538,
+   576
+  ],
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/deed.fr",
+  "page": "https://commons.wikimedia.org/wiki/File:Les_Herbiers_-_Abbaye_Notre-Dame_de_la_Graineti%C3%A8re_22.jpg",
+  "cropped": true
+ },
+ "gisant": {
+  "caption": "Le gisant, dans la galerie ouest",
+  "author": "Selbymay",
+  "licence": "CC BY-SA 3.0",
+  "size": [
+   641,
+   460
+  ],
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/deed.fr",
+  "page": "https://commons.wikimedia.org/wiki/File:Les_Herbiers_-_Abbaye_Notre-Dame_de_la_Graineti%C3%A8re_03.jpg",
+  "cropped": true
+ },
+ "meurtriere": {
+  "caption": "Une meurtrière adaptée aux armes à feu",
+  "author": "Selbymay",
+  "licence": "CC BY-SA 3.0",
+  "size": [
+   461,
+   593
+  ],
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/deed.fr",
+  "page": "https://commons.wikimedia.org/wiki/File:Les_Herbiers_-_Abbaye_Notre-Dame_de_la_Graineti%C3%A8re_28.jpg",
+  "cropped": true
+ },
+ "tour": {
+  "caption": "La tour de l’abbé",
+  "author": "Selbymay",
+  "licence": "CC BY-SA 3.0",
+  "size": [
+   900,
+   729
+  ],
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/deed.fr",
+  "page": "https://commons.wikimedia.org/wiki/File:Les_Herbiers_-_Abbaye_Notre-Dame_de_la_Graineti%C3%A8re_01.jpg",
+  "cropped": true
+ },
+ "gravure-eglise": {
+  "caption": "Les ruines de l’église et de son clocher, gravées dans les années 1830",
+  "author": "« France militaire »",
+  "licence": "domaine public",
+  "size": [
+   900,
+   620
+  ],
+  "cropped": true
+ },
+ "autel": {
+  "caption": "La table d’autel, revenue à sa place",
+  "author": "Selbymay",
+  "licence": "CC BY-SA 3.0",
+  "size": [
+   768,
+   594
+  ],
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/deed.fr",
+  "page": "https://commons.wikimedia.org/wiki/File:Les_Herbiers_-_Abbaye_Notre-Dame_de_la_Graineti%C3%A8re_10.jpg",
+  "cropped": true
+ },
+ "niche": {
+  "caption": "La niche liturgique, dans le mur de l’abside",
+  "author": "Selbymay",
+  "licence": "CC BY-SA 3.0",
+  "size": [
+   512,
+   356
+  ],
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/deed.fr",
+  "page": "https://commons.wikimedia.org/wiki/File:Les_Herbiers_-_Abbaye_Notre-Dame_de_la_Graineti%C3%A8re_16.jpg",
+  "cropped": true
+ },
+ "absidiole": {
+  "caption": "L’absidiole nord, la seule encore debout de ce côté",
+  "author": "Selbymay",
+  "licence": "CC BY-SA 3.0",
+  "size": [
+   900,
+   596
+  ],
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/deed.fr",
+  "page": "https://commons.wikimedia.org/wiki/File:Les_Herbiers_-_Abbaye_Notre-Dame_de_la_Graineti%C3%A8re_15.jpg"
+ },
+ "transept": {
+  "caption": "Le mur du transept sud, avec ses portes et l’armoire liturgique",
+  "author": "Selbymay",
+  "licence": "CC BY-SA 3.0",
+  "size": [
+   900,
+   596
+  ],
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/deed.fr",
+  "page": "https://commons.wikimedia.org/wiki/File:Les_Herbiers_-_Abbaye_Notre-Dame_de_la_Graineti%C3%A8re_11.jpg"
+ },
+ "armoire": {
+  "caption": "L’armoire liturgique",
+  "author": "Selbymay",
+  "licence": "CC BY-SA 3.0",
+  "size": [
+   384,
+   339
+  ],
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/deed.fr",
+  "page": "https://commons.wikimedia.org/wiki/File:Les_Herbiers_-_Abbaye_Notre-Dame_de_la_Graineti%C3%A8re_11.jpg",
+  "cropped": true
+ },
+ "chevet": {
+  "caption": "Les absidioles du sud, vues de l’extérieur",
+  "author": "Selbymay",
+  "licence": "CC BY-SA 3.0",
+  "size": [
+   900,
+   675
+  ],
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/deed.fr",
+  "page": "https://commons.wikimedia.org/wiki/File:Les_Herbiers_-_Abbaye_Notre-Dame_de_la_Graineti%C3%A8re_18.jpg"
+ },
+ "passage": {
+  "caption": "Le passage aux champs, vu de l’est",
+  "author": "Selbymay",
+  "licence": "CC BY-SA 3.0",
+  "size": [
+   900,
+   585
+  ],
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/deed.fr",
+  "page": "https://commons.wikimedia.org/wiki/File:Les_Herbiers_-_Abbaye_Notre-Dame_de_la_Graineti%C3%A8re_20.jpg"
+ },
+ "cloitre": {
+  "caption": "Le cloître aujourd’hui",
+  "author": "Selbymay",
+  "licence": "CC BY-SA 3.0",
+  "size": [
+   900,
+   596
+  ],
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/deed.fr",
+  "page": "https://commons.wikimedia.org/wiki/File:Les_Herbiers_-_Abbaye_Notre-Dame_de_la_Graineti%C3%A8re_26.jpg"
+ },
+ "maison": {
+  "caption": "Une maison de cultivateurs, contre le mur nord du cloître",
+  "author": "Georges Vrignaud",
+  "licence": "droits réservés",
+  "size": [
+   900,
+   557
+  ]
+ },
+ "ecurie": {
+  "caption": "La salle capitulaire, au temps de la ferme",
+  "author": "Plaque photographique ancienne, auteur non identifié",
+  "licence": "droits réservés",
+  "size": [
+   800,
+   599
+  ]
+ },
+ "gisant-eglise": {
+  "caption": "Le gisant autrefois, au fond de l’absidiole nord",
+  "author": "Plaque photographique ancienne, auteur non identifié",
+  "licence": "droits réservés",
+  "size": [
+   474,
+   600
+  ]
+ },
+ "puits": {
+  "caption": "Le puits et les arcades, autrefois",
+  "author": "Plaque photographique ancienne, auteur non identifié",
+  "licence": "droits réservés",
+  "size": [
+   798,
+   600
+  ]
+ },
+ "cuve": {
+  "caption": "La cuve et son décor sculpté",
+  "author": "Collection du projet",
+  "licence": "droits réservés",
+  "size": [
+   329,
+   270
+  ],
+  "cropped": true
+ },
+ "corbeaux-galerie": {
+  "caption": "Les corbeaux de la galerie ouest",
+  "author": "Collection du projet",
+  "licence": "droits réservés",
+  "size": [
+   900,
+   465
+  ],
+  "cropped": true
+ }
+}

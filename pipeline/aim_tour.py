@@ -22,6 +22,8 @@ MAX_TURN = np.radians(21) * STEP
 MAX_TILT = np.radians(9) * STEP
 DRIFT = np.radians(4)   # a long look is never quite still
 DRIFT_TIME = 22.0
+LAST_LOOK = 3.0         # seconds in a place after its last word
+CUT_EARLY = 0.5         # seconds: a cut comes in the silence before the sentence
 
 
 def turned(yaw, pitch=0.05):
@@ -43,7 +45,7 @@ CUES = {
     "cloitre": [
         ("Voici le cloître", WELL), ("Il n’était pas", None), ("Les belles arcades", WEST_ARCADE),
         ("Le gothique", (14, 5, 0)), ("Levez les yeux", (2, 31, 4.5)), ("Celle de l’ouest", (-9, 19, 1.5)),
-        ("Celles du nord", (6, 29.5, 2)), ("L’âge d’or", None)],
+        ("Celles du nord", (6, 29.5, 2)), ("L’âge d’or", None), ("Sa dernière", GARTH), ("En 1984", (-10, 12, 0.6))],
     "salle_capitulaire": [
         ("Les trois ouvertures", (15.5, 5.5, 0.3)), ("Mais plus d’un siècle", (23, 2.5, 2)),
         ("Admirez les voûtes", (24, 6, 3)), ("Pas de chapiteau", (19, 5, 1.6)), ("Après la Révolution", None)],
@@ -101,6 +103,24 @@ PACES = {
     "grand_refectoire": [(1, 29), (13, 39), (24, 39.5), (36, 44), (50, 50)],
 }
 
+# Where the voice leaves the place it is in: other views of the abbey, cut in like in a film. For each, the first words
+# it is shown on, then where the camera starts and ends, and what it looks at when it starts and ends.
+# None gives the picture back to the walk.
+VIEWS = {
+    "cloitre": [
+        ("Celle de l’ouest", (-15.6, 9, 0), (-15.3, 14.5, 0), (-13.6, 24, 0), (-13.2, 27, 0)),
+        ("Celles du nord", None),
+        ("L’âge d’or", (30, -34, 27), (46, -14, 23), (1, 9, 0), (3, 11, 0)),
+        ("Mais la guerre", (-47, -16, 3), (-41, -21, 2.2), (-31, -5, 4), (-27, -6, 4)),
+        ("Les religieux refusent", (-25, 34, 1.6), (-23, 27.5, 1.3), (-20, 8, 1), (-19, 8, 1)),
+        ("Puis vient", (-3, 38.5, 3), (9, 35.5, 3.4), (32, 28, 3), (32, 28, 3)),
+        ("Autour de l’abbaye", (44, -30, 11), (52, -15, 14), (22, 2, 1), (25, 7, 1)),
+        ("En 1790", (52, 40, 15), (42, 48, 13), (28, 24, 2), (24, 24, 2)),
+        ("Elle devient", (-1, 58, 22), (-9, 50, 18), (0, 12, 0), (0, 10, 0)),
+        ("Sa dernière", None),
+    ],
+}
+
 # The flight, second by second of the first place: where the drone is, then what it looks at.
 FLIGHT = [
     (0, (66, -66, 44)), (9, (50, -46, 33)), (22, (54, -4, 29)), (34, (32, 50, 30)), (46, (-6, 66, 31)),
@@ -119,10 +139,8 @@ def phrase_times(places):
     for place in places:
         name, room = place["id"], place["to"] - place["from"]
         text = voice.BREAK.join(texts[name])
-        cuts, spoken = voice.paragraph_cuts(name, text), voice.length(voice.RAW / f"{name}.mp3")
-        tempo, pause = voice.fit(spoken, len(cuts), room)
-        starts = json.loads((voice.RAW / f"{name}.json").read_text())["character_start_times_seconds"]
-        times[name] = [[round(voice.LEAD + starts[found.start(1)] / tempo + pause * sum(cut < starts[found.start(1)] for cut in cuts), 1), found.group(1)]
+        starts, moment = voice.timing(name, text), voice.clock(name, text, room)
+        times[name] = [[round(moment(starts[found.start(1)]), 1), found.group(1)]
                        for found in re.finditer(r"\s*([^.!?;:\n]+[.!?;:]*)", text) if found.group(1).strip()]
     kept.write_text(json.dumps(times, ensure_ascii=False, indent=0))
     return times
@@ -178,6 +196,39 @@ def aim(keys, places, times):
     return np.column_stack([where, yaw, pitch])[::round(1 / STEP)]
 
 
+def views(place, times):
+    """The other views of a place: from which second of it, and one key per second like the walk."""
+    length = place["to"] - place["from"]
+    cues = [(next(t for t, text in times[place["id"]] if text.startswith(words)), shot)
+            for words, *shot in VIEWS.get(place["id"], [])]
+    shown = []
+    for (begin, shot), end in zip(cues, [*(t for t, _ in cues[1:]), length]):
+        if shot == [None]:
+            shown.append({"from": round(begin - CUT_EARLY, 2)})
+            continue
+        begin, end = begin - CUT_EARLY, end - CUT_EARLY
+        start, stop, look, last = map(np.array, shot)
+        share = (np.arange(int(np.ceil(end - begin)) + 2) / (end - begin))[:, None]
+        spot, away = start + (stop - start) * share, look + (last - look) * share
+        away = away - spot
+        keys = np.column_stack([spot, np.unwrap(np.arctan2(away[:, 1], away[:, 0])), np.arctan2(away[:, 2], np.hypot(away[:, 0], away[:, 1]))])
+        shown.append({"from": round(begin, 2), "keys": np.round(keys, 3).tolist()})
+    return shown
+
+
+def shorten(places, chains):
+    """Leaves a place soon after its last word, where the tour goes on elsewhere rather than on foot."""
+    for place, following in zip(places, [*places[1:], None]):
+        name, room = place["id"], place["to"] - place["from"]
+        if following and following["chain"] == place["chain"]:
+            continue
+        shorter = int(np.ceil(voice.length(voice.OUT / f"{name}.mp3") + LAST_LOOK))
+        if shorter < room:
+            place["to"] = place["from"] + shorter
+            chains[place["chain"]] = chains[place["chain"]][:place["to"] + 1]
+            print(f"{name}: {room} s cut down to {shorter}")
+
+
 def flight(length):
     now = np.arange(length + 1)
     spot, look = (CubicSpline([t for t, _ in points], [at for _, at in points])(now) for points in (FLIGHT, FLIGHT_LOOKS))
@@ -190,6 +241,8 @@ def main():
     plan = json.loads((PIPELINE / "tour_plan.json").read_text())
     times = phrase_times(plan["places"])
     chains = [aim(keys, [p for p in plan["places"] if p["chain"] == number], times) for number, keys in enumerate(plan["chains"])]
+    # The first place is flown over, at its own pace.
+    shorten(plan["places"][1:], chains)
     # The walk around the abbey stays, for the headset: nobody should be flown about with their eyes covered.
     first = plan["places"][0]
     first["ground"] = first["chain"]
@@ -198,6 +251,9 @@ def main():
     for number, keys in enumerate(chains):
         pace = np.linalg.norm(np.diff(keys[:, :3], axis=0), axis=1).max()
         print(f"chain {number}: {len(keys)} s, at most {pace:.1f} m/s, {np.degrees(np.abs(np.diff(keys[:, 3])).max()):.0f}°/s")
+    for place in plan["places"]:
+        if place["id"] in VIEWS:
+            place["views"] = views(place, times)
     out = {"chains": [np.round(keys, 3).tolist() for keys in chains], "places": plan["places"]}
     (voice.ROOT / "app" / "src" / "tour.json").write_text(json.dumps(out, separators=(",", ":")))
 

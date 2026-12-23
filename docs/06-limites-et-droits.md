@@ -33,6 +33,7 @@ Rien de ceci n'est un avis juridique. Ce sont des points à régler par les pers
 | Textes de Philippe Gaury (`places.json`) | Crédités sur le site. Accord de l'auteur non vérifié | **Oui** |
 | Musique (`app/src/music/`) | Kevin MacLeod, CC BY 4.0, créditée sur le site depuis le 9 novembre 2026. L'ancienne musique, sans droits, reste dans l'historique Git | **Oui** |
 | Modèle en couleurs (`app/src/color/`) | Dérivé du relevé d'Art Graphique & Patrimoine : accord à obtenir pour cette version. Couleurs, végétation et une partie des toitures sont interprétées, ce que le site indique. Boutique et salle Saint-Benoît habillées avec des photos : accords obtenus, d'après le responsable du projet (décembre 2026) | **Oui** |
+| Photos (`app/src/photos/`) | Wikimedia Commons, CC BY-SA 3.0 et 4.0, auteurs crédités sous chaque photo et dans les crédits ; elles gardent leur licence, recadrages compris. Deux gravures du dix-neuvième siècle, considérées comme du domaine public. Six images viennent des fichiers du projet, publiées à la demande de son responsable (décembre 2026) : une de Georges Vrignaud, trois plaques anciennes dont l'auteur et les droits ne sont pas identifiés, deux photos du projet. Accord de Georges Vrignaud ou de ses ayants droit non vérifié | **Oui** |
 | Voix off (`app/src/voice/`, `pipeline/narration.json`) | Voix de synthèse ElevenLabs, créditée sur le site. Texte adapté de la visite guidée de Philippe Gaury : même accord à obtenir que pour `places.json` | **Oui** |
 | Pièces privées : chambres, salles de bain | Magasin Blob privé, servies à `/admin` seulement. Certains scans montrent une personne | Non |
 | Code et documentation | CC BY-NC 4.0 ([LICENSE.md](../LICENSE.md)) | Oui |
@@ -61,7 +62,7 @@ Rien de ceci n'est un avis juridique. Ce sont des points à régler par les pers
 - **Préchargement :** sur ordinateur seulement, et lié à un navigateur et à une version du parcours.
 - **Tests :** aucun test automatisé.
 - **Fichiers hérités :** `build_octree.py` et l'essai `saint_benoit/` sur le Blob, qui ne servent plus. Le commentaire d'en-tête de `convert_zone.py` est à corriger.
-- **Fichier volumineux :** `main.js` tient en un seul fichier de 2 450 lignes, et le bundle dépasse 500 Ko (173 Ko compressé), ce qui provoque un avertissement sans conséquence au build.
+- **Fichier volumineux :** `main.js` tient en un seul fichier de 2 550 lignes, et le bundle dépasse 500 Ko (200 Ko compressé), ce qui provoque un avertissement sans conséquence au build.
 
 ## Masquer les silhouettes de l'équipe de relevé
 
