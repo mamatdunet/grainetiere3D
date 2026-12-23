@@ -5,7 +5,7 @@ from ground import G
 from pano import *
 class Kit:
     def __init__(s,n,room,zf):
-        s.n,s.zf,s.g=n,zf,G(n);s.F=[];s.im=cv2.imread(f'gm/{n}.jpg');s.sm=cv2.GaussianBlur(cv2.resize(s.im,(1800,900),interpolation=3),(0,0),3);a=np.load(f'{room}/atlas.npz');s.rV,s.rT=a['V'],a['T'];s.item=-1;s.names=[];s.own=[];s.mir=0;s.inset=0
+        s.n,s.zf,s.g=n,zf,G(n);s.F=[];s.im=cv2.imread(f'gm/{n}.jpg');s.sm=cv2.GaussianBlur(cv2.resize(s.im,(1800,900),interpolation=3),(0,0),3);a=np.load(f'{room}/atlas.npz');s.rV,s.rT=a['V'],a['T'];s.item=-1;s.names=[];s.own=[];s.Z=None;s.mir=0;s.inset=0
     def new(s,name): s.item+=1;s.names.append(name)
     def tint(s,x,y): return tuple(int(v) for v in s.sm[int(y),int(x)][::-1])
     def quad(s,a,b,c,d,mat,tint,photo=0,dark=1.):      # a b along the bottom seen from outside, c d the top : a b c d turn left
@@ -104,6 +104,7 @@ class Kit:
             a_=f['inset']+a_*(1-2*f['inset']);b_=b_*(1-f['inset'])
             Q=(p[0]*(1-a_)+p[1]*a_)*(1-b_)+(p[3]*(1-a_)+p[2]*a_)*b_;Q=Q.reshape(-1,3);N=np.cross(p[1]-p[0],p[3]-p[0]);N/=np.linalg.norm(N)+1e-9;v=Q-C;l=np.linalg.norm(v,axis=1);u=v/l[:,None];c=-(u@N)
             t=sc.cast_rays(TC(np.concatenate([np.broadcast_to(C,u.shape),u],1).astype('f4')))['t_hit'].numpy();z=np.clip((c-.05)/.15,0,1)*(t>l-.03);xy=s.g.px(Q)*W/1800;col=np.concatenate([cv2.remap(im,(xy[q:q+30000,0:1]%W+8).astype('f4'),xy[q:q+30000,1:2].astype('f4'),1).reshape(-1,3) for q in range(0,len(xy),30000)])[:,::-1].astype('f4');z*=np.clip((.93-xy[:,1]/H)/.04,0,1)
+            if s.Z is not None and s.names[f['item']] not in('seuil','vitrine'):zz=s.Z[(xy[:,1]/H*s.Z.shape[0]).astype(int).clip(0,s.Z.shape[0]-1),(xy[:,0]/W*s.Z.shape[1]).astype(int)%s.Z.shape[1]];z=z*~(zz<l-.55)
             if f['mir']:col=col.reshape(h,w,3);z=z.reshape(h,w);c_=w//2;col[:,w-c_:]=col[:,:c_][:,::-1];z=z.astype('f4');z[:,w-c_:]=z[:,:c_][:,::-1]
             z=cv2.erode(z.reshape(h,w).astype('f4'),np.ones((3,3)),borderType=cv2.BORDER_REPLICATE);z=np.minimum(z,cv2.GaussianBlur(z,(0,0),2));store.append((i,x,y,w,h,z,col.reshape(h,w,3)))
         # hidden faces : the same stuff, in the colour the rest of the piece shows

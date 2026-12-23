@@ -15,5 +15,5 @@ def splat(A,q,w=3000,near=.25):
         b=cv2.GaussianBlur(m,(0,0),1.2);f=cv2.GaussianBlur(g*m,(0,0),1.2)/np.maximum(b,1e-6);n=(m==0)&(b>.05);g[n]=f[n];m[n]=1
     return g,m,np.where(Zm<98,Zm,np.nan).reshape(h,w)
 if __name__=='__main__':
-    n=sys.argv[1];f={'tour1':'pts/tour_n1.near.npy','tour2':'pts/tour_n2.near.npy','capitulaire':'pts/cap12.npy'}[n];A=np.load(f,mmap_mode='r');print(n,A.shape,A.dtype)
+    n=sys.argv[1];f={'tour1':'pts/tour_n1.near.npy','tour2':'pts/tour_n2.near.npy','capitulaire':'pts/cap12.npy','boutique':'pts/magasin.near.npy'}[n];A=np.load(f,mmap_mode='r');print(n,A.shape,A.dtype)
     q=np.load(f'gm/{n}.pose.npy');g,m,Z=splat(A,q);np.savez(f'gm/{n}.laser.npz',g=g,m=m,Z=Z);k=m>0;lo,hi=np.percentile(g[k],[2,98]);im=np.clip((g-lo)/(hi-lo)*235+10,0,255)*k;cv2.imwrite(f'ps-{n}.jpg',cv2.resize(im.astype('u1'),(1800,900),interpolation=3))

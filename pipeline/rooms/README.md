@@ -30,6 +30,10 @@ Une vue par salle, prise en 2019, hors du dépôt (`gm/<nom>.jpg`).
 2. `pmask.py` : ce qu'on n'en garde pas sur les murs (meubles, personnes, papiers affichés, trépieds). `psee.py` : la couleur d'un point de la salle, si la vue le voit vraiment.
 3. `tcolor.py` et `bake360.py` s'en servent.
 
+## La boutique
+
+Le modèle d'origine vient d'un autre projet et n'avait rien sur le mur d'entrée. `getzone.py magasin`, puis `shop1.py` (relief du mur, d'après le laser), `furs.py` (escalier, armoire, comptoir), `shop2.py wall` et `shop2.py room` (couleurs de la vue à 360°, celles d'origine ailleurs, ramenées à la même lumière), `packs.py`. `lookshop.py` : vues de contrôle.
+
 ## Le mobilier
 
 Chaque meuble est un volume simple placé à la main, d'après les points du laser (`plan.py`, `band.py`) et la vue (`ground.py`).

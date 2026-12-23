@@ -288,8 +288,8 @@ export class ColorScene {
         this.onChange();
         // Its furniture, a model of its own: without it the room is only bare.
         const furniture = plans.find(({ avec }) => avec === file);
-        if (!open || !furniture || !FILES[`./color/${furniture.f}.bin`]) continue;
-        this.openRooms.get(place).group.add(this.roomMesh(furniture, ...await load(furniture.f), plan.expo));
+        if (!furniture || !FILES[`./color/${furniture.f}.bin`]) continue;
+        (open ? this.openRooms.get(place).group : this.rooms.get(place).scene).add(this.roomMesh(furniture, ...await load(furniture.f), plan.expo));
         this.onChange();
       } catch (error) {
         console.error(place, error);

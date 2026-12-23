@@ -8,7 +8,7 @@ def pts(o,out):
         else:[pts(v,out) for v in o]
     return out
 TC=o3d.core.Tensor;V=[];T=[];n=0
-for m in('meu1','meu2','meuc'):
+for m in('meu1','meu2','meuc','meus'):
     z=np.load(m+'/shape.npz');V.append(z['V']);T.append(z['T']+n);n+=len(z['V'])
 sc=o3d.t.geometry.RaycastingScene();sc.add_triangles(TC(np.concatenate(V).astype('f4')),TC(np.concatenate(T).astype('u4')))
 for k,o in(('visite',t),('drone',d)):

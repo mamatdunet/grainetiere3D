@@ -3,7 +3,7 @@ import sys,numpy as np,cv2,time
 from scipy.optimize import least_squares
 from pano import *
 from psplat import splat
-F={'tour1':'pts/tour_n1.near.npy','tour2':'pts/tour_n2.near.npy','capitulaire':'pts/cap12.npy'}
+F={'tour1':'pts/tour_n1.near.npy','tour2':'pts/tour_n2.near.npy','capitulaire':'pts/cap12.npy','boutique':'pts/magasin.near.npy'}
 HAND={'tour2':[(300,45,215,70),(805,262,793,250),(998,262,1003,248),(812,360,800,347),(992,360,998,350),(1025,630,1025,640),(1180,420,1188,430),(1380,500,1367,508),(1523,418,1519,427),(1550,418,1551,427),(1550,503,1551,508),(1577,438,1585,450),(1628,438,1635,450),(475,430,447,433),(1199,497,1214,510),(1013,407,1016,406),(290,398,278,407),(435,408,413,415),(190,165,185,178),(353,160,325,175),(497,140,475,150)]}
 def ray(x,y,w):
     a=(np.asarray(x)+.5)/w*2*np.pi-np.pi;b=np.pi/2-(np.asarray(y)+.5)/(w/2)*np.pi;return np.stack([np.cos(b)*np.cos(a),-np.cos(b)*np.sin(a),np.sin(b)],-1)

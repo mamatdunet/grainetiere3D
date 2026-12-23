@@ -2,7 +2,7 @@
 import sys;sys.path.insert(0,'stub')
 import numpy as np,open3d as o3d,cv2
 TC=o3d.core.Tensor
-DIR={'tour1':'tour_n1','tour2':'tour_n2','capitulaire':'cap'}
+DIR={'tour1':'tour_n1','tour2':'tour_n2','capitulaire':'cap','boutique':'shop'}
 def dirs(w,h):                                   # to the right on the picture = clockwise seen from above
     x,y=np.meshgrid((np.arange(w)+.5)/w*2*np.pi-np.pi,np.pi/2-(np.arange(h)+.5)/h*np.pi);return np.stack([np.cos(y)*np.cos(x),-np.cos(y)*np.sin(x),np.sin(y)],-1)
 def pix(d,w,h):
