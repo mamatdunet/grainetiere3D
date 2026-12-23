@@ -1,0 +1,54 @@
+import sys;sys.path.insert(0,'stub')
+import numpy as np,cv2,time,os,open3d as o3d
+from scipy import ndimage
+from tgeo import *
+z=sys.argv[1];t0=time.time();A,r,t,y,p,lim,op,R,G,zz=run(z);c=CFG[z];zf,zc,cx,cy=L[z];Hh,_=R.shape
+up=zz>c['top'];good=R>0;prot=(R<p-.07)&~up[:,None]
+for a,b,lo,hi in c['keep']: prot[np.ix_((zz>lo)&(zz<hi),span(a,b))]=False
+if z=='tour_n0': prot[np.ix_((zz<-1.9),span(790,940))]|=(R<p+.02)[np.ix_((zz<-1.9),span(790,940))]
+prot|=(R<p-FRONT[z])&~up[:,None];good&=~ndimage.binary_dilation(prot,iterations=2)
+if z!='tour_n2': good[up]=False
+for a,b,lo,hi,q in c['flat']:
+    k=np.ix_((zz>lo)&(zz<hi),span(a,b));v=(R-p)[k][good[k]]
+    if len(v):                                      # flat, from one side to the other
+        s=span(a,b);v=np.quantile(v,q)-(.25 if (z,a)==('tour_n2',402) else 0);an=(s-s[0]+(s[0]>s[-1])*0.)%W/W*2*np.pi;ra,rb=p[s[0]]+v,p[s[-1]]+v;e=an[-1];R[k]=(ra*rb*np.sin(e)/(ra*np.sin(an)+rb*np.sin(e-an)))[None].repeat(k[0].shape[0],0);good[k]=True
+if z=='tour_n1':                                   # the bay goes up to the floor above, the leftover of the wall over it is guessed no more
+    pass
+for a,b,lo,hi in c['ext']:
+    s=span(a,b);v=np.nanmedian(np.where(good[(zz>lo)&(zz<hi)][:,s],R[(zz>lo)&(zz<hi)][:,s],np.nan),axis=0);v=np.where(np.isfinite(v),v,p[s]+.05);k=np.ix_(zz<=lo,s);R[k]=v[None].repeat((zz<=lo).sum(),0);good[k]=True
+F=np.where(good,R,np.nan);wall=~op&~good;F[wall]=np.repeat(p[None],Hh,0)[wall]
+# in the openings : as the nearest thing seen, along the row first
+bad=np.isnan(F);w3=lambda a:np.concatenate([a[:,-200:],a,a[:,:200]],1)
+_,(iy,ix)=ndimage.distance_transform_edt(w3(bad),return_indices=True,sampling=(1,.45));F=w3(F)[iy,ix][:,200:-200]
+if z!='tour_n2':                                   # what leaned on the walls leaves no print on them
+    free=~op.copy()
+    for a,b,lo,hi in c['keep']: free[np.ix_((zz>lo)&(zz<hi),span(a,b))]=False
+    dd=w3(np.clip(F-p,-.1,.1).astype('f4'));dd=cv2.GaussianBlur(dd,(0,0),9)[:,200:-200];F=np.where(free,p+dd,F)
+med=ndimage.median_filter(F,(3,5),mode='wrap');F=np.where(np.abs(F-med)>.05,med,F)
+if z=='tour_n2':
+    w=zz>8.2;F[w]=np.minimum(F[w],ndimage.median_filter(F[w],(1,121),mode='wrap')+.12)
+    k=np.flatnonzero((np.nanmedian(R,1)>.35)&(good.mean(1)>.5))[0];rows=np.arange(k,Hh)
+else: rows=np.flatnonzero(zz<c['top']+.8)
+print(z,'filled',(~good[~up]).mean().round(3),'top row',zz[rows[0]],time.time()-t0,flush=True)
+th=(np.arange(W)+.5)/W*2*np.pi;zr=zz[rows];FF=F[rows];X=cx+FF*np.cos(th);Y=cy+FF*np.sin(th);V=[np.stack([X,Y,np.repeat(zr[:,None],W,1)],-1).reshape(-1,3)];n=len(rows)
+V[0][-W:,2]=zf
+i,j=np.mgrid[0:n-1,0:W];a=i*W+j;b=i*W+(j+1)%W;d=a+W;e=b+W;Q=np.stack([b,a,e,d],-1).reshape(-1,4)          # seen from inside
+if z=='tour_n2':                                   # the window that stands open
+    zv=V[0][:,2];iv=np.tile(np.arange(W),n);w=(iv>=1180)&(iv<=1212)&(zv>6.3)&(zv<7.42);Q=Q[~w[Q].all(1)]
+if z!='tour_n2':
+    g=.02;m=(A[:,2]>c['top'])&(r<(p+.10)[t]);nx=520;H=np.full(nx*nx,-9.,'f4');ax=((A[m,0]-cx)/g+nx/2).astype(int);ay=((A[m,1]-cy)/g+nx/2).astype(int)
+    o=np.argsort(A[m,2],kind='stable');H[(ay*nx+ax)[o]]=A[m,2][o];H=H.reshape(nx,nx);gx,gy=np.meshgrid((np.arange(nx)+.5-nx/2)*g,(np.arange(nx)+.5-nx/2)*g);rr=np.hypot(gx,gy);tt=((np.arctan2(gy,gx)/2/np.pi)%1*W).astype(int)%W
+    H[H>c['top']+.75]=-9;bad=H<0;iy,ix=ndimage.distance_transform_edt(bad,return_distances=False,return_indices=True);H=H[iy,ix];med=ndimage.median_filter(H,5);H=np.where(np.abs(H-med)>.03,med,H)
+    for x0,y0,x1,y1,hw,lw in BEAM[z]:
+        e=np.array([x1-x0,y1-y0]);n0=np.hypot(*e);e/=n0;q=A[:,:2]-[cx+x0,cy+y0];s=np.abs(q[:,0]*e[1]-q[:,1]*e[0]);w=(s<hw-.04)&(A[:,2]>lw)&(A[:,2]<c['top']+.1)&(r<(p-.2)[t]);lz=np.median(A[w,2]);s=np.abs((gx-x0)*e[1]-(gy-y0)*e[0]);H[s<hw]=lz;print('beam',lz.round(2),w.sum())
+    edge=ndimage.maximum_filter(FF[zr>c['top']-.12].max(0),7,mode='wrap');ins=rr<edge[tt]+.05
+    vz=V[0];cxi=((vz[:,0]-cx)/g+nx/2).astype(int).clip(0,nx-1);cyi=((vz[:,1]-cy)/g+nx/2).astype(int).clip(0,nx-1);under=vz[:,2]<H[cyi,cxi]+.03;Q=Q[under[Q].any(1)]
+    base=len(vz);V.append(np.column_stack([(gx+cx).ravel(),(gy+cy).ravel(),H.ravel()]));i,j=np.mgrid[0:nx-1,0:nx-1];a=i*nx+j;q=np.stack([a,a+1,a+nx,a+nx+1],-1).reshape(-1,4);q=q[ins.ravel()[q].all(1)];Q=np.concatenate([Q,q+base])
+T=np.concatenate([Q[:,[0,2,1]],Q[:,[1,2,3]]]);V=np.concatenate(V)
+def fan(ring,cz,flip): 
+    global V,T
+    k=len(V);V=np.concatenate([V,[[cx,cy,cz]]]);q=np.column_stack([ring,np.roll(ring,-1),np.full(len(ring),k)]);T=np.concatenate([T,q[:,::-1] if flip else q])
+fan(np.arange(W)+(n-1)*W,zf,False)
+if z=='tour_n2': fan(np.arange(W),zr[0]+.12,True)
+m=o3d.geometry.TriangleMesh(o3d.utility.Vector3dVector(V),o3d.utility.Vector3iVector(T.astype('i4')));m.remove_unreferenced_vertices();m.remove_degenerate_triangles();print('raw',len(m.triangles),flush=True)
+m=m.simplify_quadric_decimation(int(sys.argv[2]));m.remove_unreferenced_vertices();import holes;v_,t_,nh=holes.close(np.asarray(m.vertices),np.asarray(m.triangles),3.);print('holes',nh);m=o3d.geometry.TriangleMesh(o3d.utility.Vector3dVector(v_),o3d.utility.Vector3iVector(np.asarray(t_).astype('i4')));m.compute_vertex_normals();os.makedirs(z,exist_ok=True);o3d.io.write_triangle_mesh(f'{z}/low.ply',m);np.savez(f'{z}/map.npz',F=F,R=R,G=G,good=good,p=p,zz=zz,op=op);print(len(m.triangles),time.time()-t0)

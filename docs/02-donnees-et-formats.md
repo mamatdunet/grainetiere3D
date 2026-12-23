@@ -38,10 +38,12 @@ Dans `app/src/color/`, livré avec le site. Il vient du projet « Visite libre d
 | `ground.bin` | 2,3 Mo | Hauteur et nature du sol |
 | `eglise.bin`, `eglise.json` | 5,5 Mo | L'église, trois galeries du cloître et le grand réfectoire reconstitués : surfaces rangées par bâtiment (`parts` : début, longueur, longueur sans les vitraux), puis la hauteur du sol et le masque des ruines qu'ils recouvrent |
 | `eglise-enduit.jpg`, `eglise-granit.jpg` | 0,2 et 0,3 Mo | Ses matières |
-| `salles.json` | 1 Ko | Index des salles : position, échelle, tailles des morceaux |
+| `salles.json` | 1 Ko | Index des salles : position, échelle, tailles des morceaux. Pour une salle ouverte, `creux` (les boîtes ou cylindres où le grand modèle s'efface) et `expo` (l'exposition à laquelle elle s'affiche telle quelle) |
 | `boutique.bin`, `saint-benoit.bin` | 1,1 et 0,9 Mo | Surfaces de chaque salle, puis une carte d'obstacles que le site n'utilise pas |
 | `boutique.jpg`, `saint-benoit.jpg` | 3,3 et 2,3 Mo | Photos de chaque salle, réunies en une planche de 4096 × 4096 |
 | `boutique-2048.jpg`, `saint-benoit-2048.jpg` | 1,2 et 0,9 Mo | Les mêmes en 2048 × 2048, pour les écrans tactiles |
+| `salle-capitulaire.*` | 6,0 Mo | La salle capitulaire, habillée avec des photos de Georges Vrignaud |
+| `tour-0.*`, `tour-1.*`, `tour-2.*` | 6,3 Mo | Les trois niveaux de la tour de l'abbé. Aucune photo dedans : matières fabriquées, seules les teintes viennent de photos |
 
 ## Sur Vercel Blob
 
