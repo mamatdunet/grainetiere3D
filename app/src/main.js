@@ -17,6 +17,25 @@ const isTouch = matchMedia('(pointer: coarse)').matches || /OculusBrowser|Quest/
 // Phones and tablets ignore the first two: they keep following their own frame rate, and such a
 // download could be too much for them. Past 16 million points, a preloaded tour gains next to nothing.
 const options = new URLSearchParams(location.search);
+// A browser short of memory closes the page without a word and opens it again. Where the tour was is noted as it goes, and
+// wiped when the page is left on purpose: a note still there means it was cut short. It then resumes, with less detail.
+const TOUR_NOTE = 'tourAt';
+const TOUR_NOTE_EVERY = 2000;
+const TOUR_NOTE_AGE = 3_600_000;
+const cutShort = readTourNote();
+function readTourNote() {
+  try {
+    const note = JSON.parse(sessionStorage.getItem(TOUR_NOTE));
+    return note && Date.now() - note.when < TOUR_NOTE_AGE ? note : null;
+  } catch {
+    return null;
+  }
+}
+function wipeTourNote() {
+  try { sessionStorage.removeItem(TOUR_NOTE); } catch { /* private mode */ }
+}
+addEventListener('pagehide', wipeTourNote);
+
 const preloadWanted = options.has('precharger') && !isTouch;
 const DETAIL_MAX = preloadWanted ? 16 : 40;
 const chosenDetail = isTouch ? 0
@@ -49,7 +68,16 @@ renderer.debug.onShaderError = (gl, program, vertexShader, fragmentShader) => {
   showError(GRAPHICS_TROUBLE);
 };
 canvas.addEventListener('webglcontextlost', () => showError(GRAPHICS_TROUBLE));
-canvas.addEventListener('webglcontextrestored', () => { document.getElementById('error').hidden = true; });
+// The card has lost everything, and the page keeps no copy: load it all again.
+canvas.addEventListener('webglcontextrestored', () => {
+  document.getElementById('error').hidden = true;
+  cloud?.rest(0);
+  colorScene = null;
+  colorShown = null;
+  document.body.classList.remove('coloured');
+  if (colorWanted) setColor(true);
+  stale = dirty = true;
+});
 
 let dataTrouble = false;
 function showDataTrouble(error) {
@@ -924,6 +952,28 @@ canvas.addEventListener('pointerdown', () => { if (phone.matches) showMenu(false
 phone.addEventListener('change', placeMenu);
 placeMenu();
 
+let tourNotedAt = 0;
+function noteTour(now) {
+  const stop = tour?.phase === 'walking' && tour.stops[tour.index];
+  if (!stop || now - tourNotedAt < TOUR_NOTE_EVERY) return;
+  tourNotedAt = now;
+  try {
+    sessionStorage.setItem(TOUR_NOTE, JSON.stringify({ place: stop.id, seconds: tour.time - stop.from, when: Date.now() }));
+  } catch { /* private mode */ }
+}
+
+// A shared address opens the visit at the place it names.
+const linkedPlace = tourPlan.places.find(({ id }) => id === options.get('lieu'))?.id;
+const startAt = cutShort ?? (linkedPlace && { place: linkedPlace, seconds: 0 });
+
+// Makes the tour start there. Nowhere is where the camera was: it comes through the usual fade.
+function startElsewhere() {
+  const stops = tourStops();
+  const index = stops.findIndex(({ id }) => id === startAt?.place);
+  if (index < 0) return;
+  tourLeftAt = { index, time: stops[index].from + startAt.seconds, position: new THREE.Vector3(Infinity, 0, 0), yaw: 0, pitch: 0, pace: TOUR_SPEED };
+}
+
 function forgetTour() {
   tourLeftAt = null;
   showTourButton();
@@ -976,6 +1026,7 @@ function closeTourHint() {
 
 function stopTour() {
   if (!tour) return;
+  wipeTourNote();
   closeTourHint();
   const index = tour.target ?? tour.index;
   if (index >= 0) {
@@ -1666,10 +1717,21 @@ function showPlaceTitle(text) {
   ];
 }
 
+// The address always names the place being visited: copied as it is, it opens the visit there (see linkedPlace).
+function showPlaceInAddress(id) {
+  if (cleanup) return;
+  const address = new URL(location.href);
+  for (const name of ['lieu', 'zone', 'station', 'yaw', 'pitch', 'vue']) address.searchParams.delete(name);
+  if (id) address.searchParams.set('lieu', id);
+  // Safari refuses too many changes in a row: the next place will do.
+  try { history.replaceState(history.state, '', address); } catch { /* see above */ }
+}
+
 function setCurrentPlace(id) {
   placeSeen = id;
   if (id === currentPlace) return;
   currentPlace = id;
+  showPlaceInAddress(id);
   showStory();
   drawRoute();
   if (tour && id) document.getElementById('zone').value = `${PLACE_PREFIX}${id}`;
@@ -1847,7 +1909,7 @@ function step(dt) {
 }
 
 // Phones differ too much for one setting: follow the frame rate actually reached while moving.
-const TOUCH_BUDGET = { start: 5_000_000, min: 2_000_000, max: 12_000_000 };
+const TOUCH_BUDGET = cutShort ? { start: 3_000_000, min: 2_000_000, max: 4_000_000 } : { start: 5_000_000, min: 2_000_000, max: 8_000_000 };
 let adaptFrames = 0;
 let adaptStart = 0;
 let adaptLast = 0;
@@ -2011,6 +2073,7 @@ function frame(now) {
   step(dt);
   if (!cloud) return;
   cloud.settle(SETTLE_TIME);
+  noteTour(now);
   watchPlace(now);
   drawMap(now);
   // A change seen between two selection passes must still trigger the next one.
@@ -2072,6 +2135,7 @@ const COLOR_NOTES = {
 const colorNotesSeen = new Set();
 let colorNoteTimer = 0;
 let colorDissolveAt = 0;
+const POINTS_AT_REST = { touch: 500_000, desktop: 4_000_000 };
 
 function colorHere() {
   if (!colorWanted || !colorScene?.ready || headset?.active || cleanup) return null;
@@ -2114,6 +2178,13 @@ function watchColor(now) {
   // What hid things before says nothing about the points to load now.
   cloud.occlusion = null;
   stale = dirty = true;
+  // Never both worlds in memory: the points and their pictures leave when the colours come, and the other way round.
+  if (here) {
+    cloud.rest(isTouch ? POINTS_AT_REST.touch : POINTS_AT_REST.desktop);
+    for (const picture of [target, fillA, fillB]) picture.dispose();
+  } else {
+    colorScene?.target.dispose();
+  }
   if (here) tellColor(here === 'outside' ? 'shown' : 'inside');
   else if (colorWanted && !headset?.active && !COLOR_ROOMS[currentPlace]) tellColor('room');
 }
@@ -2150,7 +2221,7 @@ async function setColor(wanted) {
   if (!wanted || colorScene?.ready) return;
   try {
     const { ColorScene } = await import('./color.js');
-    colorScene ??= new ColorScene(renderer, { sun: sunDirection(summerDay(SUMMER_HOUR)), light: isTouch, onChange: showColorButton });
+    colorScene ??= new ColorScene(renderer, { sun: sunDirection(summerDay(SUMMER_HOUR)), light: isTouch || Boolean(cutShort), onChange: showColorButton });
     await colorScene.load();
   } catch (error) {
     console.error('couleur', error);
@@ -2310,18 +2381,36 @@ function setupMusic() {
   });
   const total = tourPlan.places.reduce((sum, place) => sum + place.to - place.from, 0);
   document.getElementById('guided-note').textContent = `Un parcours de ${Math.round(total / 60)} minutes, commenté à voix haute, du ciel jusqu'au cœur de l'abbaye.`;
-  const enter = ({ guided, inHeadset = false }) => {
+  if (cutShort && placeTexts.places[cutShort.place]) {
+    document.querySelector('#enter-guided strong').textContent = '▶ Reprendre la visite';
+    document.getElementById('guided-note').textContent = `Elle s'est interrompue ici : ${placeTexts.places[cutShort.place].title}.`;
+  } else if (linkedPlace) {
+    document.getElementById('guided-note').textContent = `À partir de ce lieu : ${placeTexts.places[linkedPlace].title}.`;
+  }
+  document.getElementById('enter-beginning').hidden = !startAt || startAt.place === tourPlan.places[0].id;
+  const enter = ({ guided, inHeadset = false, fromBeginning = false }) => {
     welcome.hidden = true;
     // Kept back until now: on a phone it would sit half under the welcome card.
     document.getElementById('help').hidden = guided;
-    if (guided) voice.unlock();
+    if (guided) {
+      voice.unlock();
+      if (!fromBeginning) startElsewhere();
+    }
     const colours = colorByDefault() ? setColor(true) : null;
     canvas.focus();
     onEnter();
     if (inHeadset) enterHeadset();
     if (guided) openTour(inHeadset ? null : colours);
     callForGuide();
+    if (!guided && linkedPlace) {
+      ready.then(() => {
+        const zone = document.getElementById('zone');
+        zone.value = `${PLACE_PREFIX}${linkedPlace}`;
+        zone.dispatchEvent(new Event('change'));
+      });
+    }
   };
+  document.getElementById('enter-beginning').addEventListener('click', () => enter({ guided: true, fromBeginning: true }));
   document.getElementById('enter-guided').addEventListener('click', () => enter({ guided: true }));
   document.getElementById('enter-headset').addEventListener('click', () => enter({ guided: true, inHeadset: true }));
   document.getElementById('enter-free').addEventListener('click', () => enter({ guided: false }));
@@ -2506,6 +2595,8 @@ async function start() {
   const abbey = await loadAbbey(baseUrl, isAdmin ? PRIVATE_DATA : null);
   cloud = new PointCloud(abbey, baseUrl, {
     pointBudget: chosenDetail ? chosenDetail * 1e6 : isTouch ? TOUCH_BUDGET.start : 16_000_000,
+    kept: isTouch ? 1.5 : 2,
+    keepArrays: options.has('nettoyage'),
     onChange: () => { dirty = true; },
     onTrouble: showDataTrouble,
   });

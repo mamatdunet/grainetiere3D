@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { forgetAfterUpload, UNIT_SPHERE } from './gpu.js';
 import airMaskUrl from './air-mask.bin?url';
 import speckMaskUrl from './speck-mask.bin?url';
 import peopleMaskUrl from './people-mask.bin?url';
@@ -295,12 +296,16 @@ const RETRY_DELAY = 1000;
 const TROUBLE_AFTER = 48;
 
 export class PointCloud {
-  constructor(abbey, baseUrl, { pointBudget, concurrency = 24, onChange, onTrouble }) {
+  constructor(abbey, baseUrl, { pointBudget, concurrency = 24, kept = 2, keepArrays = false, onChange, onTrouble }) {
     this.abbey = abbey;
     this.onTrouble = onTrouble;
     this.failures = 0;
     this.baseUrl = baseUrl;
     this.pointBudget = pointBudget;
+    // How many points stay loaded, for one that may be shown.
+    this.kept = kept;
+    // The cleaning tool reads the points again; otherwise the graphics card alone holds them.
+    this.keepArrays = keepArrays;
     // How many new points may reach the graphics card at each selection: more would show as a jolt in the motion.
     this.maxNewPoints = 1_500_000;
     // Each node drawn has a cost of its own, however small: a slower device can pass over the smallest ones.
@@ -636,6 +641,8 @@ export class PointCloud {
     geometry.setAttribute('position', new THREE.BufferAttribute(positions.subarray(0, kept * 3), 3, true));
     geometry.setAttribute('tone', new THREE.BufferAttribute(tones.subarray(0, kept), 1, true));
 
+    geometry.boundingSphere = UNIT_SPHERE;
+    if (!this.keepArrays) Object.values(geometry.attributes).forEach(forgetAfterUpload);
     if (this.tracesHidden) geometry.setDrawRange(0, node.cleanCount);
     const mesh = new THREE.Points(geometry, this.material);
     mesh.position.copy(node.box.min);
@@ -654,8 +661,19 @@ export class PointCloud {
     this.loadedPoints += n;
   }
 
-  evict() {
-    const limit = this.pointBudget * 2;
+  // Something else is shown for a while: nothing more to load, and only so many points to keep.
+  rest(limit) {
+    this.queue = [];
+    this.warmQueue = [];
+    for (const node of this.loaded) node.mesh.visible = node.shown = false;
+    // The finest nodes go first, then those they hung from.
+    for (let before = Infinity; this.loadedPoints > limit && this.loadedPoints < before;) {
+      before = this.loadedPoints;
+      this.evict(limit);
+    }
+  }
+
+  evict(limit = this.pointBudget * this.kept) {
     if (this.loadedPoints <= limit) return;
     const candidates = [...this.loaded]
       .filter((node) => !node.mesh.visible && node.children.every((c) => !c.mesh))
