@@ -219,6 +219,10 @@ python pipeline/fly_drone.py [dossier du modèle ouvert]
 
 Moins d'une minute, sans secret. Le modèle en couleurs devient une grille d'obstacles de 20 cm, une fois tel quel, une fois avec les parties reconstituées. `ROUTES` nomme les points de passage de chaque tour, en mètres dans les axes de l'abbaye. Le script cherche le chemin libre entre eux, l'arrondit en s'écartant des murs, puis règle la vitesse selon les virages et la place. Il affiche la durée et la plus petite distance à un obstacle, et prévient en dessous de 20 cm.
 
+- **`OPENINGS`** : de vraies ouvertures que la grille de 20 cm bouche, ou que le relevé laisse à moitié fermées (porte de la boutique, fenêtre de la tour, porte est du passage, une arche). Le drone y frôle les bords.
+- **`CALM`** : la boutique et le haut de la tour, traversés lentement.
+- **`SHOP`, `NAMES`** : où changer de modèle, et quel nom afficher.
+
 À relancer si le modèle en couleurs change.
 
 ### Sous-titres, chiffres et photos : `make_captions.py`

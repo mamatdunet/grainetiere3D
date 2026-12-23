@@ -33,6 +33,17 @@ if (way === 'unpack') {
     MeshoptDecoder[decode](out, count, stride, lost.subarray(at, at + length));
     writeFileSync(`${folder}/${name}`, out);
   }
+  // And the shop, which the flight goes through.
+  const shop = JSON.parse(readFileSync(`${model}/salles.json`)).find(({ f }) => f === 'boutique');
+  const shelves = new Uint8Array(readFileSync(`${model}/boutique.bin`));
+  const [cornerBytes, faceBytes] = shop.t;
+  const corners = new Uint8Array(shop.v * 12);
+  const faces = new Uint8Array(shop.i * 4);
+  MeshoptDecoder.decodeVertexBuffer(corners, shop.v, 12, shelves.subarray(0, cornerBytes));
+  MeshoptDecoder.decodeIndexBuffer(faces, shop.i, 4, shelves.subarray(cornerBytes, cornerBytes + faceBytes));
+  writeFileSync(`${folder}/boutique.v`, corners);
+  writeFileSync(`${folder}/boutique.i`, faces);
+  writeFileSync(`${folder}/boutique.json`, JSON.stringify(shop));
   writeFileSync(`${folder}/church.grids`, lost.subarray(vertexBytes + indexBytes + (2 * columns * rows) / 8));
 } else {
   const pieces = [];

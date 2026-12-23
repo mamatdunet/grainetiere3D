@@ -4,14 +4,14 @@ Le code tient dans ces fichiers :
 
 | Fichier | Lignes | Contenu |
 | --- | --- | --- |
-| [`app/src/main.js`](../app/src/main.js) | 2 905 | Rendu, caméra, visite, ciel, interface |
+| [`app/src/main.js`](../app/src/main.js) | 2 911 | Rendu, caméra, visite, ciel, interface |
 | [`app/src/cloud.js`](../app/src/cloud.js) | 692 | Octree, sélection, chargement, filtres, mémoire |
 | [`app/src/music.js`](../app/src/music.js) | 101 | Lecteur audio |
 | [`app/src/voice.js`](../app/src/voice.js) | 67 | Voix off de la visite guidée |
 | [`app/src/captions.js`](../app/src/captions.js) | 113 | Sous-titres, chiffres animés, photos et leurs crédits |
-| [`app/src/color.js`](../app/src/color.js), `color-shaders.js`, `color-files.js` | 661 | Visite en couleurs |
+| [`app/src/color.js`](../app/src/color.js), `color-shaders.js`, `color-files.js` | 670 | Visite en couleurs |
 | [`app/src/church.js`](../app/src/church.js) | 103 | Église, galeries et réfectoire reconstitués |
-| [`app/src/drone.js`](../app/src/drone.js) | 72 | Vol simulé en drone : position à chaque instant, bruit des moteurs |
+| [`app/src/drone.js`](../app/src/drone.js) | 77 | Vol simulé en drone : position à chaque instant, bruit des moteurs |
 | [`app/src/gpu.js`](../app/src/gpu.js) | 42 | Envoi à la carte graphique, sans copie gardée dans la page |
 | [`app/index.html`](../app/index.html), [`style.css`](../app/src/style.css) | 240 + 753 | Interface |
 
@@ -344,6 +344,9 @@ Un vol simulé, vu par la caméra d'un drone de course : un tour dans l'abbaye d
 - **`startDrone`, `leaveDrone`** : entrent en vol et en sortent. La visite guidée s'arrête, les panneaux s'effacent (classe `flying`), les couleurs sont activées. En quittant, on reste où est le drone, l'horizon à plat.
 - **`stepDrone`** : avance dans le tour en cours, place et penche la caméra. Le drone attend sur place tant que les couleurs ou les parties reconstituées ne sont pas chargées.
 - **Tout est debout au second tour**, contrairement au reste de la visite : `watchChurch` demande `all`. La mention « interprétation » reste affichée, réduite à son titre.
+- **La boutique** a son propre modèle : `roomAt` dit à quelles secondes le drone y est, et l'image passe de l'un à l'autre au seuil, sans fondu.
+- **`nameAt`** : le nom affiché, là où le lieu de visite le plus proche ne serait pas le bon.
+- **`DIM_PLACES`**, dans `color.js` : l'exposition sous les voûtes du passage aux champs et de la salle capitulaire, et en haut de la tour de l'abbé.
 - **`Motors`** : le bruit est fabriqué par le navigateur, sans fichier son.
 - **Clavier** : Espace met en pause, Échap quitte. Si le système demande moins d'animations, le drone ne penche pas.
 

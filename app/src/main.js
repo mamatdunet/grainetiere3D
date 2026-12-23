@@ -2200,7 +2200,12 @@ const POINTS_AT_REST = { touch: 500_000, desktop: 4_000_000 };
 
 function colorHere() {
   if (!colorWanted || !colorScene?.ready || headset?.active || cleanup) return null;
-  if (drone || !currentPlace || COLOR_PLACES.has(currentPlace) || inRebuilt()) return 'outside';
+  if (drone) {
+    // The shop has a model of its own; until it is there, the drone sees the dark inside of the other one.
+    const room = drone.roomAt(drone.lap, drone.time);
+    return colorScene.rooms.has(room) ? room : 'outside';
+  }
+  if (!currentPlace || COLOR_PLACES.has(currentPlace) || inRebuilt()) return 'outside';
   return colorScene.isInRoom(currentPlace, camera.position) ? currentPlace : null;
 }
 
@@ -2230,7 +2235,8 @@ function watchColor(now) {
   const here = colorHere();
   watchChurch(now, here);
   if (here === colorShown) return;
-  if (tour?.phase !== 'loading' && document.getElementById('welcome').hidden) {
+  // The drone goes through a door at full speed: nothing to soften.
+  if (tour?.phase !== 'loading' && document.getElementById('welcome').hidden && !(drone && here && colorShown)) {
     holdLastPicture();
     colorDissolveAt = now;
   }
@@ -2320,7 +2326,7 @@ let droneSound = true;
 async function startDrone() {
   if (drone) return;
   // From the click itself, or browsers would refuse the sound.
-  const { LAPS, lengthOf, poseAt, Motors } = droneTools ?? await import('./drone.js');
+  const { LAPS, lengthOf, poseAt, roomAt, nameAt, Motors } = droneTools ?? await import('./drone.js');
   if (drone || headset?.active) return;
   stopTour();
   forgetTour();
@@ -2329,7 +2335,7 @@ async function startDrone() {
   keys.clear();
   pointers.clear();
   velocity.set(0, 0, 0);
-  drone = { LAPS, lengthOf, poseAt, motors: null, lap: LAPS[0], time: 0, held: false, ended: false, wasColour: colorWanted, seen: '' };
+  drone = { LAPS, lengthOf, poseAt, roomAt, nameAt, motors: null, lap: LAPS[0], time: 0, held: false, ended: false, wasColour: colorWanted, seen: '' };
   try { drone.motors = new Motors(); } catch (error) { console.error('moteurs', error); }
   document.getElementById('zone').value = '';
   showZone(null);
@@ -2399,7 +2405,7 @@ function showDroneButtons() {
 
 function stepDrone(dt) {
   const { lap, lengthOf, poseAt, LAPS } = drone;
-  const flying = colorShown === 'outside' && !drone.held && !drone.ended && (lap === 'today' || colorScene.standing === 'all');
+  const flying = colorShown && !drone.held && !drone.ended && (lap === 'today' || colorScene.standing === 'all');
   if (flying) drone.time += dt;
   if (drone.time >= lengthOf(lap)) {
     if (lap === LAPS[0] && colorScene.church) {
@@ -2440,7 +2446,7 @@ function showCockpit(z, pitch, lean) {
   setText(document.getElementById('osd-speed'), String(Math.round(drone.pace * 3.6)));
   const ground = colorScene?.heights ? colorScene.onGround(colorScene.heights, 1, 0, camera.position.x, camera.position.y) : 0;
   // Up in the air, one is over the abbey rather than in one of its places.
-  const place = waiting || (z - ground < 5 && placeTexts.places[placeAt(camera.position)]?.title) || '';
+  const place = waiting || drone.nameAt(lap, time) || (z - ground < 5 && placeTexts.places[placeAt(camera.position)]?.title) || '';
   setText(document.getElementById('osd-height'), Math.max(z - ground, 0).toFixed(1).replace('.', ','));
   setText(document.getElementById('osd-place'), place);
   // One degree of the view is this many pixels in its middle.
