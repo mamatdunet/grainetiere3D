@@ -4,13 +4,14 @@ Le code tient dans ces fichiers :
 
 | Fichier | Lignes | Contenu |
 | --- | --- | --- |
-| [`app/src/main.js`](../app/src/main.js) | 2 580 | Rendu, caméra, visite, ciel, interface |
-| [`app/src/cloud.js`](../app/src/cloud.js) | 596 | Octree, sélection, chargement, filtres, mémoire |
+| [`app/src/main.js`](../app/src/main.js) | 2 649 | Rendu, caméra, visite, ciel, interface |
+| [`app/src/cloud.js`](../app/src/cloud.js) | 692 | Octree, sélection, chargement, filtres, mémoire |
 | [`app/src/music.js`](../app/src/music.js) | 101 | Lecteur audio |
 | [`app/src/voice.js`](../app/src/voice.js) | 67 | Voix off de la visite guidée |
 | [`app/src/captions.js`](../app/src/captions.js) | 113 | Sous-titres, chiffres animés, photos et leurs crédits |
-| [`app/src/color.js`](../app/src/color.js), `color-shaders.js`, `color-files.js` | 655 | Visite en couleurs |
-| [`app/src/church.js`](../app/src/church.js) | 101 | Église, galeries et réfectoire reconstitués |
+| [`app/src/color.js`](../app/src/color.js), `color-shaders.js`, `color-files.js` | 659 | Visite en couleurs |
+| [`app/src/church.js`](../app/src/church.js) | 100 | Église, galeries et réfectoire reconstitués |
+| [`app/src/gpu.js`](../app/src/gpu.js) | 42 | Envoi à la carte graphique, sans copie gardée dans la page |
 | [`app/index.html`](../app/index.html), [`style.css`](../app/src/style.css) | 240 + 753 | Interface |
 
 ## Le cycle d'une image
@@ -103,7 +104,14 @@ Le bouton change la plage dessinée de chaque géométrie (`setDrawRange`), de `
 
 ### Mémoire : `evict`
 
-Quand les points en mémoire dépassent le double du budget, les nœuds invisibles et sans enfant chargé sont libérés, les plus anciens d'abord.
+Quand les points en mémoire dépassent le double du budget (une fois et demie sur écran tactile), les nœuds invisibles et sans enfant chargé sont libérés, les plus anciens d'abord.
+
+**Ne pas dépasser la mémoire.** Un téléphone ferme sans prévenir une page qui en prend trop, puis la rouvre sur l'accueil. D'où ces règles :
+- Rien de ce qui est envoyé à la carte graphique n'est gardé en double dans la page (`gpu.js`). Exception : l'outil de nettoyage, qui relit les points.
+- Les sommets du modèle en couleurs sont envoyés une seule fois, et non une fois par type de nombre.
+- Quand les couleurs s'affichent, `cloud.rest` libère presque tous les points (`POINTS_AT_REST`) et les images de travail du relevé.
+- Si la carte graphique perd son contexte, tout est rechargé.
+- La visite note sa position toutes les 2 secondes dans `sessionStorage` (`noteTour`). La note est effacée quand on quitte la page volontairement. Si elle est encore là à l'ouverture, la page a été coupée : l'accueil propose de reprendre au même endroit, avec moins de détail (`cutShort`).
 
 ### Taille d'un point
 
@@ -221,7 +229,7 @@ Si le navigateur refuse son espace de stockage (navigation privée, cache abîm�
 
 **Allègement automatique (`watchPace`, `lightenLoad`), sur ordinateur et en marche seulement.** Toutes les 180 images (`LATE_WINDOW`), si plus de 4 % sont en retard (`LATE_SHARE`), le budget baisse de 15 % jusqu'à 12 millions (`DESKTOP_MIN_BUDGET`), puis la résolution baisse jusqu'à un ratio de 1 (`MIN_PIXEL_RATIO`). Choisir le détail à la main, par le curseur, `?detail=` ou le profil Détaillé, désactive cet allègement.
 
-**Mobile (`adaptBudget`).** De 2 à 12 millions de points (`TOUCH_BUDGET`, départ à 5) : le budget baisse de 20 % sous 22 i/s et monte de 15 % au-dessus de 40 i/s.
+**Mobile (`adaptBudget`).** De 2 à 8 millions de points (`TOUCH_BUDGET`, départ à 5) : le budget baisse de 20 % sous 22 i/s et monte de 15 % au-dessus de 40 i/s.
 
 **Interface.** `setText` ne touche la page que si le texte a changé, et le plan n'est redessiné que toutes les 100 ms (`MAP_EVERY`).
 

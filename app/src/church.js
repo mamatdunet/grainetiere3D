@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
 import { CHURCH_FRAGMENT, CHURCH_VERTEX, DEPTH_ONLY } from './color-shaders.js';
 import { FILES } from './color-files.js';
+import { makeIndex, sendPicture, sendVertices } from './gpu.js';
 
 const VERTEX_BYTES = 16;
 // The mask and the heights of the floor: one value every 10 cm, along the abbey's own axes.
@@ -26,23 +27,21 @@ async function read(name, as) {
 }
 
 export class Church {
-  constructor(plan, data, [plaster, granite], material, box) {
+  constructor(renderer, plan, data, [plaster, granite], material, box) {
     const [vertexBytes, indexBytes] = plan.t;
     const vertices = new Uint8Array(plan.v * VERTEX_BYTES);
     const indices = new Uint8Array(plan.i * 4);
     MeshoptDecoder.decodeVertexBuffer(vertices, plan.v, VERTEX_BYTES, data.subarray(0, vertexBytes));
     MeshoptDecoder.decodeIndexBuffer(indices, plan.i, 4, data.subarray(vertexBytes, vertexBytes + indexBytes));
     // u16 position ×3, s8 normal ×3, u8 material, u16 light ×3.
-    const shorts = new THREE.InterleavedBuffer(new Uint16Array(vertices.buffer), VERTEX_BYTES / 2);
-    const signed = new THREE.InterleavedBuffer(new Int8Array(vertices.buffer), VERTEX_BYTES);
-    const unsigned = new THREE.InterleavedBuffer(vertices, VERTEX_BYTES);
-    const index = new THREE.BufferAttribute(new Uint32Array(indices.buffer), 1);
+    const attribute = sendVertices(renderer, vertices, VERTEX_BYTES);
+    const index = makeIndex(new Uint32Array(indices.buffer), plan.v);
     const mesh = (chosen) => {
       const geometry = new THREE.BufferGeometry();
-      geometry.setAttribute('pos', new THREE.InterleavedBufferAttribute(shorts, 3, 0, true));
-      geometry.setAttribute('nor', new THREE.InterleavedBufferAttribute(signed, 3, 6, true));
-      geometry.setAttribute('mat', new THREE.InterleavedBufferAttribute(unsigned, 1, 9, false));
-      geometry.setAttribute('amb', new THREE.InterleavedBufferAttribute(shorts, 3, 5, true));
+      geometry.setAttribute('pos', attribute('u16', 3, 0, true));
+      geometry.setAttribute('nor', attribute('i8', 3, 6, true));
+      geometry.setAttribute('mat', attribute('u8', 1, 9, false));
+      geometry.setAttribute('amb', attribute('u16', 3, 5, true));
       geometry.setIndex(index);
       const made = new THREE.Mesh(geometry, chosen);
       made.frustumCulled = false;
@@ -63,18 +62,18 @@ export class Church {
     this.mask.needsUpdate = true;
   }
 
-  static async load({ anisotropy, material, box }) {
+  static async load({ renderer, anisotropy, material, box }) {
     const texture = async (name) => {
       const made = new THREE.Texture(await createImageBitmap(await read(name, 'blob')));
       made.wrapS = made.wrapT = THREE.RepeatWrapping;
       made.flipY = false;
       made.anisotropy = anisotropy;
-      made.needsUpdate = true;
+      sendPicture(renderer, made);
       return made;
     };
     const [plan, data, ...textures] = await Promise.all([
       read('eglise.json', 'json'), read('eglise.bin', 'arrayBuffer'), texture('eglise-enduit.jpg'), texture('eglise-granit.jpg'), MeshoptDecoder.ready]);
-    return new Church(plan, new Uint8Array(data), textures.slice(0, 2), material, box);
+    return new Church(renderer, plan, new Uint8Array(data), textures.slice(0, 2), material, box);
   }
 
   // Shows one building alone, by its name. Its windows come last, and cast no shadow: they let the sun through.

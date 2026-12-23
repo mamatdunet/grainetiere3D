@@ -10,6 +10,7 @@ import {
 } from './color-shaders.js';
 import { Church } from './church.js';
 import { COLOR_ROOMS, FILES } from './color-files.js';
+import { makeIndex, sendPicture, sendVertices, UNIT_SPHERE } from './gpu.js';
 
 const GROUND_FILE_BYTES = 2_256_250;
 
@@ -32,7 +33,7 @@ const ROOM_NEAR = 0.05;
 const ROOM_MARGIN = 0.3;
 // What the windows and the gaps of a room open onto.
 const ROOM_OUTSIDE = 0xccd6d1;
-const LIGHT_PHOTOS = 2048;
+const LIGHT_PHOTOS = '-2048';
 const JUMP = 3;
 const NEAR = 0.12;
 const FAR = 4000;
@@ -99,19 +100,27 @@ export class ColorScene {
     const read = async (name, rank) => {
       const response = await fetch(FILES[`./color/${name}`]);
       if (!response.ok) throw new Error(`${name} : ${response.status}`);
-      const pieces = [];
+      // Straight into place: pieces joined at the end would take twice the room.
+      let bytes = new Uint8Array(sizes[rank]);
+      let length = 0;
       const reader = response.body.getReader();
       for (;;) {
         const { done, value } = await reader.read();
         if (done) break;
-        pieces.push(value);
-        received[rank] += value.length;
+        if (length + value.length > bytes.length) {
+          const wider = new Uint8Array(2 * bytes.length + value.length);
+          wider.set(bytes.subarray(0, length));
+          bytes = wider;
+        }
+        bytes.set(value, length);
+        length += value.length;
+        received[rank] = length;
         this.progress = Math.min((received[0] + received[1]) / (sizes[0] + sizes[1]), 1);
         this.onChange();
       }
-      return new Uint8Array(await new Blob(pieces).arrayBuffer());
+      return bytes.subarray(0, length);
     };
-    const [data, ground] = await Promise.all([read('scene.bin', 0), read('ground.bin', 1), MeshoptDecoder.ready]);
+    let [data, ground] = await Promise.all([read('scene.bin', 0), read('ground.bin', 1), MeshoptDecoder.ready]);
 
     const vector = (values) => new THREE.Vector3(...values);
     const { sun } = this;
@@ -119,7 +128,9 @@ export class ColorScene {
     const shadow = new THREE.WebGLRenderTarget(size, size, {
       minFilter: THREE.NearestFilter,
       magFilter: THREE.NearestFilter,
-      depthTexture: new THREE.DepthTexture(size, size, THREE.UnsignedIntType),
+      // Only the depth is read, to 5 mm: nothing finer is needed, and it weighs a lot.
+      format: THREE.RedFormat,
+      depthTexture: new THREE.DepthTexture(size, size, THREE.UnsignedShortType),
     });
     const sunCamera = new THREE.OrthographicCamera(-75, 75, 75, -75, 1, 320);
     sunCamera.up.set(0, 0, 1);
@@ -158,16 +169,13 @@ export class ColorScene {
     const surfaceGeometry = (bytes, indices, low, high) => {
       const geometry = new THREE.BufferGeometry();
       const count = bytes.length / VERTEX_BYTES;
-      const shorts = new THREE.InterleavedBuffer(new Uint16Array(bytes.buffer, bytes.byteOffset, count * 8), 8);
-      const unsigned = new THREE.InterleavedBuffer(bytes, VERTEX_BYTES);
-      const signed = new THREE.InterleavedBuffer(new Int8Array(bytes.buffer, bytes.byteOffset, bytes.length), VERTEX_BYTES);
-      const add = (name, buffer, length, offset, normalized) => geometry.setAttribute(name, new THREE.InterleavedBufferAttribute(buffer, length, offset, normalized));
-      add('pos', shorts, 3, 0, true);
-      add('nor', signed, 3, 6, true);
-      add('mat', unsigned, 1, 9, false);
-      add('alb', unsigned, 3, 10, true);
-      add('amb', unsigned, 3, 13, true);
-      geometry.setIndex(new THREE.BufferAttribute(indices, 1));
+      const attribute = sendVertices(this.renderer, bytes, VERTEX_BYTES);
+      geometry.setAttribute('pos', attribute('u16', 3, 0, true));
+      geometry.setAttribute('nor', attribute('i8', 3, 6, true));
+      geometry.setAttribute('mat', attribute('u8', 1, 9, false));
+      geometry.setAttribute('alb', attribute('u8', 3, 10, true));
+      geometry.setAttribute('amb', attribute('u8', 3, 13, true));
+      geometry.setIndex(makeIndex(indices, count));
       geometry.boundingBox = new THREE.Box3(vector(low), vector(high));
       geometry.boundingSphere = geometry.boundingBox.getBoundingSphere(new THREE.Sphere());
       return geometry;
@@ -195,6 +203,8 @@ export class ColorScene {
     this.addLeaves(plan, slice(plan.leafb), place, material, nearBox);
     await pause();
     this.addGround(plan, ground, place, surfaceGeometry, surface, caster, material);
+    // What the functions made here can still reach would stay in memory.
+    data = ground = null;
     await pause();
     this.addDistantTrees(place, material);
     place(new THREE.IcosahedronGeometry(10, 2), material(SKY_VERTEX, SKY_FRAGMENT, {}, {}, { depthWrite: false, depthFunc: THREE.LessEqualDepth }), null, false);
@@ -213,7 +223,7 @@ export class ColorScene {
 
   async loadChurch() {
     if (!FILES['./color/eglise.json']) return;
-    const church = await Church.load({ ...this.churchParts, anisotropy: Math.min(8, this.renderer.capabilities.getMaxAnisotropy()) });
+    const church = await Church.load({ ...this.churchParts, renderer: this.renderer, anisotropy: Math.min(8, this.renderer.capabilities.getMaxAnisotropy()) });
     // Made ready now, so that nothing stops when it rises.
     await this.renderer.compileAsync(church.drawn, this.camera, this.scene);
     this.uniforms.masque.value = church.mask;
@@ -248,9 +258,8 @@ export class ColorScene {
     for (const [place, file] of Object.entries(COLOR_ROOMS)) {
       try {
         const plan = plans.find(({ f }) => f === file);
-        const [data, photos] = await Promise.all([read(`${file}.bin`, 'arrayBuffer'), read(`${file}.jpg`, 'blob')]);
-        const size = this.light ? { resizeWidth: LIGHT_PHOTOS, resizeHeight: LIGHT_PHOTOS, resizeQuality: 'high' } : {};
-        this.addRoom(place, plan, new Uint8Array(data), await createImageBitmap(photos, size));
+        const [data, photos] = await Promise.all([read(`${file}.bin`, 'arrayBuffer'), read(`${file}${this.light ? LIGHT_PHOTOS : ''}.jpg`, 'blob')]);
+        this.addRoom(place, plan, new Uint8Array(data), await createImageBitmap(photos));
         this.onChange();
       } catch (error) {
         console.error(place, error);
@@ -264,15 +273,16 @@ export class ColorScene {
     const indices = new Uint8Array(plan.i * 4);
     MeshoptDecoder.decodeVertexBuffer(vertices, plan.v, ROOM_VERTEX_BYTES, data.subarray(0, vertexBytes));
     MeshoptDecoder.decodeIndexBuffer(indices, plan.i, 4, data.subarray(vertexBytes, vertexBytes + indexBytes));
-    const shorts = new THREE.InterleavedBuffer(new Uint16Array(vertices.buffer), ROOM_VERTEX_BYTES / 2);
+    const attribute = sendVertices(this.renderer, vertices, ROOM_VERTEX_BYTES);
     const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.InterleavedBufferAttribute(shorts, 3, 0, true));
-    geometry.setAttribute('uv', new THREE.InterleavedBufferAttribute(shorts, 2, 4, true));
-    geometry.setIndex(new THREE.BufferAttribute(new Uint32Array(indices.buffer), 1));
+    geometry.setAttribute('position', attribute('u16', 3, 0, true));
+    geometry.setAttribute('uv', attribute('u16', 2, 4, true));
+    geometry.setIndex(makeIndex(new Uint32Array(indices.buffer), plan.v));
+    geometry.boundingSphere = UNIT_SPHERE;
     const map = new THREE.Texture(photos);
     map.flipY = false;
     map.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
-    map.needsUpdate = true;
+    sendPicture(this.renderer, map);
     // The photographs already hold the light of the room.
     const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide, toneMapped: false }));
     mesh.position.set(...plan.lo);
@@ -302,18 +312,13 @@ export class ColorScene {
     MeshoptDecoder.decodeVertexBuffer(bytes, count, LEAF_BYTES, packed);
     const geometry = new THREE.InstancedBufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1.15, 0, 0, 0.7, 0.72, 0, 0.7, -0.72, 0]), 3));
-    const buffer = (Type) => {
-      const stride = LEAF_BYTES / Type.BYTES_PER_ELEMENT;
-      return new THREE.InstancedInterleavedBuffer(new Type(bytes.buffer, 0, count * stride), stride);
-    };
-    const [shorts, unsigned, signed] = [Uint16Array, Uint8Array, Int8Array].map(buffer);
-    const add = (name, source, length, offset) => geometry.setAttribute(name, new THREE.InterleavedBufferAttribute(source, length, offset, true));
-    add('ce', shorts, 3, 0);
-    add('ax', signed, 3, 6);
-    add('bx', signed, 3, 9);
-    add('ta', unsigned, 1, 12);
-    add('alb', unsigned, 3, 13);
-    add('amb', unsigned, 3, 16);
+    const attribute = sendVertices(this.renderer, bytes, LEAF_BYTES, { instanced: true });
+    geometry.setAttribute('ce', attribute('u16', 3, 0, true));
+    geometry.setAttribute('ax', attribute('i8', 3, 6, true));
+    geometry.setAttribute('bx', attribute('i8', 3, 9, true));
+    geometry.setAttribute('ta', attribute('u8', 1, 12, true));
+    geometry.setAttribute('alb', attribute('u8', 3, 13, true));
+    geometry.setAttribute('amb', attribute('u8', 3, 16, true));
     geometry.instanceCount = count;
     place(geometry, material(LEAF_VERTEX, LEAF_FRAGMENT, box), material(LEAF_VERTEX, DEPTH_ONLY, box, { OMBRE: 1 }), false);
   }
