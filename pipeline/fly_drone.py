@@ -27,12 +27,13 @@ STEP = 0.2                       # metres, side of a cell
 LOW, CELLS = np.array([-60.0, -64.0, -4.0]), np.array([610, 680, 180])
 SPACING = 0.4                    # metres between two points of the way
 ROOM = 1.3                       # metres: what is kept from the walls where there is space
-ABBEY, OVER_SHARE = (2, 14, 2), 0.6    # what is looked at from high up, and how much
+ABBEY, OVER_SHARE = (2, 14, 2), 0.85    # what is looked at from high up, and how much
 STRAIGHT = 20                    # points flown straight on at both ends of a lap
 TIGHT = 0.3                      # metres: never less
 SEARCHED = 400_000               # cells looked at before giving up on a way
 HOLD = 3                       # how much the way keeps to its stops
 SPIN = 2.1                       # radians per second: no faster turn, the eye would not follow
+LEAN, MOST_LEAN = 0.3, 0.16       # share of a real drone's lean kept, and radians: more makes one seasick
 RATE = 10                        # positions per second in the file
 GRAVITY = 9.81
 
@@ -331,15 +332,17 @@ def film(clock, spot):
     aim = p[ahead] - p
     aim[-int(0.45 * fps):] = speed[-int(0.45 * fps):]
     # High up, it turns towards the abbey, as when filming around it.
-    high = OVER_SHARE * np.clip((p[:, 2] - 9) / 9, 0, 1)[:, None]
+    high = OVER_SHARE * np.clip((p[:, 2] - 8) / 8, 0, 1)[:, None]
     abbey = np.array(ABBEY) - p
     aim = aim / np.linalg.norm(aim, axis=1)[:, None] * (1 - high) + abbey / np.linalg.norm(abbey, axis=1)[:, None] * high
     yaw = np.unwrap(np.arctan2(aim[:, 1], aim[:, 0]))
     pitch = np.arctan2(aim[:, 2], np.hypot(aim[:, 0], aim[:, 1]))
-    yaw, pitch = gaussian_filter1d(yaw, 0.3 * fps, mode="nearest"), gaussian_filter1d(pitch, 0.3 * fps, mode="nearest") * 0.75
+    # It climbs without staring at the sky.
+    pitch = np.where(pitch > 0, 0.4 * pitch, pitch)
+    yaw, pitch = gaussian_filter1d(yaw, 0.35 * fps, mode="nearest"), gaussian_filter1d(pitch, 0.6 * fps, mode="nearest") * 0.7
     flat = np.hypot(speed[:, 0], speed[:, 1])
     side = np.gradient(np.unwrap(np.arctan2(speed[:, 1], speed[:, 0])), 1 / fps) * flat
-    lean = gaussian_filter1d(np.clip(0.75 * np.arctan(side / GRAVITY), -0.65, 0.65), 0.25 * fps, mode="nearest")
+    lean = gaussian_filter1d(np.clip(LEAN * np.arctan(side / GRAVITY), -MOST_LEAN, MOST_LEAN), 0.7 * fps, mode="nearest")
     return np.column_stack([p, yaw, pitch, lean])[fps:-fps][::fps // RATE]
 
 
