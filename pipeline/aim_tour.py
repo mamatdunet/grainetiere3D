@@ -39,6 +39,7 @@ LAST_APSE, DRAGONS = (31, 14, 1.5), (28.3, 12, 3.7)
 NORTH_APSE, CUPBOARD = (37, 33, 1), (18.3, 17.5, 0)
 PRESS, ARCH = (-17.5, 33, 0), (-18.5, 17, -1.2)
 CORNER = (-8.5, 37, 2.2)
+NAVE_VAULTS = (28, 28, 6)
 
 CUES = {
     "entree": [("Nous voici", (-30, 3, 0.3)), ("Ici, on", None), ("L’arrachement", (-13, 13, 1.5)), ("Et dehors", None)],
@@ -68,8 +69,9 @@ CUES = {
         ("L’explication", (-17.5, 20, -2)), ("Par sécurité", (-17, 22, 0)), ("Plus loin, un pressoir", PRESS),
         ("Nous sommes ici", None)],
     "nef": [
-        ("À l’angle", CORNER), ("Juste en dessous", (-7.5, 36.5, -0.6)), ("La nef se composait", None),
-        ("À droite", (16, 29.5, 2)), ("À gauche", (17, 40, -0.5)), ("Que s’est-il", None)],
+        ("À l’angle", CORNER), ("Juste en dessous", (-7.5, 36.5, -0.6)), ("À droite", (16, 29.5, 2)),
+        ("À gauche", (17, 40, -0.5)), ("Pour le reste", None), ("La nef se composait", NAVE_VAULTS),
+        ("Que s’est-il", (37, 25, 3)), ("Et pour venger", None)],
     "croisee": [
         ("Une grille", (32, 27, 0)), ("Au-delà", ALTAR), ("De chaque côté", None), ("Levez les yeux", turned(150, 0.75)),
         ("Elle soutenait", turned(75, 0.7)), ("La corde", turned(40, 0.3)), ("Et pour monter", (36, 34, 2.5)),
@@ -97,7 +99,8 @@ CUES = {
 }
 # Where the walk waits or hurries: at this second of the place, stand where the plan had put us at that other second.
 PACES = {
-    "nef": [(31, 31), (46, 31), (70, 70)],
+    # On to the middle of the nave while the church is seen from outside, then through it.
+    "nef": [(31, 30), (35.5, 30), (73, 48), (82, 58), (90, 83)],
     "abside": [(13, 13), (33, 13), (41, 41)],
     # Away from the east wall early, to see the reader's pulpit in it.
     "grand_refectoire": [(1, 29), (13, 39), (24, 39.5), (36, 44), (50, 50)],
@@ -105,7 +108,9 @@ PACES = {
 
 # Where the voice leaves the place it is in: other views of the abbey, cut in like in a film. For each, the first words
 # it is shown on, then where the camera starts and ends, and what it looks at when it starts and ends.
-# None gives the picture back to the walk.
+# None gives the picture back to the walk. CHURCH raises the church as it may have stood (see church.js), around the
+# walk or in the view that follows: only while the voice describes it, after it has said that it is a hypothesis.
+CHURCH = "church"
 VIEWS = {
     "cloitre": [
         ("Celle de l’ouest", (-15.6, 9, 0), (-15.3, 14.5, 0), (-13.6, 24, 0), (-13.2, 27, 0)),
@@ -118,6 +123,22 @@ VIEWS = {
         ("En 1790", (52, 40, 15), (42, 48, 13), (28, 24, 2), (24, 24, 2)),
         ("Elle devient", (-1, 58, 22), (-9, 50, 18), (0, 12, 0), (0, 10, 0)),
         ("Sa dernière", None),
+    ],
+    "nef": [
+        ("Alors, relevons", CHURCH, (-20, 66, 21), (-33, 48, 13), (12, 33, 5), (-4, 39, 6)),
+        ("Elle avait la forme", CHURCH, (0, 86, 30), (82, 34, 26), (12, 33, 4), (24, 29, 5)),
+        ("Pourquoi une telle", CHURCH, (-27, 47.5, 3), (-22, 45.3, 2.2), (-8, 40.4, 7), (-8, 40.4, 8)),
+        ("La nef se composait", CHURCH),
+        ("Et pour venger", None),
+    ],
+    "croisee": [
+        ("Une grille", CHURCH, (14.5, 32.7, 1.3), (18, 31.5, 1.3), (37, 25, 2.5), (37, 25, 2.5)),
+        ("Au-delà", CHURCH, (21, 30.3, 1.4), (25, 28.9, 1.4), (37, 25, 2), (37, 25, 2)),
+        ("Levez les yeux", CHURCH, (19.5, 30.9, 1.3), (21.5, 30.2, 1.3), (28.5, 27.8, 10), (28, 28, 15)),
+        ("Elle soutenait", CHURCH, (46, 52, 13), (38, 57, 15), (27.5, 28, 14), (27, 28.5, 15)),
+        ("La corde", CHURCH, (21.5, 30.2, 1.3), (22.5, 29.9, 1.3), (28, 28, 12), (29, 27.6, 7)),
+        ("Et pour monter", CHURCH, (4, 56, 9), (12, 58, 11), (24, 33, 9), (24, 33, 11)),
+        ("Au sol", None),
     ],
 }
 
@@ -203,8 +224,10 @@ def views(place, times):
             for words, *shot in VIEWS.get(place["id"], [])]
     shown = []
     for (begin, shot), end in zip(cues, [*(t for t, _ in cues[1:]), length]):
-        if shot == [None]:
-            shown.append({"from": round(begin - CUT_EARLY, 2)})
+        church = {"church": True} if shot[0] == CHURCH else {}
+        shot = shot[1:] if church else shot
+        if shot in ([], [None]):
+            shown.append({"from": round(begin - CUT_EARLY, 2), **church})
             continue
         begin, end = begin - CUT_EARLY, end - CUT_EARLY
         start, stop, look, last = map(np.array, shot)
@@ -212,7 +235,7 @@ def views(place, times):
         spot, away = start + (stop - start) * share, look + (last - look) * share
         away = away - spot
         keys = np.column_stack([spot, np.unwrap(np.arctan2(away[:, 1], away[:, 0])), np.arctan2(away[:, 2], np.hypot(away[:, 0], away[:, 1]))])
-        shown.append({"from": round(begin, 2), "keys": np.round(keys, 3).tolist()})
+        shown.append({"from": round(begin, 2), "keys": np.round(keys, 3).tolist(), **church})
     return shown
 
 

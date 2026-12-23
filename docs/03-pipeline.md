@@ -205,7 +205,7 @@ python pipeline/aim_tour.py
 - **`CUES`** : pour chaque lieu, les premiers mots d'une phrase et le point à regarder à partir de là. `None` rend le regard au plan. Le mouvement commence 1,6 s avant la phrase (`EARLY`) et ne dépasse pas 21° par seconde.
 - **`PACES`** : où la marche attend, ou prend de l'avance, pour rester devant ce qui est décrit.
 - **`FLIGHT`, `FLIGHT_LOOKS`** : le vol d'ouverture, position et point regardé, seconde par seconde.
-- **`VIEWS`** : des plans de coupe, quand la voix parle d'autre chose que du lieu. Chacun donne la phrase qui l'amène, la position et le point regardé au début et à la fin. `None` revient à la marche. La coupe tombe 0,5 s avant la phrase (`CUT_EARLY`).
+- **`VIEWS`** : des plans de coupe, quand la voix parle d'autre chose que du lieu. Chacun donne la phrase qui l'amène, la position et le point regardé au début et à la fin. `None` revient à la marche. `CHURCH` relève l'église reconstituée, seulement après que la voix a dit que c'est une interprétation. La coupe tombe 0,5 s avant la phrase (`CUT_EARLY`).
 - **`LAST_LOOK`** : un lieu suivi d'un fondu se termine 3 s après le dernier mot.
 - **`voice_times.json`** : la date de chaque phrase, tirée des enregistrements bruts. Il est réécrit quand `data/voice/` est présent. Après une modification du texte, relancer le script.
 

@@ -567,7 +567,27 @@ button[aria-pressed="true"] {
   pointer-events: none;
   animation: hint-in 0.8s ease both;
 }
-.color-note[hidden], #color[hidden], #color-credit[hidden] { display: none; }
+/* As long as the church stands: it must not be taken for the survey. */
+.church-note {
+  position: fixed;
+  left: 50%;
+  top: 16px;
+  z-index: 3;
+  pointer-events: none;
+  width: min(390px, calc(100vw - 32px));
+  margin: 0;
+  transform: translateX(-50%);
+  padding: 10px 16px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+}
+.church-note strong { display: block; font: 400 19px/1.3 var(--display); color: var(--accent-soft); }
+.church-note[hidden], .color-note[hidden], #color[hidden], #color-credit[hidden] { display: none; }
 #color { flex: none; min-width: 112px; font-variant-numeric: tabular-nums; }
 /* The light, the points and the traces of the survey crew only make sense for the points. */
 .coloured .settings, .coloured .submenu { display: none; }
@@ -686,6 +706,9 @@ kbd {
   .story-open .place-title:not(.centered) { display: none; }
   .story { top: 8px; left: 8px; max-width: calc(100vw - 16px); max-height: 48vh; }
   .color-note { top: 64px; }
+  .church-note { top: 12px; }
+  .church-standing .tour-photo { top: 112px; }
+  .church-standing .tour-photo img { max-width: 180px; }
   .help { bottom: 176px; margin-right: 16px; }
   .tour-hint { bottom: calc(var(--foot, 130px) + 12px); font-size: 16px; }
 }
@@ -703,6 +726,7 @@ kbd {
   .figure-above, .figure-below { font-size: 15px; }
   .tour-figure ul { font-size: 16px; }
   .tour-photo img { max-width: 34vw; max-height: 38vh; }
+  .church-standing .tour-photo { top: 12px; }
 }
 
 /* Hand cleaning (?nettoyage=1) */
