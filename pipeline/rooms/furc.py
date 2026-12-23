@@ -36,5 +36,8 @@ k.box((23.28,9.50),(-1,0),-.20,.20,-.12,.12,1.42,1.93,'wood',t(1387,445),1);st((
 k.new('lampes')
 for c in((18.14,7.57),(15.16,7.49),(14.94,10.75),(18.12,10.98),(21.21,11.13),(21.43,7.77)):
     z=3.30;k.turned(c,[(.20,z),(.17,z+.05),(.05,z+.09),(.035,z+.16),(.006,z+.18),(.006,z+.95)],'plain',(214,218,220),16);k.turned(c,[(.0,z+.075),(.165,z+.045),(.20,z)],'plain',(236,238,236),16);k.turned(c,[(.0,z-.03),(.035,z),(.03,z+.06)],'plain',(250,246,226),10)
+# under the doorways, where the floor of the room and the grass do not meet
+k.new('tapis')
+for z,a,b in((-.03,11.45,13.7),):k.box((0,0),(0,1),-b,-a,4.6,14.0,z-.02,z,'plain',(112,104,92))
 if __name__=='__main__':
     k.bake('meuc',3072,1.15);im=seen(k,'meuc','cap');cv2.imwrite('f3.jpg',np.vstack([im[190:800],cv2.imread('gm/capitulaire-v.jpg')[190:800]]))
