@@ -1248,7 +1248,7 @@ const catmullRom = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * 
 // Not in a headset: nobody should be thrown up in the air with their eyes covered.
 function viewAt(stop, time) {
   const cut = headset?.active ? undefined : stop.views?.findLast(({ from }) => time >= stop.from + from);
-  return cut?.keys ? cut : null;
+  return cut?.keys || cut?.church ? cut : null;
 }
 
 function placeOnTour() {
@@ -1263,9 +1263,10 @@ function placeOnTour() {
     }
     tour.view = view;
   }
+  // The church can also rise around the walk itself.
   const keyList = view?.keys ?? stop.keys;
   const last = keyList.length - 1;
-  const time = Math.min(view ? tour.time - stop.from - view.from : tour.time, last);
+  const time = Math.min(view?.keys ? tour.time - stop.from - view.from : tour.time, last);
   const i = Math.floor(time);
   const key = (n) => keyList[THREE.MathUtils.clamp(n, 0, last)];
   const value = (field) => catmullRom(key(i - 1)[field], key(i)[field], key(i + 1)[field], key(i + 2)[field], time - i);
@@ -2054,6 +2055,7 @@ function setupCredits() {
 // buildings and in two rooms (see color.js). In the other rooms and in a headset, the points stay.
 const colorButton = document.getElementById('color');
 const colorNote = document.getElementById('color-note');
+const churchNote = document.getElementById('church-note');
 const COLOR_NOTE_TIME = 7000;
 const COLOR_DISSOLVE_WAIT = 1200;
 const COLOR_NOTES = {
@@ -2061,6 +2063,8 @@ const COLOR_NOTES = {
   shown: 'Couleurs, végétation et une partie des toitures sont interprétées, à partir du relevé laser.',
   inside: 'Salle habillée avec des photos de l’abbaye. Ce qu’elles ne montrent pas est reconstitué.',
   room: 'Cette salle n’est pas prête en couleurs : la voici dans le relevé laser.',
+  churchColour: 'L’église reconstituée ne se voit que dans la visite en couleurs.',
+  churchLate: 'L’église reconstituée est encore en chargement.',
   failed: 'La version en couleurs n’a pas pu être chargée. La visite continue dans le relevé laser.',
 };
 const colorNotesSeen = new Set();
@@ -2097,6 +2101,7 @@ function watchColor(now) {
     if (tour?.phase !== 'loading') freezeLayer.classList.remove('held');
   }
   const here = colorHere();
+  watchChurch(now, here);
   if (here === colorShown) return;
   if (tour?.phase !== 'loading' && document.getElementById('welcome').hidden) {
     holdLastPicture();
@@ -2109,6 +2114,26 @@ function watchColor(now) {
   stale = dirty = true;
   if (here) tellColor(here === 'outside' ? 'shown' : 'inside');
   else if (colorWanted && !headset?.active && !COLOR_ROOMS[currentPlace]) tellColor('room');
+}
+
+// The church as it may have stood, raised while the voice describes it, whoever holds the camera. Never without the
+// words that say it is only a hypothesis.
+function watchChurch(now, here) {
+  // No place yet while the tour is about to start.
+  const stop = tour?.phase === 'loading' ? undefined : tour?.stops[tour.index];
+  const told = Boolean(stop && viewAt(stop, tour.time)?.church);
+  const standing = Boolean(told && here === 'outside' && colorScene.church);
+  if (told && !standing && !headset?.active) tellColor(colorWanted ? 'churchLate' : 'churchColour');
+  if (!colorScene || standing === colorScene.standing) return;
+  if (here && here === colorShown) {
+    holdLastPicture();
+    colorDissolveAt = now;
+  }
+  colorScene.raiseChurch(standing);
+  churchNote.hidden = !standing;
+  document.body.classList.toggle('church-standing', standing);
+  if (standing) colorNote.hidden = true;
+  dirty = true;
 }
 
 async function setColor(wanted) {

@@ -4,13 +4,14 @@ Le code tient dans ces fichiers :
 
 | Fichier | Lignes | Contenu |
 | --- | --- | --- |
-| [`app/src/main.js`](../app/src/main.js) | 2 550 | Rendu, caméra, visite, ciel, interface |
+| [`app/src/main.js`](../app/src/main.js) | 2 580 | Rendu, caméra, visite, ciel, interface |
 | [`app/src/cloud.js`](../app/src/cloud.js) | 596 | Octree, sélection, chargement, filtres, mémoire |
 | [`app/src/music.js`](../app/src/music.js) | 101 | Lecteur audio |
 | [`app/src/voice.js`](../app/src/voice.js) | 67 | Voix off de la visite guidée |
 | [`app/src/captions.js`](../app/src/captions.js) | 113 | Sous-titres, chiffres animés, photos et leurs crédits |
-| [`app/src/color.js`](../app/src/color.js), `color-shaders.js`, `color-files.js` | 569 | Visite en couleurs |
-| [`app/index.html`](../app/index.html), [`style.css`](../app/src/style.css) | 239 + 729 | Interface |
+| [`app/src/color.js`](../app/src/color.js), `color-shaders.js`, `color-files.js` | 602 | Visite en couleurs |
+| [`app/src/church.js`](../app/src/church.js) | 84 | L'église reconstituée |
+| [`app/index.html`](../app/index.html), [`style.css`](../app/src/style.css) | 240 + 753 | Interface |
 
 ## Le cycle d'une image
 
@@ -315,6 +316,15 @@ Un second modèle, en triangles, remplace les points par défaut. Le bouton « E
 - **Chargement :** 32 Mo, téléchargés après le clic d'accueil, sauf si le visiteur était revenu aux points. Si le modèle tarde, la visite commence dans les points et passe aux couleurs quand le modèle est prêt. En cas d'échec, elle continue dans les points avec un message. Les salles (7,5 Mo) suivent ; tant que l'une manque, elle reste en points.
 - **Soleil fixe :** celui du jour d'été par défaut, dont les ombres sont calculées une fois au chargement. La lumière du ciel est enregistrée dans le modèle ; `CIEL` et `FOND`, dans `color-shaders.js`, règlent la clarté des ombres. Le panneau de réglages, qui n'agit que sur les points, est masqué en couleurs.
 - **Fichiers absents :** sans les trois fichiers de `app/src/color/`, le bouton n'apparaît pas.
+
+### L'église reconstituée : `church.js`
+
+Une hypothèse, tirée du même projet que le modèle en couleurs et dans le même repère. Le plan suit les murs relevés, les hauteurs viennent de gravures anciennes, le reste est supposé.
+
+- **Quand :** pendant les plans marqués `church` de la nef et de la croisée, que le visiteur ait pris la main ou non. Elle disparaît quand la voix raconte sa démolition. La mention `#church-note` reste affichée tant qu'elle est debout, et la voix le dit aussi.
+- **Comment :** `watchChurch`, dans `main.js`, appelle `raiseChurch`. Un masque retire les ruines, les feuillages et l'herbe qu'elle recouvre, et les ombres sont recalculées.
+- **Où elle manque :** dans le relevé laser, un message la signale. Dans le casque, qui n'a pas les couleurs, la voix en parle sans la montrer.
+- **Chargement :** 3,3 Mo, après les salles.
 
 ### Sous-titres, chiffres et photos : `captions.js`
 

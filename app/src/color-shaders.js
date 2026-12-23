@@ -1,14 +1,18 @@
 // Shaders of the coloured model, as in its own page: the light of the sky is computed ahead and stored in each
 // vertex, the sun and its shadows are computed here. They write colours ready for the screen.
+// masque, restit: where the church stands, and whether it is shown (see church.js).
 // L: towards the sun, ombre: shadow map, pas: size of its texel, expo: exposure, cam: the eye, pas0: angle of a pixel.
 
 export const COMMON = /* glsl */ `precision highp float;precision highp int;precision highp sampler2D;
-uniform vec3 L;uniform sampler2D ombre;uniform mat4 matO;uniform float pas,expo;uniform vec3 cam;
+uniform vec3 L;uniform sampler2D masque;uniform float restit;uniform sampler2D ombre;uniform mat4 matO;uniform float pas,expo;uniform vec3 cam;
 float h1(ivec3 p){uint h=uint(p.x)*374761393u+uint(p.y)*668265263u+uint(p.z)*1274126177u;h=(h^(h>>13))*1274126177u;h^=h>>16;return float(h&0xffffffu)/16777216.;}
 float vn(vec3 p){ivec3 i=ivec3(floor(p));vec3 f=fract(p);f=f*f*(3.-2.*f);
  return mix(mix(mix(h1(i),h1(i+ivec3(1,0,0)),f.x),mix(h1(i+ivec3(0,1,0)),h1(i+ivec3(1,1,0)),f.x),f.y),mix(mix(h1(i+ivec3(0,0,1)),h1(i+ivec3(1,0,1)),f.x),mix(h1(i+ivec3(0,1,1)),h1(i+ivec3(1,1,1)),f.x),f.y),f.z);}
 float ombreA(vec3 p){vec4 q=matO*vec4(p,1.);vec3 s=q.xyz*.5+.5;if(s.x<.002||s.y<.002||s.x>.998||s.y>.998)return 1.;
  vec2 t=s.xy/pas-.5,i=floor(t),f=t-i;float a=0.,w=0.;for(int y=-1;y<=2;y++)for(int x=-1;x<=2;x++){vec2 d=1.9-abs(vec2(x,y)-f);if(d.x<=0.||d.y<=0.)continue;float k=d.x*d.y;w+=k;a+=k*step(s.z,texture(ombre,(i+vec2(x,y)+.5)*pas).r);}return a/w;}
+vec2 enUV(vec2 p){return vec2(p.x*.94552-p.y*.32556,p.x*.32556+p.y*.94552);}
+float masq(vec3 p){if(restit<.5||p.z<-3.)return 0.;vec2 t=(enUV(p.xy)-vec2(-27.5,18.5))/vec2(63.,35.);return t.x>0.&&t.y>0.&&t.x<1.&&t.y<1.?textureLod(masque,t,0.).r:0.;}
+bool cache(vec3 p){return masq(p)>.24;}
 vec3 brume(vec3 c,vec3 p){vec3 d=p-cam;float l=length(d);d/=l;float h=1.-exp(-max(l-45.,0.)*.00095),s=clamp(dot(d,L),0.,1.);return mix(c,(vec3(.62,.70,.80)+vec3(.55,.36,.12)*s*s*s)*.85,h);}
 vec3 ton(vec3 c){c*=expo;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);c=pow(clamp(c,0.,1.),vec3(1./2.2));float g=dot(c,vec3(.333));c=mix(vec3(g),c,.9);return mix(c,c*c*(3.-2.*c),.22);}
 const vec3 SOL=vec3(2.9,2.65,2.28);const float CIEL=1.55;const vec3 FOND=vec3(.115,.108,.095);
@@ -21,7 +25,7 @@ void main(){P=lo+pos*sp;N=nor;A=alb*alb;B=amb*amb*2.;M=int(mat+.5);gl_Position=p
 
 export const SURFACE_FRAGMENT = /* glsl */ `in vec3 P,N,A,B;flat in int M;out vec4 o;
 float fb(vec3 p,float s,float fp){float r=0.,a=.55;for(int i=0;i<3;i++){float k=clamp(1.4-2.2*fp*s,0.,1.);if(k<=0.)break;r+=a*k*(vn(p*s)-.5);s*=2.13;a*=.6;}return r*2.;}
-void main(){vec3 n=normalize(N);float fp=length(P-cam)*pas0,k=1.,b=0.;vec3 a=A;
+void main(){if(masq(P)>(M==5?.75:.24))discard;vec3 n=normalize(N);float fp=length(P-cam)*pas0,k=1.,b=0.;vec3 a=A;
  if(M==0){
   #ifdef FIN
   float fd=clamp(1.6-fp*14.,0.,1.);if(fd>0.){vec3 p=P*vec3(2.3,2.3,4.6);vec3 q=p*1.4;p.x+=vn(q)*.6;p.z+=vn(q+vec3(9,4,7))*.6;ivec3 c=ivec3(floor(p));float d1=9.,d2=9.,id=0.;
@@ -40,7 +44,7 @@ void main(){vec3 n=normalize(N);float fp=length(P-cam)*pas0,k=1.,b=0.;vec3 a=A;
 `;
 
 export const LEAF_VERTEX = /* glsl */ `in vec3 position;in vec3 ce;in vec3 ax;in vec3 bx;in float ta;in vec3 alb;in vec3 amb;uniform vec3 lo,sp;uniform mat4 viewMatrix,projectionMatrix;out vec3 P;out vec2 q;flat out vec3 C;
-void main(){vec3 c=lo+ce*sp;float s=ta*1.2*mix(.42,1.,smoothstep(1.5,16.,distance(c,cam)));q=position.xy;vec3 t=normalize(ax),b=normalize(bx);P=c+(t*position.x+b*position.y)*s;
+void main(){vec3 c=lo+ce*sp;if(cache(c)){gl_Position=vec4(2.,2.,2.,1.);return;}float s=ta*1.2*mix(.42,1.,smoothstep(1.5,16.,distance(c,cam)));q=position.xy;vec3 t=normalize(ax),b=normalize(bx);P=c+(t*position.x+b*position.y)*s;
 #ifdef OMBRE
 gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
 #else
@@ -57,7 +61,7 @@ export const TREE_FRAGMENT = /* glsl */ `in vec3 P;flat in vec3 C;out vec4 o;voi
 
 export const GRASS_VERTEX = /* glsl */ `in vec3 position;in vec4 r;uniform mat4 viewMatrix,projectionMatrix;uniform sampler2D sol,teinte;uniform float R;out vec3 P,C;
 void main(){vec2 g=cam.xy+mod(r.xy*R-cam.xy,R)-R*.5;vec2 t=(g-vec2(-50.,-40.))/vec2(100.,95.);vec4 e=texture(teinte,t);float d=distance(g,cam.xy),k=clamp((R*.5-d)/(R*.22),0.,1.)*step(e.a,.05+r.z*.5)*step(abs(cam.z-1.6-texture(sol,t).r),6.);
- float an=r.w*6.283,h=(.045+.05*r.z)*k;vec2 w=vec2(cos(an),sin(an))*position.x*.0065*k,l=vec2(sin(an*3.7),cos(an*5.1))*h*.45;P=vec3(g+w+l*position.z,texture(sol,t).r-.01+h*position.z);
+ float an=r.w*6.283,h=(.045+.05*r.z)*k;vec2 w=vec2(cos(an),sin(an))*position.x*.0065*k,l=vec2(sin(an*3.7),cos(an*5.1))*h*.45;P=vec3(g+w+l*position.z,texture(sol,t).r-.01+h*position.z-(cache(vec3(g,0.))?50.:0.));
  vec3 a=vec3(.12,.175,.036)*(.72+.58*fract(r.w*17.))*(.62+.62*position.z);C=a*(e.rgb*e.rgb*2.*CIEL+SOL*.8*ombreA(P+L*.06));gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}
 `;
 
@@ -78,4 +82,35 @@ export const SKY_FRAGMENT = /* glsl */ `in vec3 P;out vec4 o;void main(){vec3 d=
 
 export const DEPTH_ONLY = /* glsl */ `out vec4 o;
 void main(){o=vec4(1.);}
+`;
+
+// The same for the ruins, less what the church stands on when it is shown.
+export const RUINS_DEPTH = /* glsl */ `in vec3 P;out vec4 o;
+void main(){if(cache(P))discard;o=vec4(1.);}
+`;
+
+export const CHURCH_VERTEX = /* glsl */ `in vec3 pos;in vec3 nor;in float mat;in vec3 amb;uniform vec3 lo,sp;uniform mat4 viewMatrix,projectionMatrix;out vec3 P,N,B;flat out int M;
+void main(){P=lo+pos*sp;N=nor;B=amb*amb*2.;M=int(mat+.5);gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}
+`;
+
+export const CHURCH_FRAGMENT = /* glsl */ `in vec3 P,N,B;flat in int M;uniform sampler2D enduit,granit;out vec4 o;
+vec3 tri(sampler2D t,vec3 q,vec3 w,float s){return (texture(t,q.yz*s).rgb*w.x+texture(t,q.xz*s).rgb*w.y+texture(t,q.xy*s).rgb*w.z)*2.;}
+float trait(float x,float w,float fp){float d=abs(fract(x+.5)-.5);return (1.-smoothstep(w,w+fp*1.4,d))*min(1.,w*2./(fp+1e-5)+.12);}
+void main(){vec3 n=normalize(N);vec2 nq=enUV(n.xy),pq=enUV(P.xy);vec3 q=vec3(pq,P.z),m=vec3(nq,n.z),w=pow(abs(m),vec3(4.));w/=w.x+w.y+w.z;float fp=length(P-cam)*pas0,nl0=0.;vec3 a;
+ if(M==14){vec2 g=abs(m.x)>abs(m.y)?q.yz:q.xz;vec2 c=mat2(1.,1.,-1.,1.)*vec2(g.x*1.5,g.y)*5.6;float pl=max(trait(c.x,.05,fp*8.),trait(c.y,.05,fp*8.)),h=h1(ivec3(floor(c),3)),bd=trait(g.y*1.6,.02,fp*1.6);vec3 v=mix(vec3(.9,.94,.86),h<.12?vec3(.55,.75,1.):h>.9?vec3(1.,.82,.45):vec3(.84,.95,.9),.75)*(.75+.4*h1(ivec3(floor(c),9)));o=vec4(ton(brume(v*(1.-.86*max(pl,bd))*(.10+.10*max(0.,dot(normalize(P-cam),L))),P)),1.);return;}
+ float s=abs(m.x)>abs(m.y)?q.y:q.x;
+ if(M==10){a=vec3(.66,.60,.50)*mix(vec3(1.),tri(enduit,q,w,.42),.38);a*=1.+.16*(vn(q*.55)+.5*vn(q*1.7)-.75);
+  float mur=1.-smoothstep(.3,.5,abs(m.z));if(mur>0.){float z=(q.z+.22)/.34,r=floor(z);float t=q.x>28.?atan(q.y-35.62,q.x-28.)*4.36:s;float j=max(trait(z,.013,fp/.34),trait(t/.78+.5*mod(r,2.),.006,fp/.78)*step(.02,fract(z)));a=mix(a,vec3(.40,.17,.095),j*.42*mur*smoothstep(.2,.7,vn(q*1.3)+.35));}}
+ else if(M==11){a=vec3(.36,.315,.25)*mix(vec3(1.),tri(granit,q,w,.8),.8);float fd=clamp(1.5-fp*11.,0.,1.);vec3 p=q*vec3(3.3,3.3,7.);
+  if(fd>0.){vec3 e=p*1.3;p.x+=vn(e)*.6;p.z+=vn(e+vec3(9,4,7))*.6;ivec3 c=ivec3(floor(p));float d1=9.,d2=9.,id=0.;for(int z=-1;z<=1;z++)for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ivec3 g=c+ivec3(x,y,z);uint h=uint(g.x)*374761393u+uint(g.y)*668265263u+uint(g.z)*1274126177u;h=(h^(h>>13))*1274126177u;h^=h>>16;vec3 r=vec3(g)+.1+.8*vec3(h&1023u,(h>>10)&1023u,(h>>20)&1023u)/1023.-p;float d=dot(r,r);if(d<d1){d2=d1;d1=d;id=float((h>>5)&255u)/255.;}else if(d<d2)d2=d;}
+   float j=clamp((sqrt(d2)-sqrt(d1))/.14,0.,1.);vec3 t=id<.2?vec3(.86,.91,.95):id>.82?vec3(1.14,1.02,.86):vec3(1.);a*=mix(vec3(1.),t*(.84+.3*id)*mix(vec3(1.14,1.1,1.02),vec3(.96),j),fd);}
+  a*=.92+.22*(vn(q*.4)+vn(q*vec3(1.1,1.1,.25))-1.)+.08;a*=1.-.28*smoothstep(1.6,-.7,q.z)*vn(q*1.9);}
+ else if(M==12){a=vec3(.50,.44,.345)*mix(vec3(1.),tri(granit,q,w,.9),.95);float z=(q.z+.22)/.36,r=floor(z);float j=abs(m.z)<.6?max(trait(z,.012,fp/.36),trait(s/.62+.5*mod(r,2.),.006,fp/.62)*0.):0.;a*=(.88+.24*h1(ivec3(int(r),int(floor(q.x*.9)),int(floor(q.y*.9)))))*(1.-.42*j);}
+ else if(M==3){vec2 h=normalize(vec2(-n.y,n.x)+1e-5);float t=dot(P.xy,h)/.21,l=length(vec2(dot(P.xy,normalize(n.xy+1e-5)),P.z))/.36,f=clamp(1.4-fp*14.,0.,1.);float id=h1(ivec3(int(floor(t)),int(floor(l)),1)),x=fract(t)-.5;a=vec3(.36,.17,.09)*(.72+.6*id)*mix(vec3(1.),vec3(1.05,.92,.8),h1(ivec3(int(floor(t)),int(floor(l)),5)));a*=mix(1.,(.62+.5*cos(x*6.28))*(.75+.25*smoothstep(0.,.18,fract(l))),f);n=normalize(n+vec3(h,0.)*sin(x*6.28)*.55*f);a*=.8+.4*vn(q*.8);}
+ else if(M==13){vec2 t=q.xy/.17;ivec2 c=ivec2(floor(t));float id=h1(ivec3(c,2)),j=max(trait(t.x,.028,fp/.17),trait(t.y,.028,fp/.17));vec3 e=((c.x+c.y)&1)==0?vec3(.40,.175,.095):vec3(.29,.135,.08);if(id>.93)e=vec3(.16,.10,.075);a=e*(.78+.44*id)*mix(vec3(1.),tri(enduit,q,w,1.1),.6);a=mix(a,vec3(.30,.25,.19),j*.7);a*=.85+.3*vn(q*1.1);}
+ else if(M==15){a=vec3(.115,.062,.032)*(1.+.8*(vn(q*vec3(26.,26.,2.5))-.5))*(1.+.4*(vn(q*vec3(4.,4.,60.))-.5));}
+ else a=vec3(.02);
+ float nl=dot(n,L),d=max(nl,0.),e=d>0.?d*ombreA(P+L*.05+normalize(N)*.03):0.;bool in_=M==10||M==13||M==15||(M==12&&B.g<.13);vec3 c=a*(in_?B*vec3(1.09,1.01,.89)+SOL*vec3(.42,.38,.30)*e:B*CIEL+FOND+SOL*e);
+ if(M==13||M==15){vec3 v=normalize(cam-P),r=reflect(-v,n);float f=.03+.35*pow(1.-max(dot(v,n),0.),5.);c+=f*B*.55;}
+ o=vec4(ton(brume(c,P)),1.);}
 `;
