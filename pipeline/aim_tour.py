@@ -103,17 +103,21 @@ PACES = {
     "nef": [(31, 30), (35.5, 30), (73, 48), (82, 58), (90, 83)],
     "abside": [(13, 13), (33, 13), (41, 41)],
     # Away from the east wall early, to see the reader's pulpit in it.
-    "grand_refectoire": [(1, 29), (13, 39), (24, 39.5), (36, 44), (50, 50)],
+    "grand_refectoire": [(1, 29), (20, 39), (31, 39.5), (43, 44), (57, 50)],
 }
 
 # Where the voice leaves the place it is in: other views of the abbey, cut in like in a film. For each, the first words
 # it is shown on, then where the camera starts and ends, and what it looks at when it starts and ends.
-# None gives the picture back to the walk. CHURCH, GALLERIES and REFECTORY raise what is lost as it may have stood (see church.js), around the
-# walk or in the view that follows: only while the voice describes it, after it has said that it is a hypothesis.
+# None gives the picture back to the walk. CHURCH, GALLERIES and REFECTORY raise what is lost as it may have stood
+# (see church.js), around the walk or in the view that follows: only while the voice describes it, after it has said that it is a hypothesis.
 CHURCH, GALLERIES, REFECTORY = REBUILT = ("church", "galleries", "refectory")
 VIEWS = {
     "cloitre": [
         ("Celle de l’ouest", (-15.6, 9, 0), (-15.3, 14.5, 0), (-13.6, 24, 0), (-13.2, 27, 0)),
+        # The same spot before and after: the galleries rise around the garth.
+        ("Et les trois autres", (-10.5, 6.3, 0.2), (-10.2, 6.5, 0.2), (11.9, 19.2, 0.9), (11.9, 19.2, 0.9)),
+        ("Relevons-les", GALLERIES, (-10.2, 6.5, 0.2), (-5.6, 8.3, 0.5), (11.9, 19.2, 0.9), (14.0, 13.1, 0.9)),
+        ("On pouvait alors", GALLERIES, (9.8, -1.8, -0.2), (11.6, 4.5, -0.2), (16.7, 21.8, -0.2), (16.7, 22.8, -0.2)),
         ("Celles du nord", None),
         ("L’âge d’or", (30, -34, 27), (46, -14, 23), (1, 9, 0), (3, 11, 0)),
         ("Mais la guerre", (-47, -16, 3), (-41, -21, 2.2), (-31, -5, 4), (-27, -6, 4)),
@@ -123,6 +127,13 @@ VIEWS = {
         ("En 1790", (52, 40, 15), (42, 48, 13), (28, 24, 2), (24, 24, 2)),
         ("Elle devient", (-1, 58, 22), (-9, 50, 18), (0, 12, 0), (0, 10, 0)),
         ("Sa dernière", None),
+    ],
+    "grand_refectoire": [
+        ("Relevons-le", REFECTORY, (-38.1, -12.3, 22), (-32.1, -19.6, 15), (-3.1, 3.2, 0), (-9.2, -5.3, 2)),
+        ("Vers 1200", REFECTORY, (-20.7, -3.2, -0.2), (-11.9, -3.9, -0.2), (-8.8, -7.0, 2.2), (-8.8, -13.4, 1.8)),
+        ("Cherchez dans le mur", None),
+        ("Ils abattent", GALLERIES, (3.6, 13.6, 0.4), (-1.8, 10.1, 0.2), (-3.8, -1.9, 0.6), (-6.6, -0.9, 0.6)),
+        ("Sur ce mur", None),
     ],
     "nef": [
         ("Alors, relevons", CHURCH, (-20, 66, 21), (-33, 48, 13), (12, 33, 5), (-4, 39, 6)),

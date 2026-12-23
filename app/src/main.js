@@ -2055,8 +2055,8 @@ const churchNote = document.getElementById('church-note');
 // What is told of the rebuilt parts for as long as they stand, by the part the voice describes (see VIEWS in aim_tour.py).
 const REBUILT_NOTES = {
   church: ['Église reconstituée : une interprétation', 'Ce n’est pas la vraie église. Voûtes, toits, façade, vitraux et mobilier sont supposés.'],
-  galleries: ['Galeries reconstituées : une interprétation', 'Ce ne sont pas les vraies galeries. Elles sont imaginées d’après celle de l’ouest.'],
-  refectory: ['Réfectoire reconstitué : une interprétation', 'Ce n’est pas le vrai réfectoire. Voûtes, toit, fenêtres et mobilier sont supposés.'],
+  galleries: ['Galeries reconstituées : interprétation', 'Ce ne sont pas les vraies galeries. Elles sont imaginées d’après celle de l’ouest.'],
+  refectory: ['Réfectoire reconstitué : interprétation', 'Ce n’est pas le vrai réfectoire. Voûtes, toit, vitraux et mobilier sont supposés.'],
 };
 const COLOR_NOTE_TIME = 7000;
 const COLOR_DISSOLVE_WAIT = 1200;

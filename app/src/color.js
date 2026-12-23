@@ -23,7 +23,7 @@ const EXPOSURE_ABOVE = 0.66;
 const ABOVE_GROUND = 6;
 // Higher than this, in metres, the eye is out of the rebuilt rooms.
 const ROOF = 9;
-const CHURCH_EXPOSURE = { choir: 9, nave: 9, gallery: 2.6, refectory: 17 };
+const CHURCH_EXPOSURE = { choir: 9, nave: 9, gallery: 3.4, refectory: 17 };
 // The abbey's own axes, turned from those of the survey.
 const ABBEY_TURN = -0.3316;
 // The rooms: vertices of 12 bytes, u16 position ×3, padding, u16 place in the photographs ×2.
