@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { loadAbbey, PointCloud } from './cloud.js';
 import { Music } from './music.js';
+import { Captions, photoCredits } from './captions.js';
 import { Voice, MAX_RATE } from './voice.js';
 import { colorAvailable, COLOR_PLACES, COLOR_ROOMS } from './color-files.js';
 import tourPlan from './tour.json';
@@ -409,6 +410,10 @@ const VERTICAL = { KeyE: 1, KeyQ: -1, PageUp: 1, PageDown: -1 };
 
 addEventListener('keydown', (event) => {
   if ((event.target instanceof HTMLInputElement || event.target.getAttribute?.('role') === 'slider') && event.code.startsWith('Arrow')) return;
+  if (event.code === 'Space' && tour && !event.repeat && !event.target.closest?.('button, input, select, summary, a, dialog, .guide, .welcome')) {
+    event.preventDefault();
+    pauseTour();
+  }
   if (event.key === '+' || event.key === '=') setSpeed(speed * SPEED_STEP);
   if (event.key === '-' || event.key === '_') setSpeed(speed / SPEED_STEP);
   if (event.code in KEY_MOVES || event.code in VERTICAL || event.code.startsWith('Shift')) {
@@ -583,7 +588,8 @@ const SKY_STAGES = [
 const skyTime = document.getElementById('sky-time');
 const skyHour = document.getElementById('sky-hour');
 const skyNow = document.getElementById('sky-now');
-let skyLive = true;
+// The visit's summer day, the abbey's real hour ('now'), or an hour of that same summer day chosen on the slider.
+let skyLive = false;
 
 function sunDirection(date) {
   const rad = Math.PI / 180;
@@ -602,6 +608,11 @@ function sunDirection(date) {
   );
 }
 
+// The light the visit opens with: a clear day at the start of summer, a little before noon on the clocks. The sun is
+// high enough to reach into the cloister, and still low enough from the side to bring out the stones.
+const SUMMER_HOUR = 12.5;
+const summerDay = (hour) => new Date(Date.UTC(2026, 5, 21) + (hour - 2) * 3_600_000);
+
 // The hour on the clocks at the abbey, whatever the visitor's time zone.
 function abbeyHour(date) {
   const parts = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(date);
@@ -612,7 +623,7 @@ function abbeyHour(date) {
 function showSky() {
   const now = new Date();
   const hour = skyLive ? abbeyHour(now) : Number(skyHour.value);
-  const sun = sunDirection(new Date(now.getTime() + (hour - abbeyHour(now)) * 3_600_000));
+  const sun = sunDirection(skyLive ? now : summerDay(hour));
   const height = THREE.MathUtils.radToDeg(Math.asin(sun.z));
   const next = Math.max(SKY_STAGES.findIndex((stage) => stage.height > height), 1);
   const low = SKY_STAGES[next - 1];
@@ -632,7 +643,7 @@ function showSky() {
   renderer.setClearColor(uniforms.uHorizon.value.clone().lerp(uniforms.uZenith.value, 0.5));
   skyHour.value = hour;
   const whole = Math.floor(hour);
-  skyTime.textContent = `${whole} h ${String(Math.round((hour - whole) * 60)).padStart(2, '0')}${skyLive ? ' (maintenant)' : ''}`;
+  skyTime.textContent = `${whole} h ${String(Math.round((hour - whole) * 60)).padStart(2, '0')}${skyLive ? ' (maintenant)' : ', en été'}`;
   skyNow.setAttribute('aria-pressed', String(skyLive));
   dirty = true;
 }
@@ -646,6 +657,7 @@ function setupSky() {
     skyLive = true;
     showSky();
   });
+  skyHour.value = SUMMER_HOUR;
   setInterval(() => { if (skyLive) showSky(); }, SKY_REFRESH);
   showSky();
 }
@@ -843,7 +855,9 @@ let tourLeftAt = null;
 
 // On a phone the menu is folded away: whoever took the controls or left the tour gets a button of its own to come back.
 const tourResume = document.getElementById('tour-resume');
+const tourPause = document.getElementById('tour-pause');
 const tourHint = document.getElementById('tour-hint');
+const TOUR_HINT_TIME = 14000;
 let tourHintSeen = false;
 
 function showTourButton() {
@@ -851,6 +865,13 @@ function showTourButton() {
   tourButton.setAttribute('aria-pressed', String(Boolean(tour) && !tour.held && !tour.free));
   tourButton.textContent = away ? '▶ Reprendre la visite' : tour?.held ? '▶ Reprendre' : tour ? '⏸ Pause' : '▶ Lancer la visite guidée';
   tourResume.hidden = !away;
+  // While the guide walks, the pause button next to the progress does it all.
+  tourButton.hidden = Boolean(tour) && !away;
+  const paused = Boolean(tour?.held);
+  tourPause.classList.toggle('paused', paused);
+  document.getElementById('tour-pause-text').textContent = paused ? 'Reprendre' : 'Pause';
+  tourPause.title = paused ? 'Reprendre (barre d’espace)' : 'Mettre en pause (barre d’espace)';
+  tourPause.setAttribute('aria-label', paused ? 'Reprendre la visite' : 'Mettre la visite en pause');
   tourResume.textContent = tour?.ended ? '▶ Reprendre la visite au lieu suivant' : '▶ Reprendre la visite';
 }
 
@@ -937,6 +958,7 @@ function startTour() {
   document.getElementById('stations-row').hidden = true;
   tourProgress.hidden = false;
   tourHint.hidden = tourHintSeen;
+  setTimeout(() => { tourHint.hidden = true; }, TOUR_HINT_TIME);
   showTourProgress();
 }
 
@@ -956,6 +978,7 @@ function stopTour() {
     };
   }
   tour = null;
+  showCaptions();
   fadeLayer.classList.remove('dark');
   freezeLayer.classList.remove('held');
   closeDetail();
@@ -979,6 +1002,7 @@ function takeOver() {
   tour.free = true;
   tour.ended = false;
   tour.glide = null;
+  tour.view = undefined;
   tour.pace = speed;
   velocity.set(0, 0, 0);
   setSpeed(WALKING_SPEED);
@@ -1038,6 +1062,14 @@ function toggleTour() {
   else startTour();
   showTourButton();
   if (tour) showTourProgress();
+}
+
+// Pauses the story, whoever holds the camera.
+function pauseTour() {
+  if (!tour) return;
+  tour.held = !tour.held;
+  showTourButton();
+  showTourProgress();
 }
 
 // Leave for another place of the tour, through the same fade. Several presses add up.
@@ -1132,7 +1164,7 @@ function showTourProgress() {
     return;
   }
   setText(tourPlace, `Lieu ${tour.index + 1} sur ${count} : ${placeTexts.places[stop.id].title}`);
-  setText(tourLeft, tour.free ? `${tour.ended ? 'lieu terminé' : 'vous avez la main'} · ${clock}` : tour.held || tour.reading ? `en pause · ${clock}`
+  setText(tourLeft, tour.free ? `${tour.ended ? 'lieu terminé' : tour.held ? 'en pause' : 'vous avez la main'} · ${clock}` : tour.held || tour.reading ? `en pause · ${clock}`
     : tour.phase === 'walking' ? clock : 'chargement…');
 }
 
@@ -1212,10 +1244,28 @@ function setupSeek() {
 
 const catmullRom = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
 
+// While the voice tells of something else, other views of the abbey are cut into the walk (see VIEWS in aim_tour.py).
+// Not in a headset: nobody should be thrown up in the air with their eyes covered.
+function viewAt(stop, time) {
+  const cut = headset?.active ? undefined : stop.views?.findLast(({ from }) => time >= stop.from + from);
+  return cut?.keys ? cut : null;
+}
+
 function placeOnTour() {
-  const keyList = tour.stops[tour.index].keys;
+  const stop = tour.stops[tour.index];
+  const view = viewAt(stop, tour.time);
+  if (view !== tour.view) {
+    if (tour.view !== undefined && tour.phase === 'walking') {
+      holdLastPicture();
+      colorDissolveAt = performance.now();
+      cloud.occlusion = null;
+      tour.glide = null;
+    }
+    tour.view = view;
+  }
+  const keyList = view?.keys ?? stop.keys;
   const last = keyList.length - 1;
-  const time = Math.min(tour.time, last);
+  const time = Math.min(view ? tour.time - stop.from - view.from : tour.time, last);
   const i = Math.floor(time);
   const key = (n) => keyList[THREE.MathUtils.clamp(n, 0, last)];
   const value = (field) => catmullRom(key(i - 1)[field], key(i)[field], key(i + 1)[field], key(i + 2)[field], time - i);
@@ -1255,8 +1305,9 @@ async function tourNodes() {
   const nodes = new Set();
   const dir = new THREE.Vector3();
   for (const stop of tourStops()) {
-    for (let i = stop.from; i <= stop.to; i += PRELOAD_KEY_STEP) {
-      const [x, y, z, yaw, pitch] = stop.keys[i];
+    const poses = [stop.keys.slice(stop.from, stop.to + 1), ...(stop.views ?? []).map((cut) => cut.keys ?? [])]
+      .flatMap((list) => list.filter((_, i) => i % PRELOAD_KEY_STEP === 0));
+    for (const [x, y, z, yaw, pitch] of poses) {
       view.position.set(x, y, z);
       dir.set(Math.cos(pitch) * Math.cos(yaw), Math.cos(pitch) * Math.sin(yaw), Math.sin(pitch));
       view.lookAt(dir.add(view.position));
@@ -1410,8 +1461,19 @@ async function setupPreload() {
 function warmNextPlace() {
   const next = tour.stops[tour.target ?? (tour.index + 1) % tour.stops.length];
   if (colorScene?.ready && colorWanted && (COLOR_PLACES.has(next.id) || colorScene.rooms.has(next.id))) return;
+  warmView(next.keys[next.from]);
+}
+
+// The same for the next view cut into this place.
+function warmNextView(stop) {
+  const next = stop.views?.find(({ from }) => stop.from + from > tour.time);
+  if (!next || next === tour.viewWarmed || headset?.active || colorHere() || stop.from + next.from - tour.time > WARM_LEAD / 2) return;
+  tour.viewWarmed = next;
+  warmView(next.keys?.[0] ?? stop.keys[Math.round(stop.from + next.from)]);
+}
+
+function warmView([x, y, z, yaw, pitch]) {
   const view = camera.clone();
-  const [x, y, z, yaw, pitch] = next.keys[next.from];
   view.position.set(x, y, z);
   view.lookAt(x + Math.cos(pitch) * Math.cos(yaw), y + Math.cos(pitch) * Math.sin(yaw), z + Math.sin(pitch));
   view.updateMatrixWorld();
@@ -1429,6 +1491,7 @@ function arriveAtNextPlace() {
   tour.warmed = false;
   tour.ended = false;
   tour.glide = null;
+  tour.view = undefined;
   // What hid things from the last view says nothing about this one.
   cloud.occlusion = null;
   cloud.warm([]);
@@ -1502,6 +1565,7 @@ function stepTour(dt) {
     if (tour.glide) tour.glide.clock += dt;
     if (!tour.free) placeOnTour();
     const stop = tour.stops[tour.index];
+    if (!tour.free) warmNextView(stop);
     const next = tour.stops[tour.index + 1];
     const onFoot = next && next.chain === stop.chain && next.from === stop.to;
     if (!onFoot && !tour.warmed && !tour.free && stop.to - tour.time < WARM_LEAD) {
@@ -1744,6 +1808,7 @@ function step(dt) {
   }
   if (tour) {
     stepTour(dt);
+    showCaptions();
     if (!tour.free) return;
   }
   if (flight) {
@@ -2053,7 +2118,7 @@ async function setColor(wanted) {
   if (!wanted || colorScene?.ready) return;
   try {
     const { ColorScene } = await import('./color.js');
-    colorScene ??= new ColorScene(renderer, { light: isTouch, onChange: showColorButton });
+    colorScene ??= new ColorScene(renderer, { sun: sunDirection(summerDay(SUMMER_HOUR)), light: isTouch, onChange: showColorButton });
     await colorScene.load();
   } catch (error) {
     console.error('couleur', error);
@@ -2100,6 +2165,39 @@ function setVoice(enabled) {
   voice.setEnabled(enabled);
   if (enabled && tour?.phase === 'walking') cueVoice();
   try { localStorage.setItem('voiceOff', enabled ? '' : '1'); } catch { /* private mode */ }
+}
+
+// Subtitles, photographs and figures, dated on the voice. The sound itself gives the time when it is playing.
+const captions = new Captions();
+const subtitlesButton = document.getElementById('subtitles-toggle');
+function showCaptions() {
+  const stop = tour?.phase === 'walking' && tour.target === undefined && !headset?.active ? tour.stops[tour.index] : null;
+  const heard = stop && voice.speaking && voice.place === stop.id && !voice.audio.seeking;
+  captions.show(stop?.id ?? null, stop ? (heard ? voice.audio.currentTime : tour.time - stop.from) : 0);
+}
+
+function setSubtitles(wanted) {
+  captions.wanted = wanted;
+  subtitlesButton.setAttribute('aria-pressed', String(wanted));
+  document.body.classList.toggle('subtitled', wanted);
+}
+
+function setupCaptions() {
+  let wanted = false;
+  try { wanted = localStorage.getItem('subtitles') === '1'; } catch { /* private mode */ }
+  setSubtitles(wanted);
+  subtitlesButton.addEventListener('click', () => {
+    setSubtitles(!captions.wanted);
+    try { localStorage.setItem('subtitles', captions.wanted ? '1' : ''); } catch { /* private mode */ }
+  });
+  document.getElementById('photo-credits').replaceChildren(...photoCredits());
+  // They stand just above the controls, whose height changes with the width and with what is shown.
+  const measure = () => {
+    const top = (phone.matches ? menuToggle : bar).getBoundingClientRect().top;
+    document.body.style.setProperty('--foot', `${Math.round(innerHeight - top)}px`);
+  };
+  const watcher = new ResizeObserver(measure);
+  [bar, dock, document.body].forEach((element) => watcher.observe(element));
 }
 
 function setupVoice() {
@@ -2201,17 +2299,19 @@ function setupMusic() {
 // A tour of the interface itself: each pop-in points at one control and says what it is for.
 const GUIDE_STEPS = [
   { target: '#tour', title: 'La visite guidée', text: 'Lance un parcours commenté de toute l’abbaye, et le met en pause à tout moment. Glissez dans l’image ou déplacez-vous pour prendre la main : la voix continue de raconter le lieu, et ce bouton vous ramène ensuite là où en est le guide.' },
+  { target: '#tour-pause', title: 'La pause', text: 'Arrête la visite et la voix, puis les fait repartir au même endroit. La barre d’espace fait de même. Vous pouvez aussi prendre la main, en glissant dans l’image : la voix continue, et un bouton vous ramène là où en est le guide.' },
   { target: '#tour-progress', title: 'L’avancement de la visite', text: 'Comme pour une vidéo, glissez le curseur jaune pour aller à n’importe quel moment. De chaque côté, les boutons mènent au lieu précédent et au lieu suivant.' },
   { target: '.speed', title: 'La vitesse de défilement', text: 'Règle l’allure de la visite guidée ou de vos déplacements. La molette de la souris et les touches + et − font de même. Sur un pavé tactile, pincer zoome dans l’image.' },
   { target: '#vr-open', title: 'Le casque de réalité virtuelle', text: 'Passe la visite dans le casque et la commande aux manettes. Une aide y rappelle chaque bouton.' },
   { target: '#story-toggle', title: 'Les explications', text: 'Affiche un court texte sur le lieu où vous êtes, avec une version détaillée à la demande. La visite guidée attend pendant la lecture du texte détaillé.' },
   { target: '#voice', title: 'La voix off', text: 'Pendant la visite guidée, une voix raconte chaque lieu. Ce bouton la coupe ou la rétablit. La musique baisse d’elle-même quand la voix parle.' },
+  { target: '#subtitles-toggle', title: 'Les sous-titres', text: 'Affiche en bas de l’image ce que dit la voix off, au moment où elle le dit. Ils restent disponibles quand la voix est coupée.' },
   { target: '#color', title: 'L’abbaye en couleurs', text: 'Passe du modèle en couleurs au relevé laser, en niveaux de gris, au même endroit. Il couvre les extérieurs, le cloître, l’église, la salle Saint-Benoît et la boutique ; dans les autres salles, la visite revient au relevé laser. Les couleurs sont interprétées.' },
   { target: '#mute', title: 'La musique', text: 'Ce bouton la lance ou la coupe, le bouton voisin permet de choisir un morceau et le volume.' },
   { target: '.minimap', title: 'Le plan', text: 'Le point orange indique où vous êtes, et le triangle dans quelle direction vous regardez. Pendant la visite guidée, le parcours s’y dessine.' },
   { target: '#goto', title: 'Se rendre à', text: 'Emmène directement vers un lieu de la visite, ou vers une zone du relevé.' },
   { target: '#fine-settings', title: 'Les réglages fins', text: 'Trois profils s’y trouvent : Fluide privilégie un mouvement régulier, Détaillé le nombre de points, pour un ordinateur puissant. Les curseurs permettent d’aller plus loin.' },
-  { target: '#sky-box', title: 'La lumière du ciel', text: 'Par défaut, le ciel et le soleil suivent l’heure réelle à l’abbaye. Le curseur permet de choisir un autre moment de la journée.' },
+  { target: '#sky-box', title: 'La lumière du ciel', text: 'Par défaut, un grand soleil d’été, en milieu de journée. Le curseur permet de choisir un autre moment, et le bouton « Heure réelle » de suivre le ciel de l’abbaye en ce moment.' },
   { target: '#hide-traces', title: 'Les traces de la captation', text: 'Le relevé a gardé les silhouettes et les trépieds de l’équipe qui l’a réalisé. Ce bouton masque ceux qu’une détection automatique a reconnus : une partie reste visible.' },
   { target: '#view', title: 'Se déplacer soi-même', text: isTouch
     ? 'Un doigt pour regarder autour de vous, deux doigts pour avancer (pincer) et vous déplacer (glisser).'
@@ -2428,6 +2528,7 @@ for (const type of ['gesturestart', 'gesturechange', 'dblclick']) {
 setSpeed(speed);
 setupMusic();
 setupVoice();
+setupCaptions();
 setupColor();
 setupCredits();
 setupStory();
@@ -2437,6 +2538,7 @@ setupSeek();
 setupGuide();
 tourButton.addEventListener('click', toggleTour);
 tourResume.addEventListener('click', toggleTour);
+tourPause.addEventListener('click', pauseTour);
 document.getElementById('tour-previous').addEventListener('click', () => jumpTour(-1));
 document.getElementById('tour-next').addEventListener('click', () => jumpTour(1));
 resize();

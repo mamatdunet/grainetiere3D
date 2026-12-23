@@ -4,12 +4,13 @@ Le code tient dans ces fichiers :
 
 | Fichier | Lignes | Contenu |
 | --- | --- | --- |
-| [`app/src/main.js`](../app/src/main.js) | 2 450 | Rendu, caméra, visite, ciel, interface |
+| [`app/src/main.js`](../app/src/main.js) | 2 550 | Rendu, caméra, visite, ciel, interface |
 | [`app/src/cloud.js`](../app/src/cloud.js) | 596 | Octree, sélection, chargement, filtres, mémoire |
 | [`app/src/music.js`](../app/src/music.js) | 101 | Lecteur audio |
 | [`app/src/voice.js`](../app/src/voice.js) | 67 | Voix off de la visite guidée |
-| [`app/src/color.js`](../app/src/color.js), `color-shaders.js`, `color-files.js` | 567 | Visite en couleurs |
-| [`app/index.html`](../app/index.html), [`style.css`](../app/src/style.css) | 219 + 592 | Interface |
+| [`app/src/captions.js`](../app/src/captions.js) | 113 | Sous-titres, chiffres animés, photos et leurs crédits |
+| [`app/src/color.js`](../app/src/color.js), `color-shaders.js`, `color-files.js` | 569 | Visite en couleurs |
+| [`app/index.html`](../app/index.html), [`style.css`](../app/src/style.css) | 239 + 729 | Interface |
 
 ## Le cycle d'une image
 
@@ -145,7 +146,7 @@ Il demande WebGL 2 et `EXT_color_buffer_float`, sinon le bouton est désactivé.
 - **`sunDirection`** calcule la position réelle du soleil à l'abbaye (46,84° N, 1,03° O). Contrôle à l'abbaye : 27,4° à midi le 5 novembre, 66,6° au solstice.
 - **`SKY_STAGES`** donne les couleurs selon la hauteur du soleil, à −18°, −6°, 0°, 8°, 25° et 60°, avec interpolation entre deux paliers. La nuit, l'ambiante reste assez forte pour lire le bâtiment.
 - **`abbeyHour`** utilise le fuseau `Europe/Paris`, quel que soit celui du visiteur.
-- **Par défaut,** le ciel suit l'heure réelle et se rafraîchit chaque minute (`SKY_REFRESH`). Le curseur passe en heure choisie, le bouton « Heure réelle » y revient.
+- **Par défaut,** un jour d'été, le 21 juin à 12 h 30 (`summerDay`, `SUMMER_HOUR`). Le soleil y est assez haut pour entrer dans le cloître et éclaire à la fois les arcades et le mur nord. Le curseur choisit une autre heure du même jour. Le bouton « Heure réelle » suit le ciel de l'abbaye, rafraîchi chaque minute (`SKY_REFRESH`).
 
 ## La visite guidée
 
@@ -172,6 +173,8 @@ stateDiagram-v2
 ### Lecture des clés : `placeOnTour`
 
 La position et le regard sont interpolés par une spline de Catmull-Rom entre les clés, une par seconde. La vitesse de défilement s'applique au temps : `tour.time += dt × vitesse / TOUR_SPEED`.
+
+Dans un lieu qui a des plans de coupe (`views`), `viewAt` choisit entre la marche et le plan du moment. Le passage de l'un à l'autre se fait en fondu enchaîné, sans arrêter la voix. `warmNextView` prépare le plan suivant quand la visite montre les points.
 
 ### Préparer le lieu suivant : `warmNextPlace`
 
@@ -244,10 +247,12 @@ Sur un appareil qui rame, le son avance plus vite que l'image. La caméra rattra
 
 | Élément | Fonction |
 | --- | --- |
-| `#tour` | Lancer, mettre en pause, reprendre |
+| `#tour` | Lancer la visite, ou la reprendre après avoir pris la main |
+| `#tour-pause` | Pause et reprise, aussi avec la barre d'espace |
 | `#tour-progress` | Barre de recherche, lieux précédent et suivant |
 | `.speed` | Vitesse de défilement, aussi à la molette ou avec + et − |
 | `#story-toggle` | Explications : texte court, texte détaillé à la demande. Le texte détaillé suspend la visite |
+| `#subtitles-toggle` | Sous-titres de la voix off |
 | `#mute`, `#music-open` | Musique |
 | `#guide-open` | Aide : visite de l'interface |
 | `.minimap` | Plan, position, direction du regard, parcours |
@@ -274,7 +279,7 @@ Centré à l'écran pendant 5 s (`PLACE_TITLE_CENTERED`), puis décalé en haut 
 
 ### Aide : `GUIDE_STEPS`, `setupGuide`
 
-Onze fenêtres pointent chacune une commande, et celles qui ne sont pas à l'écran sont sautées. L'aide met la visite en pause et la relance en sortant. Le bouton attire l'attention jusqu'à la première ouverture (`localStorage.guideSeen`).
+Seize fenêtres au plus pointent chacune une commande, et celles qui ne sont pas à l'écran sont sautées. L'aide met la visite en pause et la relance en sortant. Le bouton attire l'attention jusqu'à la première ouverture (`localStorage.guideSeen`).
 
 ### Où est-on : `placeAt`, `watchPlace`
 
@@ -294,7 +299,7 @@ Le lieu courant est celui du point de parcours le plus proche, ou de la station 
 
 ### Mémorisé dans le navigateur (`localStorage`)
 
-`musicVolume`, `voiceOff`, `colorOff`, `storyOpen` et `guideSeen`.
+`musicVolume`, `voiceOff`, `colorOff`, `storyOpen`, `subtitles` et `guideSeen`.
 
 ### Musique : `music.js`
 
@@ -308,8 +313,16 @@ Un second modèle, en triangles, remplace les points par défaut. Le bouton « E
 - **Salles :** chacune a son propre modèle, habillé avec des photos et affiché seul, sans éclairage calculé puisque les photos portent déjà la lumière. Pour en ajouter une : ses deux fichiers et son entrée dans `salles.json`, puis une ligne dans `COLOR_ROOMS`.
 - **Passage :** `watchColor`, dans `main.js`, décide à chaque image. Le changement tombe sous le fondu de la visite guidée quand il y en a un, sinon il a son propre fondu.
 - **Chargement :** 32 Mo, téléchargés après le clic d'accueil, sauf si le visiteur était revenu aux points. Si le modèle tarde, la visite commence dans les points et passe aux couleurs quand le modèle est prêt. En cas d'échec, elle continue dans les points avec un message. Les salles (7,5 Mo) suivent ; tant que l'une manque, elle reste en points.
-- **Soleil fixe :** l'éclairage est en partie calculé d'avance. Le panneau de réglages, qui n'agit que sur les points, est masqué en couleurs.
+- **Soleil fixe :** celui du jour d'été par défaut, dont les ombres sont calculées une fois au chargement. La lumière du ciel est enregistrée dans le modèle ; `CIEL` et `FOND`, dans `color-shaders.js`, règlent la clarté des ombres. Le panneau de réglages, qui n'agit que sur les points, est masqué en couleurs.
 - **Fichiers absents :** sans les trois fichiers de `app/src/color/`, le bouton n'apparaît pas.
+
+### Sous-titres, chiffres et photos : `captions.js`
+
+`showCaptions`, dans `main.js`, donne à chaque image le lieu et la seconde : celle du son quand la voix parle, sinon celle du parcours. Les sous-titres marchent donc aussi voix coupée. Ils sont éteints par défaut et leur choix est retenu. Les nombres défilent jusqu'à leur valeur, sauf si le visiteur demande moins d'animations (`prefers-reduced-motion`). Rien de tout cela n'apparaît dans le casque. `--foot`, mesuré à chaque changement de taille, place le tout juste au-dessus des commandes.
+
+### Pause : `pauseTour`
+
+Un bouton toujours visible, à gauche de la barre d'avancement, sur ordinateur comme sur téléphone, et la barre d'espace. Il arrête le récit même quand le visiteur a pris la main. Pendant que le guide marche, le bouton « Lancer la visite » s'efface.
 
 ### Voix off : `voice.js`
 

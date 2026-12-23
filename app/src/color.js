@@ -18,7 +18,7 @@ const LEAF_BYTES = 20;
 // The ground: a height, a colour and a sky light every 20 cm, then a map of obstacles this viewer has no use for.
 const GROUND = { width: 500, depth: 475, x: -49.9, y: -39.9, step: 0.2, bytes: 9 };
 const GROUND_MATERIAL = 5;
-const EXPOSURE_ABOVE = 0.72;
+const EXPOSURE_ABOVE = 0.66;
 const ABOVE_GROUND = 6;
 // The abbey's own axes, turned from those of the survey.
 const ABBEY_TURN = -0.3316;
@@ -36,8 +36,10 @@ const QUALITY = { min: 0.5, step: 0.8, slow: 30, sample: 45 };
 const pause = () => new Promise((resolve) => { setTimeout(resolve, 0); });
 
 export class ColorScene {
-  constructor(renderer, { light = false, onChange = () => {} } = {}) {
+  constructor(renderer, { sun, light = false, onChange = () => {} }) {
     this.renderer = renderer;
+    // Towards the sun, once and for all: its shadows are computed a single time.
+    this.sun = sun;
     this.light = light;
     this.onChange = onChange;
     this.progress = 0;
@@ -105,7 +107,7 @@ export class ColorScene {
     const [data, ground] = await Promise.all([read('scene.bin', 0), read('ground.bin', 1), MeshoptDecoder.ready]);
 
     const vector = (values) => new THREE.Vector3(...values);
-    const sun = vector(plan.L);
+    const { sun } = this;
     const size = Math.min(this.renderer.capabilities.maxTextureSize, this.light ? 4096 : 8192);
     const shadow = new THREE.WebGLRenderTarget(size, size, {
       minFilter: THREE.NearestFilter,
@@ -415,7 +417,7 @@ export class ColorScene {
   wantedExposure({ x, y, z }) {
     if (z - this.onGround(this.heights, 1, 0, x, y) > ABOVE_GROUND) return EXPOSURE_ABOVE;
     const light = 2 * (this.onGround(this.tint, 4, 1, x, y) / 255) ** 2;
-    return THREE.MathUtils.clamp(0.64 * (0.75 / Math.max(light, 0.03)) ** 0.42, 0.6, 1.5);
+    return THREE.MathUtils.clamp(0.57 * (0.75 / Math.max(light, 0.03)) ** 0.42, 0.52, 1.5);
   }
 
   // Draws the view into the page: one room if its place is given, otherwise everything around the buildings.

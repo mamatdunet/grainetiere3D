@@ -22,6 +22,9 @@ Vue d'ensemble :
 | `speck_mask.py` | Masque des points isolés et des boules d'échos | Local | `speck-mask.bin` |
 | `plan_tour.py` | Calcule le parcours | Local | `pipeline/tour_plan.json` |
 | `aim_tour.py` | Dirige la caméra vers ce que dit la voix, ajoute le vol d'ouverture | Local | `tour.json` |
+| `make_voice.py` | Enregistre la voix off et la cale sur le parcours | Local | `voice/*.mp3` |
+| `make_photos.py` | Recadre et réduit les photos libres de droits | Local | `photos/*.jpg`, `photos.json` |
+| `make_captions.py` | Date les sous-titres, les chiffres et les photos sur la voix | Local | `captions.json` |
 | `clean_color.py` | Nettoie le modèle en couleurs | Local | `color/scene.bin`, `color/scene.json` |
 | `minimap.py` | Dessine le plan isométrique | Local | `minimap.png`, `minimap.json` |
 | `people_mask.py` | Masque de l'équipe de relevé et des trépieds | Local | `people-mask.bin` |
@@ -202,7 +205,20 @@ python pipeline/aim_tour.py
 - **`CUES`** : pour chaque lieu, les premiers mots d'une phrase et le point à regarder à partir de là. `None` rend le regard au plan. Le mouvement commence 1,6 s avant la phrase (`EARLY`) et ne dépasse pas 21° par seconde.
 - **`PACES`** : où la marche attend, ou prend de l'avance, pour rester devant ce qui est décrit.
 - **`FLIGHT`, `FLIGHT_LOOKS`** : le vol d'ouverture, position et point regardé, seconde par seconde.
+- **`VIEWS`** : des plans de coupe, quand la voix parle d'autre chose que du lieu. Chacun donne la phrase qui l'amène, la position et le point regardé au début et à la fin. `None` revient à la marche. La coupe tombe 0,5 s avant la phrase (`CUT_EARLY`).
+- **`LAST_LOOK`** : un lieu suivi d'un fondu se termine 3 s après le dernier mot.
 - **`voice_times.json`** : la date de chaque phrase, tirée des enregistrements bruts. Il est réécrit quand `data/voice/` est présent. Après une modification du texte, relancer le script.
+
+### Sous-titres, chiffres et photos : `make_captions.py`
+
+```bash
+python pipeline/make_photos.py
+python pipeline/make_captions.py
+```
+
+Tout est daté au caractère près à partir des enregistrements bruts (`data/voice/`). `FIGURES` et `PHOTOS` nomment les mots sur lesquels un chiffre ou une photo apparaît ; le script s'arrête si ces mots ont disparu du texte. Les sous-titres sont coupés à la ponctuation, 84 caractères au plus.
+
+`make_photos.py` ne liste que des images publiables : Wikimedia Commons, avec auteur et licence, et gravures du domaine public. Il télécharge les originaux manquants de Commons ; les gravures sont à placer dans `data/photos/`.
 
 ### Les arrêts : `ROUTE`
 

@@ -156,7 +156,18 @@ Fichier de 4,8 Mo chargé seulement par l'outil de nettoyage (`?nettoyage=1`), s
 - **Une chaîne** est une suite de positions reliées à pied. Entre deux chaînes, la visite passe par un fondu. Il y a 19 chaînes, dont la dernière est le vol d'ouverture.
 - **Une clé** vaut une seconde à la vitesse nominale de 0,6 m/s. Le lacet (`yaw`) et le tangage (`pitch`) sont en radians, avec un lacet nul vers l'est.
 - **`ground`** est la chaîne à pied d'un lieu montré en vol. Elle a la même durée, et sert dans le casque, sur le plan et pour « Se rendre à ».
-- **Un lieu** désigne un intervalle de clés dans une chaîne. Il y a 25 lieux et 1 352 clés, soit 22 min 32.
+- **Un lieu** désigne un intervalle de clés dans une chaîne. Il y a 25 lieux, soit 21 min 45.
+- **`views`** (facultatif, le cloître seulement) liste des plans de coupe : `from`, en secondes depuis le début du lieu, et `keys`, une clé par seconde. Sans `keys`, l'image revient à la marche. Le casque les ignore.
+
+### `captions.json` et `photos.json`
+
+Ce que la page affiche pendant que la voix parle, écrit par `make_captions.py`. Pour chaque lieu, en secondes depuis son début :
+
+- `lines` : les sous-titres, `[début, fin, texte]` ;
+- `figures` : les chiffres animés, avec le texte au-dessus (`above`), en dessous (`below`) et la liste éventuelle (`items`, chacun daté) ;
+- `photos` : les photos, désignées par leur nom.
+
+`photos.json`, écrit par `make_photos.py`, donne pour chaque image de `app/src/photos/` sa légende, son auteur, sa licence et sa page d'origine.
 
 ### `places.json`
 
