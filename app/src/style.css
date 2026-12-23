@@ -8,6 +8,8 @@
   --line: rgba(227, 218, 203, 0.2);
   --accent: #a68960;
   --accent-soft: #c4ad8b;
+  /* What has been rebuilt, and only that. */
+  --rebuilt: #8fc6ee;
   --on-accent: #1d1a17;
   --display: "Marcellus", Georgia, serif;
   --body: "Lato", "Helvetica Neue", sans-serif;
@@ -291,6 +293,9 @@ select {
   font: inherit;
   font-size: 12px;
 }
+select.rebuilt, select .rebuilt { color: var(--rebuilt); }
+select.rebuilt { border-color: var(--rebuilt); }
+select option:not(.rebuilt), select optgroup:not(.rebuilt) { color: var(--ink); }
 .side {
   position: fixed;
   right: 16px;
@@ -586,7 +591,8 @@ button[aria-pressed="true"] {
   border: 1px solid var(--accent);
   border-radius: var(--radius);
 }
-.church-note strong { display: block; font: 400 19px/1.3 var(--display); color: var(--accent-soft); }
+.church-note { border-color: var(--rebuilt); }
+.church-note strong { display: block; font: 400 19px/1.3 var(--display); color: var(--rebuilt); }
 .church-note[hidden], .color-note[hidden], #color[hidden], #color-credit[hidden] { display: none; }
 #color { flex: none; min-width: 112px; font-variant-numeric: tabular-nums; }
 /* The light, the points and the traces of the survey crew only make sense for the points. */
