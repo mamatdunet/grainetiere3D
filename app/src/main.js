@@ -2189,12 +2189,14 @@ const COLOR_NOTES = {
   tower: 'La tour de l’abbé : murs, cheminées et charpente relevés au laser. Meubles retirés ; couleurs et matières interprétées.',
   shown: 'Couleurs, végétation et une partie des toitures sont interprétées, à partir du relevé laser.',
   inside: 'Salle habillée avec des photos de l’abbaye. Ce qu’elles ne montrent pas est reconstitué.',
+  chapter: 'La salle capitulaire, habillée avec des photos de l’abbaye. Le mobilier est à sa place de 2019, aux formes simplifiées.',
+  bedroom: 'La tour de l’abbé, avec ses meubles de 2019, d’après le laser et des photos à 360°. Formes simplifiées ; ce que rien ne montre est reconstitué.',
   room: 'Cette salle n’est pas prête en couleurs : la voici dans le relevé laser.',
   churchColour: 'L’abbaye reconstituée ne se voit que dans la visite en couleurs.',
   churchLate: 'L’abbaye reconstituée est encore en chargement.',
   failed: 'La version en couleurs n’a pas pu être chargée. La visite continue dans le relevé laser.',
 };
-const OPEN_ROOM_NOTES = { salle_capitulaire: 'inside', tour_garde: 'tower', tour_abbe: 'tower', tour_sommet: 'tower' };
+const OPEN_ROOM_NOTES = { salle_capitulaire: 'chapter', tour_garde: 'tower', tour_abbe: 'bedroom', tour_sommet: 'bedroom' };
 const colorNotesSeen = new Set();
 let colorNoteTimer = 0;
 let colorDissolveAt = 0;

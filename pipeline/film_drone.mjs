@@ -73,7 +73,9 @@ await page.goto(`${site}/?detail=1&drone=1`);
 await page.waitForFunction(() => window.__nuage?.cloud);
 await page.click('#enter-drone');
 await page.setViewportSize({ width: 200, height: 120 });
-await page.waitForFunction(() => __nuage.color.scene?.church && __nuage.color.scene.openRooms.size > 3);
+await page.waitForFunction(() => __nuage.color.scene?.church && __nuage.color.scene.openRooms.size > 3
+  && __nuage.color.scene.rooms.get('boutique')?.scene.children.length > 1
+  && [...__nuage.color.scene.openRooms.values()].filter(({ group }) => group.children.length > 1).length > 2);
 
 const length = await page.evaluate(async ({ lap, WIDTH, HEIGHT, FPS, LEAVES }) => {
   const { renderer, drone, color: { scene: model } } = window.__nuage;
