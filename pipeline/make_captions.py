@@ -82,10 +82,14 @@ FIGURES = {
 # For each place: the words it comes up on, the name of the picture in make_photos.py, and how long it stays.
 PHOTOS = {
     "abords": [("une petite communauté", "ciel", 6)],
-    "cloitre": [("Les belles arcades", "arcades", 6), ("des corbeaux de pierre", "corbeaux", 5.5),
+    "cloitre": [("alimenté par", "puits", 7), ("Les belles arcades", "arcades", 6), ("des corbeaux de pierre", "corbeaux", 5.5),
+                ("deux maisons de cultivateurs", "maison", 7),
                 ("puis vendue", "gravure-cloitre", 10), ("une association", "cloitre", 6)],
+    "salle_capitulaire": [("la salle servit", "ecurie", 6)],
+    "salle_saint_benoit": [("une cuve baptismale", "cuve", 8)],
     "grand_refectoire": [("neuf hautes baies", "baies", 6)],
-    "galerie_ouest": [("ce beau gisant", "gisant", 8)],
+    "galerie_ouest": [("Regardez les corbeaux", "corbeaux-galerie", 7), ("ce beau gisant", "gisant", 8),
+                      ("être inhumé", "gisant-eglise", 7)],
     "tour_garde": [("Leurs meurtrières", "meurtriere", 5)],
     "tour_sommet": [("superbement rénovée", "tour", 5)],
     "nef": [("un massif clocher", "gravure-eglise", 9)],

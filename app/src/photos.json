@@ -190,5 +190,61 @@
   ],
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/deed.fr",
   "page": "https://commons.wikimedia.org/wiki/File:Les_Herbiers_-_Abbaye_Notre-Dame_de_la_Graineti%C3%A8re_26.jpg"
+ },
+ "maison": {
+  "caption": "Une maison de cultivateurs, contre le mur nord du cloître",
+  "author": "Georges Vrignaud",
+  "licence": "droits réservés",
+  "size": [
+   900,
+   557
+  ]
+ },
+ "ecurie": {
+  "caption": "La salle capitulaire, au temps de la ferme",
+  "author": "Plaque photographique ancienne, auteur non identifié",
+  "licence": "droits réservés",
+  "size": [
+   800,
+   599
+  ]
+ },
+ "gisant-eglise": {
+  "caption": "Le gisant autrefois, au fond de l’absidiole nord",
+  "author": "Plaque photographique ancienne, auteur non identifié",
+  "licence": "droits réservés",
+  "size": [
+   474,
+   600
+  ]
+ },
+ "puits": {
+  "caption": "Le puits et les arcades, autrefois",
+  "author": "Plaque photographique ancienne, auteur non identifié",
+  "licence": "droits réservés",
+  "size": [
+   798,
+   600
+  ]
+ },
+ "cuve": {
+  "caption": "La cuve et son décor sculpté",
+  "author": "Collection du projet",
+  "licence": "droits réservés",
+  "size": [
+   329,
+   270
+  ],
+  "cropped": true
+ },
+ "corbeaux-galerie": {
+  "caption": "Les corbeaux de la galerie ouest",
+  "author": "Collection du projet",
+  "licence": "droits réservés",
+  "size": [
+   900,
+   465
+  ],
+  "cropped": true
  }
 }

@@ -23,7 +23,7 @@ Vue d'ensemble :
 | `plan_tour.py` | Calcule le parcours | Local | `pipeline/tour_plan.json` |
 | `aim_tour.py` | Dirige la caméra vers ce que dit la voix, ajoute le vol d'ouverture | Local | `tour.json` |
 | `make_voice.py` | Enregistre la voix off et la cale sur le parcours | Local | `voice/*.mp3` |
-| `make_photos.py` | Recadre et réduit les photos libres de droits | Local | `photos/*.jpg`, `photos.json` |
+| `make_photos.py` | Recadre et réduit les photos | Local | `photos/*.jpg`, `photos.json` |
 | `make_captions.py` | Date les sous-titres, les chiffres et les photos sur la voix | Local | `captions.json` |
 | `clean_color.py` | Nettoie le modèle en couleurs | Local | `color/scene.bin`, `color/scene.json` |
 | `minimap.py` | Dessine le plan isométrique | Local | `minimap.png`, `minimap.json` |
@@ -218,7 +218,7 @@ python pipeline/make_captions.py
 
 Tout est daté au caractère près à partir des enregistrements bruts (`data/voice/`). `FIGURES` et `PHOTOS` nomment les mots sur lesquels un chiffre ou une photo apparaît ; le script s'arrête si ces mots ont disparu du texte. Les sous-titres sont coupés à la ponctuation, 84 caractères au plus.
 
-`make_photos.py` ne liste que des images publiables : Wikimedia Commons, avec auteur et licence, et gravures du domaine public. Il télécharge les originaux manquants de Commons ; les gravures sont à placer dans `data/photos/`.
+`make_photos.py` liste les images : Wikimedia Commons, avec auteur et licence, gravures du domaine public, et six images du projet (voir [les droits](06-limites-et-droits.md#droits-et-publication)). Il télécharge les originaux manquants de Commons ; les autres sont à placer dans `data/photos/`.
 
 ### Les arrêts : `ROUTE`
 

@@ -1,7 +1,7 @@
 """Prepare the photographs shown over the guided tour: cropped, resized, and listed with their authors and licences.
 
-Only pictures free to publish are named here: Wikimedia Commons, credited as their licences ask, and old prints in
-the public domain. The originals stay in data/photos/ (not in Git); those of Commons are fetched when missing.
+Named here: pictures of Wikimedia Commons, credited as their licences ask, old prints in the public domain, and six
+pictures from the project's own files, used at the request of the project's owner, all rights reserved. The originals stay in data/photos/ (not in Git); those of Commons are fetched when missing.
 Writes app/src/photos/*.jpg and app/src/photos.json: python pipeline/make_photos.py
 """
 import json
@@ -19,6 +19,8 @@ OUT = ROOT / "app" / "src" / "photos"
 SIZE = 900
 AGENT = {"User-Agent": "abbey-viewer-photos/1.0"}
 SELBYMAY = ("Selbymay", "CC BY-SA 3.0", "https://creativecommons.org/licenses/by-sa/3.0/deed.fr")
+PLATE = ("Plaque photographique ancienne, auteur non identifié", "droits réservés", None)
+PROJECT = ("Collection du projet", "droits réservés", None)
 SERIES = "Les Herbiers - Abbaye Notre-Dame de la Grainetière {:02}.jpg"
 
 
@@ -49,6 +51,15 @@ PHOTOS = {
     "chevet": series(18, "Les absidioles du sud, vues de l’extérieur"),
     "passage": series(20, "Le passage aux champs, vu de l’est"),
     "cloitre": series(26, "Le cloître aujourd’hui"),
+    "maison": {"file": "maison.jpg", "caption": "Une maison de cultivateurs, contre le mur nord du cloître",
+               "by": ("Georges Vrignaud", "droits réservés", None)},
+    "ecurie": {"file": "plaque-capitulaire.jpg", "caption": "La salle capitulaire, au temps de la ferme", "by": PLATE},
+    "gisant-eglise": {"file": "plaque-gisant.jpg", "caption": "Le gisant autrefois, au fond de l’absidiole nord", "by": PLATE},
+    "puits": {"file": "plaque-puits.jpg", "caption": "Le puits et les arcades, autrefois", "by": PLATE},
+    "cuve": {"file": "49-DSC00075.jpg", "caption": "La cuve et son décor sculpté", "by": PROJECT,
+             "box": (0.181, 0.586, 0.342, 0.784)},
+    "corbeaux-galerie": {"file": "4-IMG_2710.jpg", "caption": "Les corbeaux de la galerie ouest", "by": PROJECT,
+                         "box": (0, 0.065, 0.605, 0.482)},
 }
 
 
