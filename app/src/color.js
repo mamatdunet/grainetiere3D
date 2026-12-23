@@ -23,7 +23,7 @@ const EXPOSURE_ABOVE = 0.66;
 const ABOVE_GROUND = 6;
 // Higher than this, in metres, the eye is out of the rebuilt rooms.
 const ROOF = 9;
-const CHURCH_EXPOSURE = { choir: 9, nave: 9, gallery: 3.4, refectory: 17 };
+const CHURCH_EXPOSURE = { choir: 9, nave: 9, galleries: 3.4, refectory: 17 };
 // The abbey's own axes, turned from those of the survey.
 const ABBEY_TURN = -0.3316;
 // The rooms: vertices of 12 bytes, u16 position ×3, padding, u16 place in the photographs ×2.
@@ -58,7 +58,7 @@ export class ColorScene {
     this.scene = new THREE.Scene();
     this.rooms = new Map();
     this.church = null;
-    this.standing = false;
+    this.standing = null;
     this.shadows = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera();
     // Several samples per pixel: the page's own canvas has none, the points having no use for them.
@@ -221,11 +221,12 @@ export class ColorScene {
     this.onChange();
   }
 
-  // Raises the church over its ruins, or gives the ruins back. The shadows are cast again: it is a big one.
+  // Raises one of the rebuilt parts over its ruins, by its name, or gives the ruins back with null. The shadows are cast
+  // again: these are big buildings.
   raiseChurch(standing) {
     if (standing === this.standing || !this.church) return;
     this.standing = standing;
-    this.uniforms.restit.value = Number(standing);
+    this.uniforms.restit.value = standing ? this.church.choose(standing) : 0;
     for (const [scene, mesh] of [[this.scene, this.church.drawn], [this.shadows, this.church.caster]]) {
       if (standing) scene.add(mesh);
       else scene.remove(mesh);

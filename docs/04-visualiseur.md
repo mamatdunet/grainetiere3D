@@ -9,8 +9,8 @@ Le code tient dans ces fichiers :
 | [`app/src/music.js`](../app/src/music.js) | 101 | Lecteur audio |
 | [`app/src/voice.js`](../app/src/voice.js) | 67 | Voix off de la visite guidée |
 | [`app/src/captions.js`](../app/src/captions.js) | 113 | Sous-titres, chiffres animés, photos et leurs crédits |
-| [`app/src/color.js`](../app/src/color.js), `color-shaders.js`, `color-files.js` | 651 | Visite en couleurs |
-| [`app/src/church.js`](../app/src/church.js) | 90 | Église, galeries et réfectoire reconstitués |
+| [`app/src/color.js`](../app/src/color.js), `color-shaders.js`, `color-files.js` | 655 | Visite en couleurs |
+| [`app/src/church.js`](../app/src/church.js) | 101 | Église, galeries et réfectoire reconstitués |
 | [`app/index.html`](../app/index.html), [`style.css`](../app/src/style.css) | 240 + 753 | Interface |
 
 ## Le cycle d'une image
@@ -320,7 +320,7 @@ Un second modèle, en triangles, remplace les points par défaut. Le bouton « E
 
 ### L'abbaye reconstituée : `church.js`
 
-L'église, les galeries sud, est et nord du cloître et le grand réfectoire. Une hypothèse, tirée du même projet que le modèle en couleurs et dans le même repère. Le plan suit les murs relevés, les hauteurs de l'église viennent de gravures anciennes, les arcades de la galerie ouest, le reste est supposé. Tout se relève ensemble.
+L'église, les galeries sud, est et nord du cloître et le grand réfectoire. Une hypothèse, tirée du même projet que le modèle en couleurs et dans le même repère. Le plan suit les murs relevés, les hauteurs de l'église viennent de gravures anciennes, les arcades de la galerie ouest, le reste est supposé. Une seule partie se relève à la fois, celle dont parle la voix (`choose`).
 
 - **Quand :** pendant les plans marqués `church` du cloître, du grand réfectoire, de la nef et de la croisée, que le visiteur ait pris la main ou non. Elle disparaît quand la voix raconte les démolitions. La mention `#church-note` (`REBUILT_NOTES`) reste affichée tant qu'elle est debout, et la voix le dit aussi.
 - **Comment :** `watchChurch`, dans `main.js`, appelle `raiseChurch`. Un masque retire les ruines, les feuillages et l'herbe qu'elle recouvre, et les ombres sont recalculées.

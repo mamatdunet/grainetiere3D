@@ -16,6 +16,8 @@ const FRONT = -22.6;
 // And the walls between the rooms, from south to north.
 const REFECTORY_NORTH = -5.4;
 const CHURCH_SOUTH = 29.45;
+// Told and shown one at a time. The number each has in the shaders is its rank, from 1.
+const PARTS = ['church', 'galleries', 'refectory'];
 
 async function read(name, as) {
   const response = await fetch(FILES[`./color/${name}`]);
@@ -48,8 +50,7 @@ export class Church {
     };
     this.drawn = mesh(material(CHURCH_VERTEX, CHURCH_FRAGMENT, { ...box, enduit: { value: plaster }, granit: { value: granite } }));
     this.caster = mesh(material(CHURCH_VERTEX, DEPTH_ONLY, box));
-    // The windows come last: they let the sun through.
-    this.caster.geometry.setDrawRange(0, plan.n);
+    this.parts = plan.parts;
 
     // After two maps for walking about, that this viewer has no use for.
     const [west, south, columns, rows] = plan.g;
@@ -76,7 +77,17 @@ export class Church {
     return new Church(plan, new Uint8Array(data), textures.slice(0, 2), material, box);
   }
 
-  // Which of the rebuilt rooms a point is over, and how far it is from west to east, in metres; null elsewhere.
+  // Shows one building alone, by its name. Its windows come last, and cast no shadow: they let the sun through.
+  // Returns its number for the shaders.
+  choose(part) {
+    const [from, all, walls] = this.parts[part];
+    this.drawn.geometry.setDrawRange(from, all);
+    this.caster.geometry.setDrawRange(from, walls);
+    this.part = part;
+    return PARTS.indexOf(part) + 1;
+  }
+
+  // Which room of the building shown a point is over, and how far it is from west to east, in metres; null elsewhere.
   roomAt({ x, y }) {
     const u = x * Math.cos(ABBEY_TURN) + y * Math.sin(ABBEY_TURN);
     const v = -x * Math.sin(ABBEY_TURN) + y * Math.cos(ABBEY_TURN);
@@ -84,7 +95,7 @@ export class Church {
     const j = Math.floor((v - this.corner[1]) / GRID.step);
     if (u < FRONT || i < 0 || j < 0 || i >= GRID.width || j >= GRID.depth) return null;
     if (!this.floor[j * GRID.width + i]) return null;
-    if (v < REFECTORY_NORTH) return { name: 'refectory', u };
-    return { name: v < CHURCH_SOUTH && (u < 11.2 || v < 20) ? 'gallery' : 'church', u };
+    const name = v < REFECTORY_NORTH ? 'refectory' : v < CHURCH_SOUTH && (u < 11.2 || v < 20) ? 'galleries' : 'church';
+    return name === this.part ? { name, u } : null;
   }
 }
