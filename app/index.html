@@ -76,9 +76,8 @@
         <button id="tour-previous" class="tour-jump"><span aria-hidden="true">‹</span><span class="tour-jump-name" id="tour-previous-name"></span></button>
         <div class="tour-status">
           <div class="tour-text"><span id="tour-place"></span><span id="tour-left"></span></div>
-          <div class="seek" id="tour-track" role="slider" tabindex="0" aria-label="Avancement dans la visite" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="seek" id="tour-track" role="slider" tabindex="0" aria-label="Avancement dans l'étape" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
             <div class="tour-track"><div id="tour-fill"></div></div>
-            <div class="seek-ticks" id="tour-ticks"></div>
             <div class="seek-thumb" id="tour-thumb"></div>
             <div class="seek-tip" id="tour-tip" hidden></div>
           </div>
@@ -159,6 +158,7 @@
     <p class="church-note" id="church-note" role="status" hidden><strong>Église reconstituée&nbsp;: une interprétation</strong> Ce n’est pas la vraie église. Voûtes, toits, façade, vitraux et mobilier sont supposés.</p>
 
     <aside class="tour-hint" id="tour-hint" hidden>
+      <button id="tour-hint-close" class="icon" aria-label="Fermer ce message" title="Fermer ce message">×</button>
       <p class="desktop">Regardez autour de vous quand vous voulez&nbsp;: glissez dans l’image ou utilisez les flèches. La voix continue, et un bouton vous ramène à la visite.</p>
       <p class="touch">Glissez le doigt quand vous voulez pour regarder autour de vous. La voix continue, et un bouton vous ramène à la visite.</p>
     </aside>

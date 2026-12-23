@@ -187,11 +187,12 @@ Dans un lieu qui a des plans de coupe (`views`), `viewAt` choisit entre la march
 - **Glisser dans l'image, zoomer ou se déplacer :** le visiteur prend la caméra et la voix continue, voir [Prendre la main](#prendre-la-main--takeover-resumetour). Choisir un lieu quitte la visite : `stopTour` mémorise alors `tourLeftAt` (lieu, instant, position, regard, allure), et le bouton « Reprendre la visite » y ramène.
 - **Choix dans « Se rendre à » :** oublie ce point de reprise (`forgetTour`).
 
-### Recherche dans la visite : `seekTour`, `setupSeek`
+### Recherche dans l'étape : `seekTour`, `setupSeek`
 
-La barre fonctionne comme celle d'une vidéo, avec une bulle indiquant l'instant et le lieu. `tourMoment` convertit des secondes de visite en un lieu et un instant, `tourClock` fait l'inverse.
+La barre fonctionne comme celle d'une vidéo, avec une bulle indiquant l'instant. Elle couvre le lieu en cours, pas toute la visite : `tourClock` donne l'instant dans ce lieu, `stopLength` sa durée.
 
-- Dans la même chaîne, à moins de `SEEK_KEEP_PLACE` (6 s) : saut direct.
+- À moins de `SEEK_KEEP_PLACE` (6 s) : saut direct.
+- Plus loin, en couleurs : fondu enchaîné.
 - Sinon : passage par le fondu.
 - Au clavier : flèches gauche et droite, ±10 s (`SEEK_KEY_STEP`).
 

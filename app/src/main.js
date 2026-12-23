@@ -857,7 +857,8 @@ let tourLeftAt = null;
 const tourResume = document.getElementById('tour-resume');
 const tourPause = document.getElementById('tour-pause');
 const tourHint = document.getElementById('tour-hint');
-const TOUR_HINT_TIME = 14000;
+const TOUR_HINT_TIME = 7000;
+let tourHintTimer = 0;
 let tourHintSeen = false;
 
 function showTourButton() {
@@ -954,18 +955,28 @@ function startTour() {
   fovGoal = tourFov();
   showTourButton();
   drawRoute();
-  buildTourTicks();
   document.getElementById('stations-row').hidden = true;
   tourProgress.hidden = false;
-  tourHint.hidden = tourHintSeen;
-  setTimeout(() => { tourHint.hidden = true; }, TOUR_HINT_TIME);
+  showTourHint();
   showTourProgress();
+}
+
+// Once, for a few seconds, unless the visitor closes it first.
+function showTourHint() {
+  if (tourHintSeen) return;
+  tourHint.hidden = false;
+  clearTimeout(tourHintTimer);
+  tourHintTimer = setTimeout(closeTourHint, TOUR_HINT_TIME);
+}
+
+function closeTourHint() {
+  tourHintSeen = true;
+  tourHint.hidden = true;
 }
 
 function stopTour() {
   if (!tour) return;
-  tourHintSeen = true;
-  tourHint.hidden = true;
+  closeTourHint();
   const index = tour.target ?? tour.index;
   if (index >= 0) {
     tourLeftAt = {
@@ -997,8 +1008,7 @@ function takeOver() {
     freezeLayer.classList.remove('held');
     tour.phase = 'walking';
   }
-  tourHintSeen = true;
-  tourHint.hidden = true;
+  closeTourHint();
   tour.free = true;
   tour.ended = false;
   tour.glide = null;
@@ -1107,41 +1117,21 @@ function towards(button, nameBox, stop) {
   }
 }
 
-const tourLength = () => tour.stops.reduce((sum, stop) => sum + stop.to - stop.from, 0);
+// The bar covers the place being told, not the whole visit: a small gesture is enough to hear a sentence again.
+const shownStop = () => Math.max(tour.target ?? tour.index, 0);
+const stopLength = (index) => tour.stops[index].to - tour.stops[index].from;
 
-// Seconds into the whole visit, at the pace it was planned for.
+// Seconds into the place, at the pace it was planned for.
 function tourClock() {
-  const index = tour.target ?? tour.index;
-  if (index < 0) return 0;
-  const before = tour.stops.slice(0, index).reduce((sum, stop) => sum + stop.to - stop.from, 0);
+  const index = shownStop();
   const time = tour.target !== undefined ? tour.resumeAt ?? tour.stops[index].from : tour.time;
-  return before + THREE.MathUtils.clamp(time - tour.stops[index].from, 0, tour.stops[index].to - tour.stops[index].from);
-}
-
-function tourMoment(seconds) {
-  let rest = THREE.MathUtils.clamp(seconds, 0, tourLength() - 0.01);
-  for (const [index, stop] of tour.stops.entries()) {
-    if (rest < stop.to - stop.from) return { index, time: stop.from + rest };
-    rest -= stop.to - stop.from;
-  }
-  return { index: 0, time: tour.stops[0].from };
+  return THREE.MathUtils.clamp(time - tour.stops[index].from, 0, stopLength(index));
 }
 
 const formatClock = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 
-function buildTourTicks() {
-  const total = tourLength();
-  let sum = 0;
-  document.getElementById('tour-ticks').replaceChildren(...tour.stops.slice(0, -1).map((stop) => {
-    sum += stop.to - stop.from;
-    const tick = document.createElement('i');
-    tick.style.left = `${(sum / total) * 100}%`;
-    return tick;
-  }));
-}
-
-function showTourPosition(seconds) {
-  const share = seconds / tourLength();
+function showTourPosition(seconds, index) {
+  const share = seconds / stopLength(index);
   tourFill.style.transform = `scaleX(${share})`;
   tourThumb.style.left = `${share * 100}%`;
   tourTrack.setAttribute('aria-valuenow', String(Math.round(share * 100)));
@@ -1154,8 +1144,8 @@ function showTourProgress() {
   const shown = tour.target ?? Math.max(tour.index, 0);
   towards(tourPrevious, tourPreviousName, tour.stops[(shown - 1 + count) % count]);
   towards(tourNext, tourNextName, tour.stops[(shown + 1) % count]);
-  const clock = `${formatClock(tourClock())} / ${formatClock(tourLength())}`;
-  if (seeking === null) showTourPosition(tourClock());
+  const clock = `${formatClock(tourClock())} / ${formatClock(stopLength(shown))}`;
+  if (!seeking) showTourPosition(tourClock(), shown);
   if (tour.target !== undefined || !stop) {
     setText(tourPlace, tour.target !== undefined
       ? `Lieu ${tour.target + 1} sur ${count} : ${placeTexts.places[tour.stops[tour.target].id].title}`
@@ -1168,22 +1158,30 @@ function showTourProgress() {
     : tour.phase === 'walking' ? clock : 'chargement…');
 }
 
-// Go to any moment of the visit, as in a video: on foot's distance away it simply jumps, otherwise through the fade.
+// Go to any moment of the place, as in a video.
 const SEEK_KEEP_PLACE = 6;
 const SEEK_KEY_STEP = 10;
+// The very end would already be the next place.
+const SEEK_END = 0.5;
+// The place whose bar is being dragged, and how far: the tour may reach the next one in the meantime.
 let seeking = null;
-function seekTour(seconds) {
-  const { index, time } = tourMoment(seconds);
-  const here = tour.stops[tour.index];
-  const there = tour.stops[index];
+function seekTour(index, seconds) {
+  const stop = tour.stops[index];
+  const time = stop.from + THREE.MathUtils.clamp(seconds, 0, stopLength(index) - SEEK_END);
   closeDetail();
   const wasFree = giveBack();
-  if (!wasFree && tour.phase === 'walking' && tour.target === undefined && here?.chain === there.chain && Math.abs(time - tour.time) < SEEK_KEEP_PLACE) {
-    tour.index = index;
+  const near = Math.abs(time - tour.time) < SEEK_KEEP_PLACE;
+  if (!wasFree && tour.phase === 'walking' && tour.target === undefined && tour.index === index && (near || colorShown)) {
+    // In colour, nothing is left to load: a dissolve is enough.
+    if (!near) {
+      holdLastPicture();
+      colorDissolveAt = performance.now();
+    }
     tour.time = time;
-    setCurrentPlace(there.id);
+    tour.warmed = false;
     placeOnTour();
     cueVoice();
+    dirty = true;
   } else {
     tour.target = index;
     tour.resumeAt = time;
@@ -1192,53 +1190,51 @@ function seekTour(seconds) {
   showTourProgress();
 }
 
+document.getElementById('tour-hint-close').addEventListener('click', closeTourHint);
+
 function setupSeek() {
   const tip = document.getElementById('tour-tip');
-  const secondsAt = (event) => {
+  const secondsAt = (event, index) => {
     const box = tourTrack.getBoundingClientRect();
-    return THREE.MathUtils.clamp((event.clientX - box.left) / box.width, 0, 1) * tourLength();
+    return THREE.MathUtils.clamp((event.clientX - box.left) / box.width, 0, 1) * stopLength(index);
   };
-  const showTip = (seconds) => {
+  const showTip = (seconds, index) => {
     const box = tourTrack.getBoundingClientRect();
-    tip.textContent = `${formatClock(seconds)} · ${placeTexts.places[tour.stops[tourMoment(seconds).index].id].title}`;
+    tip.textContent = formatClock(seconds);
     tip.hidden = false;
-    const half = tip.offsetWidth / 2;
-    const share = seconds / tourLength();
-    // Stays over the bar, and on screen at both ends.
-    tip.style.left = `${THREE.MathUtils.clamp(share * box.width, half - box.left + 8, innerWidth - box.left - half - 8)}px`;
+    tip.style.left = `${(seconds / stopLength(index)) * box.width}px`;
+  };
+  const drag = (event, index) => {
+    seeking = { index, seconds: secondsAt(event, index) };
+    showTourPosition(seeking.seconds, index);
+    showTip(seeking.seconds, index);
   };
   tourTrack.addEventListener('pointerdown', (event) => {
     if (!tour) return;
     tourTrack.setPointerCapture(event.pointerId);
-    seeking = secondsAt(event);
-    showTourPosition(seeking);
-    showTip(seeking);
+    drag(event, shownStop());
   });
   tourTrack.addEventListener('pointermove', (event) => {
     if (!tour) return;
-    const seconds = secondsAt(event);
-    showTip(seconds);
-    if (seeking !== null) {
-      seeking = seconds;
-      showTourPosition(seconds);
-    }
+    if (seeking) drag(event, seeking.index);
+    else showTip(secondsAt(event, shownStop()), shownStop());
   });
   tourTrack.addEventListener('pointerup', () => {
-    if (!tour || seeking === null) return;
-    const seconds = seeking;
+    if (!tour || !seeking) return;
+    const { index, seconds } = seeking;
     seeking = null;
     tip.hidden = true;
-    seekTour(seconds);
+    seekTour(index, seconds);
   });
   tourTrack.addEventListener('pointercancel', () => {
     seeking = null;
     tip.hidden = true;
   });
-  tourTrack.addEventListener('pointerleave', () => { if (seeking === null) tip.hidden = true; });
+  tourTrack.addEventListener('pointerleave', () => { if (!seeking) tip.hidden = true; });
   tourTrack.addEventListener('keydown', (event) => {
     if (!tour || (event.code !== 'ArrowLeft' && event.code !== 'ArrowRight')) return;
     event.preventDefault();
-    seekTour(tourClock() + (event.code === 'ArrowLeft' ? -SEEK_KEY_STEP : SEEK_KEY_STEP));
+    seekTour(shownStop(), tourClock() + (event.code === 'ArrowLeft' ? -SEEK_KEY_STEP : SEEK_KEY_STEP));
   });
 }
 
@@ -2325,7 +2321,7 @@ function setupMusic() {
 const GUIDE_STEPS = [
   { target: '#tour', title: 'La visite guidée', text: 'Lance un parcours commenté de toute l’abbaye, et le met en pause à tout moment. Glissez dans l’image ou déplacez-vous pour prendre la main : la voix continue de raconter le lieu, et ce bouton vous ramène ensuite là où en est le guide.' },
   { target: '#tour-pause', title: 'La pause', text: 'Arrête la visite et la voix, puis les fait repartir au même endroit. La barre d’espace fait de même. Vous pouvez aussi prendre la main, en glissant dans l’image : la voix continue, et un bouton vous ramène là où en est le guide.' },
-  { target: '#tour-progress', title: 'L’avancement de la visite', text: 'Comme pour une vidéo, glissez le curseur jaune pour aller à n’importe quel moment. De chaque côté, les boutons mènent au lieu précédent et au lieu suivant.' },
+  { target: '#tour-progress', title: 'L’avancement de l’étape', text: 'Comme pour une vidéo, glissez le curseur jaune pour avancer ou reculer dans l’étape en cours. De chaque côté, les boutons mènent au lieu précédent et au lieu suivant.' },
   { target: '.speed', title: 'La vitesse de défilement', text: 'Règle l’allure de la visite guidée ou de vos déplacements. La molette de la souris et les touches + et − font de même. Sur un pavé tactile, pincer zoome dans l’image.' },
   { target: '#vr-open', title: 'Le casque de réalité virtuelle', text: 'Passe la visite dans le casque et la commande aux manettes. Une aide y rappelle chaque bouton.' },
   { target: '#story-toggle', title: 'Les explications', text: 'Affiche un court texte sur le lieu où vous êtes, avec une version détaillée à la demande. La visite guidée attend pendant la lecture du texte détaillé.' },
