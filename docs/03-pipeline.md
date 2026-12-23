@@ -22,6 +22,7 @@ Vue d'ensemble :
 | `speck_mask.py` | Masque des points isolés et des boules d'échos | Local | `speck-mask.bin` |
 | `plan_tour.py` | Calcule le parcours | Local | `pipeline/tour_plan.json` |
 | `aim_tour.py` | Dirige la caméra vers ce que dit la voix, ajoute le vol d'ouverture | Local | `tour.json` |
+| `split_church.mjs` | Range l'abbaye reconstituée par bâtiment et ajoute un muret entre le sol des galeries et le terrain actuel, une fois à chaque nouvel export | Local | `color/eglise.bin`, `eglise.json` |
 | `make_voice.py` | Enregistre la voix off et la cale sur le parcours | Local | `voice/*.mp3` |
 | `make_photos.py` | Recadre et réduit les photos | Local | `photos/*.jpg`, `photos.json` |
 | `make_captions.py` | Date les sous-titres, les chiffres et les photos sur la voix | Local | `captions.json` |
@@ -205,7 +206,7 @@ python pipeline/aim_tour.py
 - **`CUES`** : pour chaque lieu, les premiers mots d'une phrase et le point à regarder à partir de là. `None` rend le regard au plan. Le mouvement commence 1,6 s avant la phrase (`EARLY`) et ne dépasse pas 21° par seconde.
 - **`PACES`** : où la marche attend, ou prend de l'avance, pour rester devant ce qui est décrit.
 - **`FLIGHT`, `FLIGHT_LOOKS`** : le vol d'ouverture, position et point regardé, seconde par seconde.
-- **`VIEWS`** : des plans de coupe, quand la voix parle d'autre chose que du lieu. Chacun donne la phrase qui l'amène, la position et le point regardé au début et à la fin. `None` revient à la marche. `CHURCH`, `GALLERIES` et `REFECTORY` relèvent l'abbaye reconstituée, avec la mention qui correspond. La voix dit alors que c'est une interprétation. La coupe tombe 0,5 s avant la phrase (`CUT_EARLY`).
+- **`VIEWS`** : des plans de coupe, quand la voix parle d'autre chose que du lieu. Chacun donne la phrase qui l'amène, la position et le point regardé au début et à la fin. `None` revient à la marche. `CHURCH`, `GALLERIES` et `REFECTORY` relèvent chacun un bâtiment reconstitué, et lui seul, avec la mention qui correspond. La voix dit alors que c'est une interprétation. La coupe tombe 0,5 s avant la phrase (`CUT_EARLY`).
 - **`LAST_LOOK`** : un lieu suivi d'un fondu se termine 3 s après le dernier mot.
 - **`voice_times.json`** : la date de chaque phrase, tirée des enregistrements bruts. Il est réécrit quand `data/voice/` est présent. Après une modification du texte, relancer le script.
 

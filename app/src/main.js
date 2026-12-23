@@ -2124,10 +2124,10 @@ function watchChurch(now, here) {
   // No place yet while the tour is about to start.
   const stop = tour?.phase === 'loading' ? undefined : tour?.stops[tour.index];
   const told = stop && viewAt(stop, tour.time)?.church;
-  const standing = Boolean(told && here === 'outside' && colorScene.church);
+  const standing = told && here === 'outside' && colorScene.church ? told : null;
   if (told && !standing && !headset?.active) tellColor(colorWanted ? 'churchLate' : 'churchColour');
   if (standing) {
-    const [title, text] = REBUILT_NOTES[told];
+    const [title, text] = REBUILT_NOTES[standing];
     setText(document.getElementById('church-note-title'), title);
     setText(document.getElementById('church-note-text'), text);
   }
@@ -2138,7 +2138,7 @@ function watchChurch(now, here) {
   }
   colorScene.raiseChurch(standing);
   churchNote.hidden = !standing;
-  document.body.classList.toggle('church-standing', standing);
+  document.body.classList.toggle('church-standing', Boolean(standing));
   if (standing) colorNote.hidden = true;
   dirty = true;
 }

@@ -36,7 +36,7 @@ Dans `app/src/color/`, livré avec le site. Il vient du projet « Visite libre d
 | `scene.json` | 8 Ko | Index des morceaux, soleil et réglages |
 | `scene.bin` | 30,0 Mo | Surfaces et feuillages, compressés par meshoptimizer |
 | `ground.bin` | 2,3 Mo | Hauteur et nature du sol |
-| `eglise.bin`, `eglise.json` | 5,5 Mo | L'église, trois galeries du cloître et le grand réfectoire reconstitués : surfaces, puis la hauteur du sol et le masque des ruines qu'ils recouvrent |
+| `eglise.bin`, `eglise.json` | 5,5 Mo | L'église, trois galeries du cloître et le grand réfectoire reconstitués : surfaces rangées par bâtiment (`parts` : début, longueur, longueur sans les vitraux), puis la hauteur du sol et le masque des ruines qu'ils recouvrent |
 | `eglise-enduit.jpg`, `eglise-granit.jpg` | 0,2 et 0,3 Mo | Ses matières |
 | `salles.json` | 1 Ko | Index des salles : position, échelle, tailles des morceaux |
 | `boutique.bin`, `saint-benoit.bin` | 1,1 et 0,9 Mo | Surfaces de chaque salle, puis une carte d'obstacles que le site n'utilise pas |
