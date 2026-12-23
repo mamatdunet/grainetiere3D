@@ -108,9 +108,9 @@ PACES = {
 
 # Where the voice leaves the place it is in: other views of the abbey, cut in like in a film. For each, the first words
 # it is shown on, then where the camera starts and ends, and what it looks at when it starts and ends.
-# None gives the picture back to the walk. CHURCH raises the church as it may have stood (see church.js), around the
+# None gives the picture back to the walk. CHURCH, GALLERIES and REFECTORY raise what is lost as it may have stood (see church.js), around the
 # walk or in the view that follows: only while the voice describes it, after it has said that it is a hypothesis.
-CHURCH = "church"
+CHURCH, GALLERIES, REFECTORY = REBUILT = ("church", "galleries", "refectory")
 VIEWS = {
     "cloitre": [
         ("Celle de l’ouest", (-15.6, 9, 0), (-15.3, 14.5, 0), (-13.6, 24, 0), (-13.2, 27, 0)),
@@ -224,7 +224,7 @@ def views(place, times):
             for words, *shot in VIEWS.get(place["id"], [])]
     shown = []
     for (begin, shot), end in zip(cues, [*(t for t, _ in cues[1:]), length]):
-        church = {"church": True} if shot[0] == CHURCH else {}
+        church = {"church": shot[0]} if shot[0] in REBUILT else {}
         shot = shot[1:] if church else shot
         if shot in ([], [None]):
             shown.append({"from": round(begin - CUT_EARLY, 2), **church})

@@ -21,7 +21,9 @@ const GROUND = { width: 500, depth: 475, x: -49.9, y: -39.9, step: 0.2, bytes: 9
 const GROUND_MATERIAL = 5;
 const EXPOSURE_ABOVE = 0.66;
 const ABOVE_GROUND = 6;
-const CHURCH_EXPOSURE = { choir: 9, nave: 9 };
+// Higher than this, in metres, the eye is out of the rebuilt rooms.
+const ROOF = 9;
+const CHURCH_EXPOSURE = { choir: 9, nave: 9, gallery: 2.6, refectory: 17 };
 // The abbey's own axes, turned from those of the survey.
 const ABBEY_TURN = -0.3316;
 // The rooms: vertices of 12 bytes, u16 position ×3, padding, u16 place in the photographs ×2.
@@ -451,8 +453,9 @@ export class ColorScene {
   // As the eye does, the exposure follows the light of the place: brighter under a roof than in the garth.
   wantedExposure({ x, y, z }) {
     // Under the vaults, darker and darker away from the windows of the choir.
-    const along = this.standing ? this.church.along({ x, y }) : null;
-    if (along !== null) return CHURCH_EXPOSURE.choir + CHURCH_EXPOSURE.nave * THREE.MathUtils.clamp((13 - along) / 12, 0, 1);
+    const room = this.standing && z < ROOF ? this.church.roomAt({ x, y }) : null;
+    if (room?.name === 'church') return CHURCH_EXPOSURE.choir + CHURCH_EXPOSURE.nave * THREE.MathUtils.clamp((13 - room.u) / 12, 0, 1);
+    if (room) return CHURCH_EXPOSURE[room.name];
     if (z - this.onGround(this.heights, 1, 0, x, y) > ABOVE_GROUND) return EXPOSURE_ABOVE;
     const light = 2 * (this.onGround(this.tint, 4, 1, x, y) / 255) ** 2;
     return THREE.MathUtils.clamp(0.57 * (0.75 / Math.max(light, 0.03)) ** 0.42, 0.52, 1.5);

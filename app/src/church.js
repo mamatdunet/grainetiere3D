@@ -1,5 +1,6 @@
-// The church as it may have stood, before it was pulled down after 1806. A hypothesis, not a survey: the plan follows
-// the walls measured by laser and the heights come from old prints, the rest is supposed. The page says so whenever it
+// What the abbey has lost, as it may have stood: the church, pulled down after 1806, three galleries of the cloister and
+// the great refectory. A hypothesis, not a survey: the plan follows the walls measured by laser, the heights of the
+// church come from old prints and the arcades from the west gallery, the rest is supposed. The page says so whenever it
 // is shown. It is added to the coloured scene, in the same coordinates, and a mask hides the ruins it stands on.
 import * as THREE from 'three';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
@@ -8,10 +9,13 @@ import { FILES } from './color-files.js';
 
 const VERTEX_BYTES = 16;
 // The mask and the heights of the floor: one value every 10 cm, along the abbey's own axes.
-const GRID = { width: 630, depth: 350, step: 0.1 };
+const GRID = { width: 630, depth: 700, step: 0.1 };
 const ABBEY_TURN = -0.3316;
 // West of this, in metres along the church, one is still outside the front.
 const FRONT = -22.6;
+// And the walls between the rooms, from south to north.
+const REFECTORY_NORTH = -5.4;
+const CHURCH_SOUTH = 29.45;
 
 async function read(name, as) {
   const response = await fetch(FILES[`./color/${name}`]);
@@ -53,7 +57,7 @@ export class Church {
     const grids = data.subarray(vertexBytes + indexBytes + (2 * columns * rows) / 8);
     this.corner = [west, south];
     this.floor = grids.slice(0, cells);
-    this.mask = new THREE.DataTexture(grids.slice(cells, 2 * cells), GRID.width, GRID.depth, THREE.RedFormat, THREE.UnsignedByteType);
+    this.mask = new THREE.DataTexture(grids.slice(cells, 3 * cells), GRID.width, GRID.depth, THREE.RGFormat, THREE.UnsignedByteType);
     this.mask.minFilter = this.mask.magFilter = THREE.LinearFilter;
     this.mask.needsUpdate = true;
   }
@@ -72,13 +76,15 @@ export class Church {
     return new Church(plan, new Uint8Array(data), textures.slice(0, 2), material, box);
   }
 
-  // How far along the church a point is, in metres from west to east, if it is over its floor; null elsewhere.
-  along({ x, y }) {
+  // Which of the rebuilt rooms a point is over, and how far it is from west to east, in metres; null elsewhere.
+  roomAt({ x, y }) {
     const u = x * Math.cos(ABBEY_TURN) + y * Math.sin(ABBEY_TURN);
     const v = -x * Math.sin(ABBEY_TURN) + y * Math.cos(ABBEY_TURN);
     const i = Math.floor((u - this.corner[0]) / GRID.step);
     const j = Math.floor((v - this.corner[1]) / GRID.step);
     if (u < FRONT || i < 0 || j < 0 || i >= GRID.width || j >= GRID.depth) return null;
-    return this.floor[j * GRID.width + i] ? u : null;
+    if (!this.floor[j * GRID.width + i]) return null;
+    if (v < REFECTORY_NORTH) return { name: 'refectory', u };
+    return { name: v < CHURCH_SOUTH && (u < 11.2 || v < 20) ? 'gallery' : 'church', u };
   }
 }

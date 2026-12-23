@@ -2052,6 +2052,12 @@ function setupCredits() {
 const colorButton = document.getElementById('color');
 const colorNote = document.getElementById('color-note');
 const churchNote = document.getElementById('church-note');
+// What is told of the rebuilt parts for as long as they stand, by the part the voice describes (see VIEWS in aim_tour.py).
+const REBUILT_NOTES = {
+  church: ['Église reconstituée : une interprétation', 'Ce n’est pas la vraie église. Voûtes, toits, façade, vitraux et mobilier sont supposés.'],
+  galleries: ['Galeries reconstituées : une interprétation', 'Ce ne sont pas les vraies galeries. Elles sont imaginées d’après celle de l’ouest.'],
+  refectory: ['Réfectoire reconstitué : une interprétation', 'Ce n’est pas le vrai réfectoire. Voûtes, toit, fenêtres et mobilier sont supposés.'],
+};
 const COLOR_NOTE_TIME = 7000;
 const COLOR_DISSOLVE_WAIT = 1200;
 const COLOR_NOTES = {
@@ -2059,8 +2065,8 @@ const COLOR_NOTES = {
   shown: 'Couleurs, végétation et une partie des toitures sont interprétées, à partir du relevé laser.',
   inside: 'Salle habillée avec des photos de l’abbaye. Ce qu’elles ne montrent pas est reconstitué.',
   room: 'Cette salle n’est pas prête en couleurs : la voici dans le relevé laser.',
-  churchColour: 'L’église reconstituée ne se voit que dans la visite en couleurs.',
-  churchLate: 'L’église reconstituée est encore en chargement.',
+  churchColour: 'L’abbaye reconstituée ne se voit que dans la visite en couleurs.',
+  churchLate: 'L’abbaye reconstituée est encore en chargement.',
   failed: 'La version en couleurs n’a pas pu être chargée. La visite continue dans le relevé laser.',
 };
 const colorNotesSeen = new Set();
@@ -2112,14 +2118,19 @@ function watchColor(now) {
   else if (colorWanted && !headset?.active && !COLOR_ROOMS[currentPlace]) tellColor('room');
 }
 
-// The church as it may have stood, raised while the voice describes it, whoever holds the camera. Never without the
+// The church, the galleries and the refectory as they may have stood, raised while the voice describes it, whoever holds the camera. Never without the
 // words that say it is only a hypothesis.
 function watchChurch(now, here) {
   // No place yet while the tour is about to start.
   const stop = tour?.phase === 'loading' ? undefined : tour?.stops[tour.index];
-  const told = Boolean(stop && viewAt(stop, tour.time)?.church);
+  const told = stop && viewAt(stop, tour.time)?.church;
   const standing = Boolean(told && here === 'outside' && colorScene.church);
   if (told && !standing && !headset?.active) tellColor(colorWanted ? 'churchLate' : 'churchColour');
+  if (standing) {
+    const [title, text] = REBUILT_NOTES[told];
+    setText(document.getElementById('church-note-title'), title);
+    setText(document.getElementById('church-note-text'), text);
+  }
   if (!colorScene || standing === colorScene.standing) return;
   if (here && here === colorShown) {
     holdLastPicture();

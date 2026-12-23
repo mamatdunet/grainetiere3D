@@ -11,8 +11,11 @@ float vn(vec3 p){ivec3 i=ivec3(floor(p));vec3 f=fract(p);f=f*f*(3.-2.*f);
 float ombreA(vec3 p){vec4 q=matO*vec4(p,1.);vec3 s=q.xyz*.5+.5;if(s.x<.002||s.y<.002||s.x>.998||s.y>.998)return 1.;
  vec2 t=s.xy/pas-.5,i=floor(t),f=t-i;float a=0.,w=0.;for(int y=-1;y<=2;y++)for(int x=-1;x<=2;x++){vec2 d=1.9-abs(vec2(x,y)-f);if(d.x<=0.||d.y<=0.)continue;float k=d.x*d.y;w+=k;a+=k*step(s.z,texture(ombre,(i+vec2(x,y)+.5)*pas).r);}return a/w;}
 vec2 enUV(vec2 p){return vec2(p.x*.94552-p.y*.32556,p.x*.32556+p.y*.94552);}
-float masq(vec3 p){if(restit<.5||p.z<-3.)return 0.;vec2 t=(enUV(p.xy)-vec2(-27.5,18.5))/vec2(63.,35.);return t.x>0.&&t.y>0.&&t.x<1.&&t.y<1.?textureLod(masque,t,0.).r:0.;}
-bool cache(vec3 p){return masq(p)>.24;}
+vec2 masq2(vec3 p){if(restit<.5||p.z<-3.)return vec2(0.);vec2 t=(enUV(p.xy)-vec2(-27.5,-16.5))/vec2(63.,70.);return t.x>0.&&t.y>0.&&t.x<1.&&t.y<1.?textureLod(masque,t,0.).rg:vec2(0.);}
+float masq(vec3 p){return masq2(p).r;}
+bool debris(vec3 p){vec2 q=enUV(p.xy);return restit>.5&&p.z>1.5&&q.x>-21.4&&q.x<4.3&&q.y>-20.&&q.y<-15.;}
+bool cache(vec3 p){vec2 m=masq2(p);return m.r>.24||(m.g>.5&&p.z<1.6);}
+float sousToit(vec3 p){if(restit<.5||p.z>4.3)return 1.;vec2 q=enUV(p.xy);if(q.x<-15.3||q.y<-4.3||q.y>30.2||q.x>12.7)return 1.;float e=11.3-.0396*(q.y-24.)-q.x,n=29.4-q.y,s=q.y+4.,d=min(max(e,-.3),min(max(n,-.3),max(s,-.3)));if(d>4.4||p.z>4.25-.56*max(d,0.))return 1.;return mix(.30,.75,smoothstep(1.5,4.4,d));}
 vec3 brume(vec3 c,vec3 p){vec3 d=p-cam;float l=length(d);d/=l;float h=1.-exp(-max(l-45.,0.)*.00095),s=clamp(dot(d,L),0.,1.);return mix(c,(vec3(.62,.70,.80)+vec3(.55,.36,.12)*s*s*s)*.85,h);}
 vec3 ton(vec3 c){c*=expo;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);c=pow(clamp(c,0.,1.),vec3(1./2.2));float g=dot(c,vec3(.333));c=mix(vec3(g),c,.9);return mix(c,c*c*(3.-2.*c),.22);}
 const vec3 SOL=vec3(2.9,2.65,2.28);const float CIEL=1.55;const vec3 FOND=vec3(.115,.108,.095);
@@ -25,7 +28,7 @@ void main(){P=lo+pos*sp;N=nor;A=alb*alb;B=amb*amb*2.;M=int(mat+.5);gl_Position=p
 
 export const SURFACE_FRAGMENT = /* glsl */ `in vec3 P,N,A,B;flat in int M;out vec4 o;
 float fb(vec3 p,float s,float fp){float r=0.,a=.55;for(int i=0;i<3;i++){float k=clamp(1.4-2.2*fp*s,0.,1.);if(k<=0.)break;r+=a*k*(vn(p*s)-.5);s*=2.13;a*=.6;}return r*2.;}
-void main(){if(masq(P)>(M==5?.75:.24))discard;vec3 n=normalize(N);float fp=length(P-cam)*pas0,k=1.,b=0.;vec3 a=A;
+void main(){vec2 mq=masq2(P);if(debris(P)||mq.r>(M==5?.75:.24)||(mq.g>.5&&M>3))discard;vec3 n=normalize(N);float fp=length(P-cam)*pas0,k=1.,b=0.;vec3 a=A;
  if(M==0){
   #ifdef FIN
   float fd=clamp(1.6-fp*14.,0.,1.);if(fd>0.){vec3 p=P*vec3(2.3,2.3,4.6);vec3 q=p*1.4;p.x+=vn(q)*.6;p.z+=vn(q+vec3(9,4,7))*.6;ivec3 c=ivec3(floor(p));float d1=9.,d2=9.,id=0.;
@@ -40,7 +43,7 @@ void main(){if(masq(P)>(M==5?.75:.24))discard;vec3 n=normalize(N);float fp=lengt
  if(M!=1&&fp<.012){float s=M==2?60.:M==5?35.:38.;b=(vn((P+L*.35/s)*s)-vn(P*s))*clamp(1.5-fp*140.,0.,1.)*.9;}
  #endif
  float d=max(nl-b*sqrt(max(0.,1.-nl*nl)+.05),0.),s=d>0.?d*ombreA(P+L*.06+n*(nl>0.?.035:0.)):0.;
- o=vec4(ton(brume(a*max(k,0.)*((B*CIEL+FOND)*(1.-b*.35)+SOL*s),P)),1.);}
+ o=vec4(ton(brume(a*max(k,0.)*((B*CIEL+FOND)*sousToit(P)*(1.-b*.35)+SOL*s),P)),1.);}
 `;
 
 export const LEAF_VERTEX = /* glsl */ `in vec3 position;in vec3 ce;in vec3 ax;in vec3 bx;in float ta;in vec3 alb;in vec3 amb;uniform vec3 lo,sp;uniform mat4 viewMatrix,projectionMatrix;out vec3 P;out vec2 q;flat out vec3 C;
@@ -86,7 +89,7 @@ void main(){o=vec4(1.);}
 
 // The same for the ruins, less what the church stands on when it is shown.
 export const RUINS_DEPTH = /* glsl */ `in vec3 P;out vec4 o;
-void main(){if(cache(P))discard;o=vec4(1.);}
+void main(){if(cache(P)||debris(P))discard;o=vec4(1.);}
 `;
 
 export const CHURCH_VERTEX = /* glsl */ `in vec3 pos;in vec3 nor;in float mat;in vec3 amb;uniform vec3 lo,sp;uniform mat4 viewMatrix,projectionMatrix;out vec3 P,N,B;flat out int M;
@@ -108,9 +111,12 @@ void main(){vec3 n=normalize(N);vec2 nq=enUV(n.xy),pq=enUV(P.xy);vec3 q=vec3(pq,
  else if(M==12){a=vec3(.50,.44,.345)*mix(vec3(1.),tri(granit,q,w,.9),.95);float z=(q.z+.22)/.36,r=floor(z);float j=abs(m.z)<.6?max(trait(z,.012,fp/.36),trait(s/.62+.5*mod(r,2.),.006,fp/.62)*0.):0.;a*=(.88+.24*h1(ivec3(int(r),int(floor(q.x*.9)),int(floor(q.y*.9)))))*(1.-.42*j);}
  else if(M==3){vec2 h=normalize(vec2(-n.y,n.x)+1e-5);float t=dot(P.xy,h)/.21,l=length(vec2(dot(P.xy,normalize(n.xy+1e-5)),P.z))/.36,f=clamp(1.4-fp*14.,0.,1.);float id=h1(ivec3(int(floor(t)),int(floor(l)),1)),x=fract(t)-.5;a=vec3(.36,.17,.09)*(.72+.6*id)*mix(vec3(1.),vec3(1.05,.92,.8),h1(ivec3(int(floor(t)),int(floor(l)),5)));a*=mix(1.,(.62+.5*cos(x*6.28))*(.75+.25*smoothstep(0.,.18,fract(l))),f);n=normalize(n+vec3(h,0.)*sin(x*6.28)*.55*f);a*=.8+.4*vn(q*.8);}
  else if(M==13){vec2 t=q.xy/.17;ivec2 c=ivec2(floor(t));float id=h1(ivec3(c,2)),j=max(trait(t.x,.028,fp/.17),trait(t.y,.028,fp/.17));vec3 e=((c.x+c.y)&1)==0?vec3(.40,.175,.095):vec3(.29,.135,.08);if(id>.93)e=vec3(.16,.10,.075);a=e*(.78+.44*id)*mix(vec3(1.),tri(enduit,q,w,1.1),.6);a=mix(a,vec3(.30,.25,.19),j*.7);a*=.85+.3*vn(q*1.1);}
+ else if(M==17){vec2 t=q.xy/vec2(.82,.55);float r=floor(t.y);t.x+=.37*mod(r*1.7,2.)+.3*h1(ivec3(int(r),4,4));ivec2 c=ivec2(floor(t.x),r);float id=h1(ivec3(c,2)),j=max(trait(t.x,.010,fp/.82),trait(t.y,.014,fp/.55));a=vec3(.33,.295,.24)*mix(vec3(1.),tri(granit,q,w,.8),.9)*(.80+.4*id)*(.85+.3*vn(q*1.2));a=mix(a,vec3(.12,.115,.08),j*.75);}
  else if(M==15){a=vec3(.115,.062,.032)*(1.+.8*(vn(q*vec3(26.,26.,2.5))-.5))*(1.+.4*(vn(q*vec3(4.,4.,60.))-.5));}
  else a=vec3(.02);
- float nl=dot(n,L),d=max(nl,0.),e=d>0.?d*ombreA(P+L*.05+normalize(N)*.03):0.;bool in_=M==10||M==13||M==15||(M==12&&B.g<.13);vec3 c=a*(in_?B*vec3(1.09,1.01,.89)+SOL*vec3(.42,.38,.30)*e:B*CIEL+FOND+SOL*e);
+ float nl=dot(n,L),d=max(nl,0.),e=d>0.?d*ombreA(P+L*.05+normalize(N)*.03):0.;bool in_=M==10||M==13||((M==12||M==15)&&B.g<(q.y<20.?.03:.13));
+ bool abri=(M==11||M==12)&&q.z<4.3&&((q.y>29.3&&q.y<30.3&&q.x<11.8)||(q.x>11.25&&q.x<11.9&&q.y>20.)||(q.y>27.&&q.y<28.6&&q.x>8.5&&q.x<11.4&&q.z<-.2));
+ vec3 c=a*(abri?(B*CIEL+FOND)*sousToit(P)+SOL*e:in_?B*vec3(1.09,1.01,.89)+SOL*vec3(.42,.38,.30)*e:B*CIEL+FOND+SOL*e);
  if(M==13||M==15){vec3 v=normalize(cam-P),r=reflect(-v,n);float f=.03+.35*pow(1.-max(dot(v,n),0.),5.);c+=f*B*.55;}
  o=vec4(ton(brume(c,P)),1.);}
 `;
