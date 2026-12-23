@@ -62,7 +62,7 @@ Rien de ceci n'est un avis juridique. Ce sont des points à régler par les pers
 - **Préchargement :** sur ordinateur seulement, et lié à un navigateur et à une version du parcours.
 - **Tests :** aucun test automatisé.
 - **Fichiers hérités :** `build_octree.py` et l'essai `saint_benoit/` sur le Blob, qui ne servent plus. Le commentaire d'en-tête de `convert_zone.py` est à corriger.
-- **Fichier volumineux :** `main.js` tient en un seul fichier de 2 649 lignes, et le bundle dépasse 500 Ko (200 Ko compressé), ce qui provoque un avertissement sans conséquence au build.
+- **Fichier volumineux :** `main.js` tient en un seul fichier de 2 675 lignes, et le bundle dépasse 500 Ko (200 Ko compressé), ce qui provoque un avertissement sans conséquence au build.
 
 ## Masquer les silhouettes de l'équipe de relevé
 

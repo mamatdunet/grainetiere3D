@@ -4,7 +4,7 @@ Le code tient dans ces fichiers :
 
 | Fichier | Lignes | Contenu |
 | --- | --- | --- |
-| [`app/src/main.js`](../app/src/main.js) | 2 649 | Rendu, caméra, visite, ciel, interface |
+| [`app/src/main.js`](../app/src/main.js) | 2 675 | Rendu, caméra, visite, ciel, interface |
 | [`app/src/cloud.js`](../app/src/cloud.js) | 692 | Octree, sélection, chargement, filtres, mémoire |
 | [`app/src/music.js`](../app/src/music.js) | 101 | Lecteur audio |
 | [`app/src/voice.js`](../app/src/voice.js) | 67 | Voix off de la visite guidée |
@@ -358,6 +358,7 @@ Un enregistrement par lieu, fait pour durer autant que l'étape : une seconde de
 | Paramètre | Effet |
 | --- | --- |
 | `precharger=1` | Propose le préchargement. Budget porté à 16 M, curseur limité à 16. Ignoré sur écran tactile |
+| `lieu=<id>` | Ouvre la visite à ce lieu. L'adresse suit le lieu en cours (`showPlaceInAddress`) : il suffit de la copier pour le partager |
 | `detail=<millions>` | Fixe le budget de points, jusqu'à 40. Ignoré sur écran tactile. Désactive l'allègement |
 | `lieux=<id,id>` | Limite la visite à ces lieux |
 | `zone=<id>` | Démarre dans cette zone |

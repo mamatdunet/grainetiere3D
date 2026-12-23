@@ -962,12 +962,16 @@ function noteTour(now) {
   } catch { /* private mode */ }
 }
 
-// Makes the tour start where it was cut short. Nowhere is where the camera was: it comes back through the usual fade.
-function resumeCutShort() {
+// A shared address opens the visit at the place it names.
+const linkedPlace = tourPlan.places.find(({ id }) => id === options.get('lieu'))?.id;
+const startAt = cutShort ?? (linkedPlace && { place: linkedPlace, seconds: 0 });
+
+// Makes the tour start there. Nowhere is where the camera was: it comes through the usual fade.
+function startElsewhere() {
   const stops = tourStops();
-  const index = stops.findIndex(({ id }) => id === cutShort?.place);
+  const index = stops.findIndex(({ id }) => id === startAt?.place);
   if (index < 0) return;
-  tourLeftAt = { index, time: stops[index].from + cutShort.seconds, position: new THREE.Vector3(Infinity, 0, 0), yaw: 0, pitch: 0, pace: TOUR_SPEED };
+  tourLeftAt = { index, time: stops[index].from + startAt.seconds, position: new THREE.Vector3(Infinity, 0, 0), yaw: 0, pitch: 0, pace: TOUR_SPEED };
 }
 
 function forgetTour() {
@@ -1713,10 +1717,21 @@ function showPlaceTitle(text) {
   ];
 }
 
+// The address always names the place being visited: copied as it is, it opens the visit there (see linkedPlace).
+function showPlaceInAddress(id) {
+  if (cleanup) return;
+  const address = new URL(location.href);
+  for (const name of ['lieu', 'zone', 'station', 'yaw', 'pitch', 'vue']) address.searchParams.delete(name);
+  if (id) address.searchParams.set('lieu', id);
+  // Safari refuses too many changes in a row: the next place will do.
+  try { history.replaceState(history.state, '', address); } catch { /* see above */ }
+}
+
 function setCurrentPlace(id) {
   placeSeen = id;
   if (id === currentPlace) return;
   currentPlace = id;
+  showPlaceInAddress(id);
   showStory();
   drawRoute();
   if (tour && id) document.getElementById('zone').value = `${PLACE_PREFIX}${id}`;
@@ -2369,14 +2384,17 @@ function setupMusic() {
   if (cutShort && placeTexts.places[cutShort.place]) {
     document.querySelector('#enter-guided strong').textContent = '▶ Reprendre la visite';
     document.getElementById('guided-note').textContent = `Elle s'est interrompue ici : ${placeTexts.places[cutShort.place].title}.`;
+  } else if (linkedPlace) {
+    document.getElementById('guided-note').textContent = `À partir de ce lieu : ${placeTexts.places[linkedPlace].title}.`;
   }
-  const enter = ({ guided, inHeadset = false }) => {
+  document.getElementById('enter-beginning').hidden = !startAt || startAt.place === tourPlan.places[0].id;
+  const enter = ({ guided, inHeadset = false, fromBeginning = false }) => {
     welcome.hidden = true;
     // Kept back until now: on a phone it would sit half under the welcome card.
     document.getElementById('help').hidden = guided;
     if (guided) {
       voice.unlock();
-      resumeCutShort();
+      if (!fromBeginning) startElsewhere();
     }
     const colours = colorByDefault() ? setColor(true) : null;
     canvas.focus();
@@ -2384,7 +2402,15 @@ function setupMusic() {
     if (inHeadset) enterHeadset();
     if (guided) openTour(inHeadset ? null : colours);
     callForGuide();
+    if (!guided && linkedPlace) {
+      ready.then(() => {
+        const zone = document.getElementById('zone');
+        zone.value = `${PLACE_PREFIX}${linkedPlace}`;
+        zone.dispatchEvent(new Event('change'));
+      });
+    }
   };
+  document.getElementById('enter-beginning').addEventListener('click', () => enter({ guided: true, fromBeginning: true }));
   document.getElementById('enter-guided').addEventListener('click', () => enter({ guided: true }));
   document.getElementById('enter-headset').addEventListener('click', () => enter({ guided: true, inHeadset: true }));
   document.getElementById('enter-free').addEventListener('click', () => enter({ guided: false }));
