@@ -23,6 +23,7 @@ Vue d'ensemble :
 | `plan_tour.py` | Calcule le parcours | Local | `pipeline/tour_plan.json` |
 | `aim_tour.py` | Dirige la caméra vers ce que dit la voix, ajoute le vol d'ouverture | Local | `tour.json` |
 | `fly_drone.py` | Calcule le vol en drone, sans toucher les murs | Local, Node | `drone.json` |
+| `film_drone.mjs`, `edit_film.py` | Filment le vol image par image, puis le montent avec le son | Local, Node, Playwright, ffmpeg | Deux films, hors du dépôt |
 | `split_church.mjs` | Range l'abbaye reconstituée par bâtiment et ajoute un muret entre le sol des galeries et le terrain actuel, une fois à chaque nouvel export | Local | `color/eglise.bin`, `eglise.json` |
 | `make_voice.py` | Enregistre la voix off et la cale sur le parcours | Local | `voice/*.mp3` |
 | `make_photos.py` | Recadre et réduit les photos | Local | `photos/*.jpg`, `photos.json` |
@@ -222,8 +223,21 @@ Moins d'une minute, sans secret. Le modèle en couleurs devient une grille d'obs
 - **`OPENINGS`** : de vraies ouvertures que la grille de 20 cm bouche, ou que le relevé laisse à moitié fermées (porte de la boutique, fenêtre de la tour, porte est du passage, une arche). Le drone y frôle les bords.
 - **`CALM`** : la boutique et le haut de la tour, traversés lentement.
 - **`SHOP`, `NAMES`** : où changer de modèle, et quel nom afficher.
+- **`LEAN`, `MOST_LEAN`** : de combien le drone penche dans les virages, au plus 9°. Un vrai drone penche bien plus, mais c'est désagréable à regarder.
 
 À relancer si le modèle en couleurs change.
+
+### Le film du vol : `film_drone.mjs` et `edit_film.py`
+
+```bash
+cd app && npx vite build && npx vite preview --port 4180
+node pipeline/film_drone.mjs http://localhost:4180 <dossier> today 0/3
+python pipeline/edit_film.py <dossier> today film.mp4
+```
+
+`film_drone.mjs` ouvre le site construit et refait chaque image du vol en 1080p, 25 par seconde. C'est le modèle et la lumière du site, avec ce qu'une page n'a pas le temps de calculer : quatre fois plus de feuilles, plus d'herbe, le flou de mouvement, l'ombre au creux des murs, la lumière dans la poussière, l'éblouissement des fenêtres, l'objectif et le grain. Compter plusieurs heures sans carte graphique : `0/3`, `1/3` et `2/3` se partagent le travail, et une reprise saute les morceaux déjà faits. Avec des secondes à la fin (`today 0/1 3,14`), il ne fait que ces images, pour voir. Il retouche les shaders du site au passage, et s'arrête s'il ne les reconnaît plus.
+
+`edit_film.py` assemble les morceaux, ajoute le titre et fabrique le son. Le film de l'abbaye reconstituée porte tout du long la mention « Reconstitution : interprétation ». `ECHOES` dit quand le drone est sous un toit : à revoir si le trajet change. Les films ne sont pas dans le dépôt.
 
 ### Sous-titres, chiffres et photos : `make_captions.py`
 
