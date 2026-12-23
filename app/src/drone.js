@@ -6,6 +6,11 @@ const { rate } = laps;
 export const LAPS = ['today', 'rebuilt'];
 export const lengthOf = (lap) => (laps[lap].length - 1) / rate;
 
+// At a second of a lap: the room it is in, when that room has a model of its own, and what to call the place.
+const during = (spans, seconds) => spans.find(([, from, to]) => seconds >= from && seconds <= to)?.[0];
+export const roomAt = (lap, seconds) => during(laps.rooms[lap], seconds);
+export const nameAt = (lap, seconds) => during(laps.names[lap], seconds);
+
 // Where the drone is at a second of a lap: position, yaw, pitch and lean, on a smooth curve between the positions kept.
 export function poseAt(lap, seconds) {
   const keys = laps[lap];

@@ -30,6 +30,9 @@ ROOM = 1.3                       # metres: what is kept from the walls where the
 ABBEY, OVER_SHARE = (2, 14, 2), 0.6    # what is looked at from high up, and how much
 STRAIGHT = 20                    # points flown straight on at both ends of a lap
 TIGHT = 0.3                      # metres: never less
+SEARCHED = 400_000               # cells looked at before giving up on a way
+HOLD = 3                       # how much the way keeps to its stops
+SPIN = 2.1                       # radians per second: no faster turn, the eye would not follow
 RATE = 10                        # positions per second in the file
 GRAVITY = 9.81
 
@@ -38,18 +41,45 @@ HOME, HEADING, HOME_SPEED = (-40, -42, 22), (0.44, 0.88, -0.12), 7.0    # facing
 # left into the garth today; rebuilt, a door leads down to the galleries.
 CHURCH_IN = [HOME, (-28, -16, 14), (-25.4, 0, 4), (-25.2, 12, 2.4), (-26.5, 22, 3), (-32, 30, 4.5), (-33.5, 34.5, 3.2), (-29, 35.8, 1.8), (-23.4, 35.8, 1.2)]
 ROUTES = {
-    # Through the chapter house, then out by the gap in the ruins of the great refectory.
+    # The chapter house and the passage to the fields, over the roofs, the west gallery, the shop, and the top of the
+    # abbot's tower, in and out by its only open window.
     "today": [*CHURCH_IN, (-6, 35.8, 1.6), (12, 35.8, 2.5), (22.5, 35.8, 3.5), (18, 27, 5), (11.6, 25, 9), (3, 21, 2),
-              (3, 12, -0.4), (14, 12.2, -0.4), (20.4, 9.2, -0.4), (14, 6, -0.4), (5, 4, 0), (-3, -4, 0.8), (-3.6, -13.4, 0.9),
-              (0, -24, 4), (14, -38, 13), (6, -56, 20), (-24, -61, 23), HOME],
-    # The galleries and the great refectory have no other way out than the church: back by it, and around the whole abbey.
+              (3, 12, -0.4), (14, 12.2, -0.4), (20.4, 9.2, -0.4), (14, 6, -0.4), (10.4, 4, -0.4), (13.6, 2.1, -0.4),
+              (18.7, 2.1, -0.3), (22.4, 2.2, -0.2), (24.6, 2.0, 0), (26.6, 2.3, 0.9), (35, 7, 6), (27, 17, 12), (10, 20, 10), (-8, 19, 1.5),
+              (-19.4, 20, -0.4), (-19.4, 9, -0.4), (-19.2, 1, -0.4), (-16.6, -2.4, -0.6), (-15.8, -4.4, -0.7), (-15.8, -5.8, -0.6),
+              (-15.6, -8.5, 0.9), (-15.6, -11, 1.5), (-17.2, -12, 1.6), (-18.3, -10, 1.4), (-17.2, -7.8, 0.6), (-15.8, -5.8, -0.6),
+              (-15.8, -4.4, -0.7), (-14.5, -1, 0.5), (-8, 0, 6), (-6, -10, 12), (-13, -26, 11), (-22, -31, 8), (-26.9, -25.7, 7),
+              (-29.2, -20.1, 6.9), (-30.2, -17.8, 6.9), (-31.4, -14.6, 6.8), (-33.2, -15.4, 6.8), (-32.6, -17.4, 6.8),
+              (-30.4, -17.4, 6.9), (-29.2, -20.1, 6.9), (-26.9, -25.7, 7), (-20, -42, 14), (-24, -61, 23), HOME],
+    # The refectory and the four galleries have no other way out than the church: back by it, and around the whole abbey.
     "rebuilt": [*CHURCH_IN, (-6, 35.8, 5), (12, 35.8, 7), (24, 35.8, 4.5), (17, 27, 2), (11.9, 27.8, 0.8), (9.7, 20, -0.6),
                 (9.9, 6, -0.6), (4, -2, -0.6), (-14, -2, -0.6), (-16.3, -4.9, -1.3), (-14, -9.5, 0.5), (-2, -9.5, 2),
-                (1, -7.8, 2), (-13, -8.5, 0), (-16.3, -4.9, -1.3), (-12, -2, -0.6), (4, -2, -0.6), (9.9, 6, -0.6),
-                (9.7, 20, -0.6), (11.9, 27.8, 0.8), (16.5, 32, 3), (10, 35.8, 4.5), (-8, 35.8, 3.5), (-23.4, 35.8, 1.2),
+                (1, -7.8, 2), (-13, -8.5, 0), (-16.3, -4.9, -1.3), (-18.6, -1.5, -0.6), (-19.4, 9, -0.5), (-19.2, 21, -0.5),
+                (-12.5, 20.8, 0.2), (-8.4, 22.8, -0.5),
+                (-8.4, 25.6, -0.6), (-6.2, 27.2, -0.5), (4, 27.2, -0.4), (11.9, 27.8, 0.8), (16.5, 32, 3), (10, 35.8, 4.5), (-8, 35.8, 3.5), (-23.4, 35.8, 1.2),
                 (-30, 37, 2.5), (-34, 48, 11), (-16, 62, 20), (12, 64, 24), (42, 44, 25), (50, 6, 25), (36, -36, 23),
                 (6, -58, 22), (-24, -61, 23), HOME],
 }
+# Real openings that the grid is too coarse for, or that the survey left half closed: from, to, and half the width cleared.
+OPENINGS = {
+    # The east door of the passage, the door of the shop, the window of the tower.
+    "today": [((23.9, 2.0, -0.1), (25.6, 2.3, 0.3), 0.4), ((-15.8, -4.0, -0.7), (-15.8, -6.4, -0.6), 0.6),
+              ((-28.7, -21.4, 6.9), (-30.0, -18.3, 6.9), 0.5)],
+    # An arch of the north gallery.
+    "rebuilt": [((-8.4, 24.4, -0.6), (-8.4, 26.2, -0.6), 0.4)],
+}
+# What the screen says there, where the nearest stop of the tour would not be the right one: from, to.
+NAMES = {
+    "today": [("La galerie ouest", (-21.6, -1.8, -3), (-16.9, 22.6, 2)), ("La boutique", (-20, -14.5, -3), (-13, -5, 4)),
+              ("Le dernier étage de la tour de l’abbé", (-35.5, -20.4, 5), (-26.5, -11.5, 8))],
+    "rebuilt": [("La galerie ouest", (-21.6, -1.8, -3), (-16.9, 22.6, 2)), ("Le grand réfectoire", (-17.5, -15, -3), (5, -5.2, 9)),
+                ("La galerie nord", (-15, 25.6, -3), (8.4, 29.2, 2)), ("La galerie sud", (-15.5, -4.5, -3), (8, -0.4, 2)),
+                ("La galerie est", (8, -4.5, -3), (13, 25.6, 2)), ("Le jardin du cloître", (-16.9, -0.4, -3), (8, 25.6, 4))],
+}
+# Slower in the shop and at the top of the tower, to have the time to look around: from, to.
+CALM, CALM_SPEED, CALM_SPIN = [((-20, -14.5, -3), (-13, -5, 4)), ((-35, -20, 5), (-27, -12, 8))], 2.3, 1.3
+# The shop has a model of its own, shown alone (see color.js): when the flight is in it, below its ceiling.
+SHOP = {"place": "boutique", "low": (-20, -14.5, -3), "high": (-13, -5.0, 4)}
 
 
 def along(points):
@@ -74,9 +104,18 @@ class Model:
         cells = 630 * 700
         self.mask = grids[cells:3 * cells].reshape(700, 630, 2) / 255
 
+    def shop(self):
+        """Already along the abbey's axes."""
+        plan = json.loads((self.folder / "boutique.json").read_text())
+        words = np.fromfile(self.folder / "boutique.v", np.uint16).reshape(-1, 6)[:, :3]
+        yield from self.cover(plan["lo"] + words / 65535 * plan["sp"], "boutique")
+
     def surface(self, name):
         words = np.fromfile(self.folder / f"{name}.v", np.uint16).reshape(-1, 8)[:, :3]
-        corners = along(self.low + words / 65535 * self.span)[np.fromfile(self.folder / f"{name}.i", np.uint32).reshape(-1, 3)]
+        yield from self.cover(along(self.low + words / 65535 * self.span), name)
+
+    def cover(self, vertices, name):
+        corners = vertices[np.fromfile(self.folder / f"{name}.i", np.uint32).reshape(-1, 3)]
         longest = np.linalg.norm(corners - np.roll(corners, 1, axis=1), axis=2).max(1)
         pieces = np.clip(np.ceil(longest / (0.75 * STEP)), 1, 200).astype(int)
         for n in np.unique(pieces):
@@ -123,6 +162,13 @@ class Model:
         both(self.ground())
         for points in self.surface("church"):
             put("rebuilt", points)
+        for points in self.shop():
+            put("today", points)
+        for name, grid in grids.items():
+            for start, end, half in OPENINGS[name]:
+                for spot in np.linspace(start, end, 30):
+                    a, b = (np.floor((spot + side - LOW) / STEP).astype(int) for side in (-half, half))
+                    grid[a[0]:b[0] + 1, a[1]:b[1] + 1, a[2]:b[2] + 1] = False
         return grids
 
 
@@ -163,6 +209,8 @@ class Space:
             if here in done:
                 continue
             done.add(here)
+            if len(done) > SEARCHED:
+                break
             for i, j, k, length in steps:
                 there = (here[0] + i, here[1] + j, here[2] + k)
                 if there in done or min(there) < 0 or any(a >= b for a, b in zip(there, CELLS)):
@@ -175,7 +223,7 @@ class Space:
                     best[there], before[there] = cost, here
                     away = math.dist(there, end)
                     heapq.heappush(queue, (cost + 1.3 * away, there))
-        raise SystemExit(f"no way from {start} to {end}")
+        raise SystemExit(f"no way from {np.round(LOW + np.array(start) * STEP, 1)} to {np.round(LOW + np.array(end) * STEP, 1)}")
 
 
 def evenly(points, spacing=SPACING):
@@ -185,14 +233,14 @@ def evenly(points, spacing=SPACING):
     return np.column_stack([np.interp(np.linspace(0, gone[-1], count), gone[kept], column) for column in points[kept].T])
 
 
-def bend(space, points, stops):
+def bend(space, points, stops, shares):
     """Rounds the way off, as far as the walls allow."""
     straight = SPACING * np.array(HEADING) / np.linalg.norm(HEADING) * np.arange(STRAIGHT)[:, None]
     fixed = np.r_[0:STRAIGHT, len(points) - STRAIGHT:len(points)]
     ends = np.concatenate([HOME + straight, HOME - straight[::-1]])
     points = points.copy()
     points[fixed] = ends
-    ranks = [int(np.argmin(np.linalg.norm(points - stop, axis=1))) for stop in stops]
+    ranks = [round(share * (len(points) - 1)) for share in shares]
 
     def cost(flat):
         p = flat.reshape(-1, 3)
@@ -219,8 +267,8 @@ def bend(space, points, stops):
             total += weight * (lack ** 2).sum()
             slope -= (2 * weight * lack)[:, None] * grows
         for rank, stop in zip(ranks, stops):
-            total += 0.05 * ((p[rank] - stop) ** 2).sum()
-            slope[rank] += 0.1 * (p[rank] - stop)
+            total += HOLD * ((p[rank] - stop) ** 2).sum()
+            slope[rank] += 2 * HOLD * (p[rank] - stop)
         slope[fixed] = 0
         return total, slope.ravel()
 
@@ -232,11 +280,17 @@ def bend(space, points, stops):
 
 def fly(space, name):
     stops = [np.array(stop, float) for stop in ROUTES[name]]
-    way = np.concatenate([space.way(a, b)[(0 if k == 0 else 1):] for k, (a, b) in enumerate(zip(stops, stops[1:]))])
+    legs = [space.way(a, b) for a, b in zip(stops, stops[1:])]
+    lengths = np.cumsum([np.linalg.norm(np.diff(leg, axis=0), axis=1).sum() for leg in legs])
+    # How far along the way each stop is: some are passed twice.
+    shares = lengths[:-1] / lengths[-1]
+    way = evenly(np.concatenate([leg[min(k, 1):] for k, leg in enumerate(legs)]))
     # A first rounding of the stairs left by the grid, then twice over as the length changes.
-    way = evenly(way)
     for _ in range(3):
-        way = evenly(bend(space, way, stops[1:-1]))
+        bent = bend(space, way, stops[1:-1], shares)
+        gone = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(bent, axis=0), axis=1))])
+        shares = np.interp(shares, np.linspace(0, 1, len(gone)), gone / gone[-1])
+        way = evenly(bent)
     return way
 
 
@@ -248,7 +302,11 @@ def pace(space, way):
     size = np.linalg.norm(first, axis=1)
     turn = np.linalg.norm(np.cross(first, second), axis=1) / size ** 3
     room = space.around(spot)
-    speed = np.minimum(np.interp(room, [0.3, 0.8, 2, 6, 14], [3.6, 5, 7.5, 12, 15]), np.sqrt(6.5 / np.maximum(turn, 1e-4)))
+    turn = np.maximum(turn, 1e-4)
+    speed = np.minimum.reduce([np.interp(room, [0.3, 0.8, 2, 6, 14], [3.6, 5, 7.5, 12, 15]), np.sqrt(6.5 / turn), SPIN / turn])
+    for low, high in CALM:
+        calm = ((spot > low) & (spot < high)).all(1)
+        speed[calm] = np.minimum.reduce([speed[calm], np.full(calm.sum(), CALM_SPEED), CALM_SPIN / turn[calm]])
     speed[0] = speed[-1] = HOME_SPEED
     for order in (range(1, len(speed)), range(len(speed) - 2, -1, -1)):
         for i in order:
@@ -285,6 +343,17 @@ def film(clock, spot):
     return np.column_stack([p, yaw, pitch, lean])[fps:-fps][::fps // RATE]
 
 
+def spans(keys, boxes):
+    """When the drone is in each box: name, from, to, in seconds."""
+    found = []
+    for name, low, high in boxes:
+        inside = np.flatnonzero(((keys[:, :3] > low) & (keys[:, :3] < high)).all(1))
+        for run in np.split(inside, np.flatnonzero(np.diff(inside) > 1) + 1):
+            if len(run):
+                found.append([name, round(run[0] / RATE, 1), round(run[-1] / RATE, 1)])
+    return found
+
+
 def lap(name, solid):
     space = Space(solid)
     way = fly(space, name)
@@ -297,17 +366,19 @@ def lap(name, solid):
           f"at least {room.min():.2f} m from anything (at {np.round(spot[tight], 1)})")
     if room.min() < 0.2:
         print("  TOO CLOSE")
+    shop = [(SHOP["place"], SHOP["low"], SHOP["high"])] if name == "today" else []
+    marks = {"rooms": spans(keys, shop), "names": spans(keys, NAMES[name])}
     keys[:, :3], keys[:, 3] = back(keys[:, :3]), keys[:, 3] - np.arctan2(SIN, COS)
-    return name, np.round(keys, 3).tolist()
+    return name, np.round(keys, 3).tolist(), marks
 
 
 def main():
     folder = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(tempfile.mkdtemp())
-    if not (folder / "church.v").exists():
+    if not (folder / "boutique.v").exists():
         subprocess.run(["node", ROOT / "pipeline" / "scene_codec.mjs", "unpack", COLOR, folder], check=True)
     with ProcessPoolExecutor(2) as pool:
-        laps = dict(pool.map(lap, *zip(*Model(folder).solids().items())))
-    (ROOT / "app" / "src" / "drone.json").write_text(json.dumps({"rate": RATE, **laps}, separators=(",", ":")))
+        laps = list(pool.map(lap, *zip(*Model(folder).solids().items())))
+    (ROOT / "app" / "src" / "drone.json").write_text(json.dumps({"rate": RATE, **{mark: {name: marks[mark] for name, _, marks in laps} for mark in ("rooms", "names")}, **{name: keys for name, keys, _ in laps}}, separators=(",", ":")))
 
 if __name__ == "__main__":
     main()
