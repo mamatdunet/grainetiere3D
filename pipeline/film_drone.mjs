@@ -144,12 +144,12 @@ o=vec4(vec3(mix(clamp(1.-2.1*sum/float(N),0.,1.),1.,smoothstep(35.,60.,far))),1.
 for(int i=0;i<N;i++){vec4 q=matO*vec4(eye+d*l*(float(i)+j)/float(N),1.);vec3 t=q.xyz*.5+.5;s+=step(t.z,texture(ombre,t.xy).r+.0003);}
 float m=dot(d,L),g=.55,h=(1.-g*g)/pow(1.+g*g-2.*g*m,1.5)*.25+.18;o=vec4(vec3(s/float(N)*l*h),1.);`),
     soft: pass(`vec2 u=uvs;float here=length(place(u)-eye),w=0.;vec3 c=vec3(0.);for(int i=-4;i<=4;i++){vec2 v=u+stepBy*float(i);float k=exp(-float(i*i)*.12)*exp(-abs(length(place(v)-eye)-here)*3./(1.+here*.12));c+=textureLod(tFrom,v,0.).rgb*k;w+=k;}o=vec4(c/w,1.);`),
-    light: pass(`vec3 c=light(uvs);if(room<.5){float a=texture(tShade,uvs).r;c*=mix(vec3(1.),pow(vec3(a),vec3(1.05,1.,.95)),.8);c+=texture(tBeams,uvs).r*dust*expo*vec3(1.,.86,.64);}o=vec4(min(c,vec3(24.)),1.);`),
+    light: pass(`vec3 c=light(uvs);if(room<.5){float a=texture(tShade,uvs).r;c*=mix(vec3(1.),pow(vec3(a),vec3(1.05,1.,.95)),.8);c+=texture(tBeams,uvs).r*dust*expo*vec3(1.,.86,.64);}o=vec4(min(c,vec3(24.)),textureLod(tDepth,uvs,0.).r<1.?1.:0.);`),
     // The shutter stays open for a third of the time between two pictures: each point is smeared along its path on the screen.
     blur: pass(`float z=textureLod(tDepth,uvs,0.).r;vec4 q=back*vec4(vec3(uvs,z)*2.-1.,1.);q/=q.w;vec4 a=before*q,b=after*q;vec2 u=a.xy/max(a.w,.02)*.5+.5,v=b.xy/max(b.w,.02)*.5+.5;
 vec2 m=v-u;float l=length(m*size);m*=min(1.,150./max(l,1.));if(l<1.){o=textureLod(tLit,uvs,0.);return;}
-int n=int(clamp(l/3.,4.,18.));float j=hash(gl_FragCoord.xy,frame);vec3 c=vec3(0.);float w=0.;for(int i=0;i<n;i++){vec2 t=uvs+m*((float(i)+j)/float(n)-.5);if(t.x<0.||t.y<0.||t.x>1.||t.y>1.)continue;c+=textureLod(tLit,t,0.).rgb;w+=1.;}
-o=vec4(w>0.?c/w:textureLod(tLit,uvs,0.).rgb,1.);`),
+int n=int(clamp(l/3.,4.,18.));float j=hash(gl_FragCoord.xy,frame);vec4 c=vec4(0.);float w=0.;for(int i=0;i<n;i++){vec2 t=uvs+m*((float(i)+j)/float(n)-.5);if(t.x<0.||t.y<0.||t.x>1.||t.y>1.)continue;c+=textureLod(tLit,t,0.);w+=1.;}
+o=w>0.?c/w:textureLod(tLit,uvs,0.);`),
     glow: pass(`vec3 c=vec3(0.);for(int y=-1;y<=2;y++)for(int x=-1;x<=2;x++){vec3 t=textureLod(tFrom,uvs+(vec2(x,y)-.5)*stepBy,0.).rgb;c+=t*(reach>1.5?1.:smoothstep(.8,2.6,max(t.r,max(t.g,t.b))));}o=vec4(c/16.,1.);`),
     spread: pass(`vec3 c=vec3(0.);float w=0.;for(int i=-7;i<=7;i++){float k=exp(-float(i*i)*.05);c+=textureLod(tFrom,uvs+stepBy*float(i),0.).rgb*k;w+=k;}o=vec4(c/w,1.);`),
     // A wide lens and a small sensor.
@@ -158,7 +158,7 @@ vec3 c=vec3(textureLod(tFrom,u+e,0.).r,textureLod(tFrom,u,0.).g,textureLod(tFrom
 vec3 s=(textureLod(tFrom,u+vec2(x.x,0.),0.).rgb+textureLod(tFrom,u-vec2(x.x,0.),0.).rgb+textureLod(tFrom,u+vec2(0.,x.y),0.).rgb+textureLod(tFrom,u-vec2(0.,x.y),0.).rgb)*.25;c=max(c+(c-s)*.22,0.);
 c+=texture(tNear,u).rgb*.10+texture(tWide,u).rgb*.13;c*=1.-.30*smoothstep(.12,1.05,r);
 if(room<.5){c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);c=pow(clamp(c,0.,1.),vec3(1./2.2));float g=dot(c,vec3(.299,.587,.114));c=mix(vec3(g),c,.9);float v=clamp((c.g-max(c.r,c.b))*4.5,0.,1.);c=mix(c,mix(vec3(g),c,.68)*vec3(1.05,.965,1.),v);c=mix(c,c*c*(3.-2.*c),.2);c*=mix(vec3(.985,1.,1.02),vec3(1.015,1.,.975),g);}else c=pow(clamp(c,0.,1.),vec3(1./2.2));
-float g=dot(c,vec3(.333)),k=hash(gl_FragCoord.xy,frame)+hash(gl_FragCoord.yx+31.,frame)-1.;c+=k*.022*(1.-.6*g);o=vec4(c,1.);`),
+float g=dot(c,vec3(.333)),k=hash(gl_FragCoord.xy,frame)+hash(gl_FragCoord.yx+31.,frame)-1.;c+=k*.022*(1.-.6*g);o=vec4(c,textureLod(tFrom,u,0.).a);`),
   };
   // Only the leaves in view are sent, picture by picture: most of them are behind.
   let leaves = null;
@@ -291,14 +291,25 @@ float g=dot(c,vec3(.333)),k=hash(gl_FragCoord.xy,frame)+hash(gl_FragCoord.yx+31.
   const shot2 = target(WIDTH, HEIGHT);
   // Going through the door of a room with a model of its own, one picture melts into the other.
   const MELT = 5;
+  // A room's own model has holes, and nothing behind its door: the abbey around shows through them.
+  const whole = (seconds, place, frame) => {
+    const bytes = picture(seconds, place, frame);
+    if (!model.rooms.get(place)) return bytes;
+    const around = picture(seconds, undefined, frame);
+    for (let i = 0; i < bytes.length; i += 4) {
+      const part = bytes[i + 3] / 255;
+      if (part < 1) for (let k = i; k < i + 3; k++) bytes[k] = bytes[k] * part + around[k] * (1 - part);
+    }
+    return bytes;
+  };
   window.film = (frame) => {
     const seconds = frame / FPS;
     const place = roomAt(lap, seconds);
-    const bytes = picture(seconds, place, frame);
+    const bytes = whole(seconds, place, frame);
     for (let k = 1; k <= MELT; k++) {
       const was = roomAt(lap, Math.max(seconds - k / FPS, 0));
       if (was === place) continue;
-      const other = picture(seconds, was, frame);
+      const other = whole(seconds, was, frame);
       const part = k / (MELT + 1);
       for (let i = 0; i < bytes.length; i++) bytes[i] = bytes[i] * part + other[i] * (1 - part);
       break;
