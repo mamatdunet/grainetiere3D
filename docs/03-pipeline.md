@@ -356,4 +356,4 @@ Le modèle en couleurs a été reconstruit depuis le relevé brut : il ignorait 
 
 La salle capitulaire et la tour de l'abbé ont leur propre modèle, posé dans le grand. Les étapes sont dans [`pipeline/rooms/README.md`](../pipeline/rooms/README.md). `encode_room.mjs` écrit les fichiers d'une salle et son entrée dans `salles.json`.
 
-Le passage aux champs, l'aile ouest et les murs complétés du grand modèle ont leurs scripts dans [`pipeline/walls/`](../pipeline/walls/README.md).
+Le passage aux champs, l'aile ouest les murs complétés, les toits, les façades droites, les portes et les vitres du grand modèle ont leurs scripts dans [`pipeline/walls/`](../pipeline/walls/README.md).

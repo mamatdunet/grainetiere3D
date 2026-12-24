@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
 import {
-  COMMON, DEPTH_ONLY, GRASS_FRAGMENT, GRASS_VERTEX, LEAF_FRAGMENT, LEAF_VERTEX, ROOM_FRAGMENT, ROOM_VERTEX, RUINS_DEPTH, SKY_FRAGMENT, SKY_VERTEX,
+  COMMON, DEPTH_ONLY, GLASS_FRAGMENT, GRASS_FRAGMENT, GRASS_VERTEX, LEAF_FRAGMENT, LEAF_VERTEX, ROOM_FRAGMENT, ROOM_VERTEX, RUINS_DEPTH, SKY_FRAGMENT, SKY_VERTEX,
   SURFACE_FRAGMENT, SURFACE_VERTEX, TREE_FRAGMENT, TREE_VERTEX,
 } from './color-shaders.js';
 import { Church } from './church.js';
@@ -28,6 +28,8 @@ const ROOF = 9;
 const DIM_PLACES = [
   { low: [13.4, 0.5, -3], high: [24.4, 3.6, 2.6], exposure: 2.2, name: 'passage_champs' }, // the passage to the fields
   { low: [11.8, 4.4, -3], high: [21.8, 13.6, 2.6], exposure: 3.4, name: 'salle_capitulaire' }, // the chapter house
+  { low: [5, -13.5, -3], high: [13.5, -4.2, 1.2], exposure: 2.6, name: 'salle_saint_benoit' },
+  { low: [-20.4, -13.7, -3], high: [-12.7, -5.3, 4.9], exposure: 2.6, name: 'boutique' },
   { low: [-34.9, -19.9, -3], high: [-27.1, -12.1, 1.32], exposure: 2.6, name: 'tour_garde' }, // the abbot's tower, floor by floor
   { low: [-34.9, -19.9, 1.32], high: [-27.1, -12.1, 5.4], exposure: 2.6, name: 'tour_abbe' },
   { low: [-34.9, -19.9, 5.4], high: [-27.1, -12.1, 9], exposure: 2.6, name: 'tour_sommet' },
@@ -42,7 +44,8 @@ const ROOM_MARGIN = 0.3;
 // What the windows and the gaps of a room open onto.
 const ROOM_OUTSIDE = 0xccd6d1;
 // As many as in the shaders.
-const MAX_HOLES = 12;
+const MAX_HOLES = 16;
+const MAX_FACES = 32;
 const LIGHT_PHOTOS = '-2048';
 const JUMP = 3;
 const NEAR = 0.12;
@@ -137,7 +140,22 @@ export class ColorScene {
       }
       return bytes.subarray(0, length);
     };
-    let [data, ground] = await Promise.all([read('scene.bin', 0), read('ground.bin', 1), MeshoptDecoder.ready]);
+    // The real stones, as the laser saw them: those of the straight walls, and a sample that repeats for the others.
+    const picture = async (name, repeats) => {
+      const response = await fetch(FILES[`./color/${name}`]);
+      if (!response.ok) throw new Error(`${name} : ${response.status}`);
+      const blob = await response.blob();
+      const { size: [width, height] } = plan.murs;
+      const smaller = this.light && !repeats ? { resizeWidth: width / 2, resizeHeight: height / 2, resizeQuality: 'high' } : {};
+      const made = new THREE.Texture(await createImageBitmap(blob, smaller));
+      if (repeats) made.wrapS = made.wrapT = THREE.RepeatWrapping;
+      made.flipY = false;
+      made.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+      sendPicture(this.renderer, made);
+      return made;
+    };
+    let [data, ground, , murs, pierre] = await Promise.all([
+      read('scene.bin', 0), read('ground.bin', 1), MeshoptDecoder.ready, picture('murs.jpg', false), picture('pierre.jpg', true)]);
 
     const vector = (values) => new THREE.Vector3(...values);
     const { sun } = this;
@@ -168,6 +186,10 @@ export class ColorScene {
       pas0: { value: 0.001 },
       creux: { value: Array.from({ length: MAX_HOLES }, () => new THREE.Matrix4()) },
       creuxN: { value: 0 },
+      murs: { value: murs },
+      pierre: { value: pierre },
+      mursT: { value: new THREE.Vector2(...plan.murs.size) },
+      faces: { value: Array.from({ length: MAX_FACES * 2 }, (_, k) => new THREE.Vector4(...(plan.murs.faces[k >> 1]?.slice((k & 1) * 4, (k & 1) * 4 + 4) ?? [0, 0, 0, 0]))) },
     };
     const material = (vertex, fragment, uniforms = {}, defines = {}, settings = {}) => new THREE.RawShaderMaterial({
       glslVersion: THREE.GLSL3,
@@ -183,6 +205,7 @@ export class ColorScene {
     const surface = material(SURFACE_VERTEX, SURFACE_FRAGMENT, nearBox, this.light ? {} : { FIN: 1 });
     const distant = material(SURFACE_VERTEX, SURFACE_FRAGMENT, farBox);
     const caster = material(SURFACE_VERTEX, RUINS_DEPTH, nearBox);
+    const glass = material(SURFACE_VERTEX, GLASS_FRAGMENT, nearBox, {}, { transparent: true, depthWrite: false });
     this.churchParts = { material, box: nearBox };
     this.material = material;
 
@@ -216,7 +239,8 @@ export class ColorScene {
       MeshoptDecoder.decodeVertexBuffer(vertices, part.v, VERTEX_BYTES, slice(part.vb));
       MeshoptDecoder.decodeIndexBuffer(indices, part.i, 4, slice(part.ib));
       const isFar = part.n === 'far';
-      place(surfaceGeometry(vertices, new Uint32Array(indices.buffer), part.lo, part.hi), isFar ? distant : surface, isFar ? null : caster);
+      const isGlass = part.n.startsWith('verre');
+      place(surfaceGeometry(vertices, new Uint32Array(indices.buffer), part.lo, part.hi), isFar ? distant : isGlass ? glass : surface, isFar || isGlass ? null : caster);
       // The tour may already be under way in the points: let it draw between two pieces.
       await pause();
     }
@@ -561,6 +585,9 @@ export class ColorScene {
       copyToPage(this.copy);
       return false;
     }
+    // The rebuilt refectory stands where the shop is.
+    const shop = this.openRooms.get('boutique');
+    if (shop) shop.group.visible = this.standing !== 'refectory' && this.standing !== 'all';
     uniforms.pas0.value = (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)) / h;
     const wanted = this.wantedExposure(camera.position);
     const elapsed = Math.min((now - this.lastDraw) / 1000, 0.1);

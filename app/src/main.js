@@ -2227,7 +2227,7 @@ const COLOR_NOTES = {
   churchLate: 'L’abbaye reconstituée est encore en chargement.',
   failed: 'La version en couleurs n’a pas pu être chargée. La visite continue dans le relevé laser.',
 };
-const OPEN_ROOM_NOTES = { salle_capitulaire: 'chapter', passage_champs: 'passage', tour_garde: 'tower', tour_abbe: 'bedroom', tour_sommet: 'bedroom' };
+const OPEN_ROOM_NOTES = { boutique: 'inside', salle_saint_benoit: 'inside', salle_capitulaire: 'chapter', passage_champs: 'passage', tour_garde: 'tower', tour_abbe: 'bedroom', tour_sommet: 'bedroom' };
 const colorNotesSeen = new Set();
 let colorNoteTimer = 0;
 let colorDissolveAt = 0;
