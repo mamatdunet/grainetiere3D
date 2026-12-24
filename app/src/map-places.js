@@ -41,21 +41,31 @@ const today = [
 ];
 // Some places are only there in the laser's points: the rebuilt map leads to them too, in the abbey of today.
 const POINTS_ONLY = new Set(['sacristie', 'refectoire_moines', 'tour_defense']);
+// Rebuilt, some places are higher, or longer.
+const TALLER = {
+  salle_saint_benoit: [[3.2, -13.8, 13.1, -3.4, -1.2, 8]],
+  galerie_ouest: [[-21.8, 0, -15.9, 29.4, -1, 2.6]],
+  galerie_etage: [[-21.8, -4, -15.9, 29.4, 2.6, 6]],
+};
 const rebuilt = [
-  ...both.map((place) => (POINTS_ONLY.has(place.id) ? { ...place, asToday: true } : place)),
-  ...west,
+  ...both.map((place) => (POINTS_ONLY.has(place.id) ? { ...place, asToday: true } : place)).map((place) => (TALLER[place.id] ? { ...place, on: TALLER[place.id] } : place)),
+  ...west.map((place) => (TALLER[place.id] ? { ...place, on: TALLER[place.id] } : place)),
   { id: 'cloitre', title: 'Le jardin du cloître', on: [[-11.4, 0.6, 7.6, 25.2, -0.7]], view: [-1.5, 3.5, 0.2, 70, 6] },
   { id: 'cloitre', title: 'La galerie sud', on: [[-15.9, -3.9, 11.6, 0.6, -1, 3.6]], view: [9, -1.7, 0.1, 180, 2] },
   { id: 'cloitre', title: 'La galerie est', on: [[7.6, 0.6, 11.6, 25.2, -1, 3.6]], view: [9.7, 21, 0, 270, 2] },
-  { id: 'cloitre', title: 'La galerie nord', on: [[-15.4, 25.2, 11.6, 29.4, -1, 3.6]], view: [-13, 27.4, 0, 0, 2] },
+  { id: 'cloitre', title: 'La galerie nord', on: [[-16.6, 25.2, 11.6, 29.4, -1, 3.6]], view: [-18.6, 27.4, -0.1, 0, 2] },
   { id: 'nef', title: 'La nef de l’église', on: [[-23.5, 29.6, 12.8, 41.8, 0, 15]], view: [-20, 35.6, 1.4, 0, 8] },
-  { id: 'croisee', on: [[12.8, 29.6, 21, 41.8, 0, 13], [12.6, 31.2, 21.2, 40.2, 13, 23]], view: [9, 35.6, 1.5, 0, 14] },
+  { id: 'croisee', on: [[12.8, 29.6, 21, 41.8, 0, 13]], view: [9, 35.6, 1.5, 0, 14] },
+  { id: 'croisee', title: 'La chambre des cloches, en haut du clocher', on: [[12.6, 31.2, 21.2, 40.2, 13, 24]], view: [14, 32.75, 22.6, 229, -20] },
   { id: 'abside', title: 'Le chœur de l’église', on: [[21, 31, 32, 40.6, 0, 13]], view: [18.5, 35.6, 1.5, 0, 10] },
   { id: 'transept_nord', on: [[12.8, 41.8, 28, 50, 0, 13]], view: [17, 41, 1.6, 90, 14] },
   { id: 'absidioles_sud', title: 'Le transept sud', on: [[12.8, 20.6, 28, 29.6, 0, 13]], view: [16.8, 30.6, 1.6, 270, 14] },
   { id: 'grand_refectoire', on: [[-21.6, -15, 3.2, -4, -1, 8]], view: [-13.5, -7.2, 0.2, -12, 6] },
-  { id: 'mur_ouest', title: 'L’aile ouest, vue du dehors', on: [[-30.6, 0, -22, 29.2, -2, 8]], view: [-33, 2, 0.3, 50, 8] },
-  { id: 'mur_ouest', title: 'L’ancienne cuisine, vue du dehors', on: [[-30.6, -11, -21.8, 0, -2, 8]], view: [-32.6, -3.6, 0.2, -12, 8] },
+  { id: 'mur_ouest', title: 'L’aile ouest, vue du dehors', on: [[-37, -8, -30.6, 29.2, -2]], view: [-44, 0, 0.6, 38, 8] },
+  { id: 'mur_ouest', title: 'Le cellier', on: [[-30.6, 8.8, -22, 29.2, -2, 7.5]], view: [-24, 26.8, -0.3, 250, -2] },
+  { id: 'mur_ouest', title: 'L’hôtellerie', on: [[-30.6, -0.4, -22, 8.8, -2, 7.5]], view: [-28.6, 0.9, -0.3, 45, -2] },
+  { id: 'mur_ouest', title: 'L’entrée de l’abbaye', on: [[-30.6, -5, -21.8, -0.4, -2, 7.5]], view: [-29.4, -2.9, -0.5, 0, 2] },
+  { id: 'mur_ouest', title: 'L’ancienne cuisine', on: [[-30.6, -13, -21.8, -5, -2, 7.5]], view: [-22.6, -6.6, -0.6, 218, -3] },
 ];
 export const MAP_PLACES = { today, rebuilt };
 

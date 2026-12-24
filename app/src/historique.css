@@ -1,0 +1,62 @@
+/* The page that tells how the visit grew. Same colours and letters as the visit (see style.css). */
+:root {
+  color-scheme: dark;
+  --bg: #1d1a17;
+  --ink: #f8f5ef;
+  --muted: #c9bda8;
+  --line: rgba(227, 218, 203, 0.2);
+  --accent: #a68960;
+  --accent-soft: #c4ad8b;
+  --display: "Marcellus", Georgia, serif;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 24px; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 18px/1.6 "Lato", "Helvetica Neue", sans-serif; }
+h1, h2, h3, p, figure { margin: 0; }
+h1, h2, h3 { font-family: var(--display); font-weight: 400; text-wrap: balance; }
+img, video { display: block; width: 100%; height: auto; border-radius: 2px; background: #33302b; }
+a { color: var(--accent-soft); text-underline-offset: 3px; }
+a:hover { color: var(--ink); }
+:focus-visible { outline: 2px solid var(--accent-soft); outline-offset: 3px; }
+
+.top, main { width: min(1160px, 100%); margin-inline: auto; padding-inline: clamp(20px, 4vw, 40px); }
+.top { padding-block: 20px; }
+.back { display: inline-block; padding-block: 8px; }
+
+.opening { display: grid; gap: 24px; padding-block: clamp(16px, 4vw, 48px) clamp(56px, 8vw, 96px); }
+h1 { font-size: clamp(36px, 6vw, 64px); line-height: 1.1; max-width: 16ch; }
+.lead { max-width: 60ch; font-size: clamp(18px, 2vw, 21px); color: var(--muted); }
+.wide { margin-top: 16px; }
+
+.day { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 24px 48px; padding-block: clamp(40px, 6vw, 72px); border-top: 1px solid var(--line); }
+.day h2 { font-size: 28px; line-height: 1.2; color: var(--accent-soft); }
+.day time { position: sticky; top: 32px; display: block; }
+.steps { display: grid; gap: clamp(48px, 7vw, 80px); min-width: 0; }
+article { display: grid; gap: 12px; min-width: 0; }
+h3 { font-size: clamp(24px, 3vw, 32px); line-height: 1.2; }
+article p, .closing p { max-width: 62ch; }
+article figure { margin-top: 12px; }
+figcaption { margin-top: 10px; font-size: 16px; color: var(--muted); }
+
+.card { max-width: 640px; }
+
+.screens { display: grid; grid-template-columns: minmax(0, 1fr) 22%; gap: 16px; align-items: end; }
+.screens figcaption { grid-column: 1 / -1; margin-top: 0; }
+
+.pair { position: relative; overflow: hidden; border-radius: 2px; }
+.pair .before { position: absolute; inset: 0; height: 100%; object-fit: cover; clip-path: inset(0 calc(100% - var(--cut, 50%)) 0 0); }
+.pair::after { content: ""; position: absolute; inset-block: 0; left: calc(var(--cut, 50%) - 1px); width: 2px; background: var(--ink); }
+.compare { position: relative; }
+.compare input { display: block; width: 100%; height: 44px; margin: 4px 0 0; accent-color: var(--accent); cursor: ew-resize; }
+.compare figcaption { display: flex; justify-content: space-between; gap: 24px; margin-top: 0; }
+.compare figcaption span:last-child { text-align: right; }
+
+.closing { display: grid; gap: 16px; padding-block: clamp(48px, 7vw, 88px); border-top: 1px solid var(--line); }
+.closing h2 { font-size: clamp(26px, 3.5vw, 36px); line-height: 1.2; }
+.go { display: inline-block; margin-top: 8px; padding: 12px 24px; border-radius: 2px; background: var(--accent); color: var(--bg); font-weight: 700; text-decoration: none; }
+.go:hover { background: var(--accent-soft); color: var(--bg); }
+
+@media (max-width: 820px) {
+  .day { grid-template-columns: minmax(0, 1fr); }
+  .day time { position: static; }
+}

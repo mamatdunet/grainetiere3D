@@ -4,15 +4,16 @@ Le code tient dans ces fichiers :
 
 | Fichier | Lignes | Contenu |
 | --- | --- | --- |
-| [`app/src/main.js`](../app/src/main.js) | 2 911 | Rendu, caméra, visite, ciel, interface |
+| [`app/src/main.js`](../app/src/main.js) | 3 204 | Rendu, caméra, visite, ciel, interface |
 | [`app/src/cloud.js`](../app/src/cloud.js) | 692 | Octree, sélection, chargement, filtres, mémoire |
 | [`app/src/music.js`](../app/src/music.js) | 101 | Lecteur audio |
 | [`app/src/voice.js`](../app/src/voice.js) | 67 | Voix off de la visite guidée |
 | [`app/src/captions.js`](../app/src/captions.js) | 113 | Sous-titres, chiffres animés, photos et leurs crédits |
-| [`app/src/color.js`](../app/src/color.js), `color-shaders.js`, `color-files.js` | 670 | Visite en couleurs |
-| [`app/src/church.js`](../app/src/church.js) | 103 | Église, galeries, réfectoire et aile ouest reconstitués |
+| [`app/src/color.js`](../app/src/color.js), `color-shaders.js`, `color-files.js` | 880 | Visite en couleurs |
+| [`app/src/church.js`](../app/src/church.js) | 125 | Église, galeries, réfectoire et aile ouest reconstitués |
 | [`app/src/drone.js`](../app/src/drone.js) | 77 | Vol simulé en drone : position à chaque instant, bruit des moteurs |
 | [`app/src/gpu.js`](../app/src/gpu.js) | 42 | Envoi à la carte graphique, sans copie gardée dans la page |
+| [`app/historique.html`](../app/historique.html), `historique.css`, `historique.js` | 262 | Page « Historique », à `/historique` : les versions du site, date par date. Images dans `app/src/history/`, prises dans chaque version reconstruite depuis Git |
 | [`app/index.html`](../app/index.html), [`style.css`](../app/src/style.css) | 240 + 753 | Interface |
 
 ## Le cycle d'une image
@@ -345,13 +346,14 @@ Un second modèle, en triangles, remplace les points par défaut. Le bouton « E
 
 ### L'abbaye reconstituée : `church.js`
 
-L'église, les galeries sud, est et nord du cloître, le grand réfectoire et l'aile ouest (cellier, hôtellerie, entrée, cuisine). Une hypothèse, tirée du même projet que le modèle en couleurs et dans le même repère, sauf l'aile ouest, bâtie ici (`pipeline/walls`). Son emprise est une boîte écrite dans les shaders (`ouest`), hors du masque ; `gone`, dans `fly_drone.py`, la répète. Le plan suit les murs relevés, les hauteurs de l'église viennent de gravures anciennes, les arcades de la galerie ouest, le reste est supposé. Une seule partie se relève à la fois, celle dont parle la voix (`choose`), sauf en drone et avec le bouton « Abbaye reconstruite » (`#whole`, et `#enter-whole` à l'accueil), qui relève tout (`all`) et laisse le visiteur s'y promener librement ; le même bouton rend les ruines.
+L'église, les galeries sud, est et nord du cloître, le grand réfectoire et l'aile ouest (cellier, hôtellerie, entrée, cuisine). Une hypothèse, tirée du même projet que le modèle en couleurs et dans le même repère, sauf l'aile ouest, bâtie ici (`pipeline/walls`). Ce qui a été bâti ici : l'aile ouest et ses pièces, l'angle des galeries nord et ouest, le toit de la salle Saint-Benoît, la chambre des cloches. Le plan suit les murs relevés, les hauteurs de l'église viennent de gravures anciennes, les arcades de la galerie ouest, le reste est supposé. Une seule partie se relève à la fois, celle dont parle la voix (`choose`), sauf en drone et avec le bouton « Abbaye reconstruite » (`#whole`, et `#enter-whole` à l'accueil), qui relève tout (`all`) et laisse le visiteur s'y promener librement ; le même bouton rend les ruines.
 
 - **Quand :** pendant les plans marqués `church` du cloître, du grand réfectoire, de la nef et de la croisée, que le visiteur ait pris la main ou non. Elle disparaît quand la voix raconte les démolitions. Hors de la visite, on y va par « Se rendre à », groupe bleu : elle reste debout jusqu'au choix suivant ou au départ de la visite. La mention `#church-note` (`REBUILT_NOTES`) reste affichée tant qu'elle est debout, et la voix le dit aussi.
+- **Ce qui s'efface d'aujourd'hui :** au-delà du masque, des zones écrites dans les shaders : `ouest` (l'aile ouest), `angle` (la cuisine et buanderie moderne, avec les galeries), `combles` (le toit bas de Saint-Benoît, seulement quand tout est debout). `recule` y décale de 38 m les arbres qui cachent la façade ouest. `gone`, `corner` et `roofs`, dans `fly_drone.py`, répètent ces zones : les changer ensemble.
 - **Comment :** `watchChurch`, dans `main.js`, appelle `raiseChurch`. Un masque retire les ruines, les feuillages et l'herbe qu'elle recouvre, et les ombres sont recalculées.
 - **Où elle manque :** dans le relevé laser, un message la signale. Dans le casque, qui n'a pas les couleurs, la voix en parle sans la montrer.
 - **Lumière :** `roomAt` dit dans quelle pièce est la caméra, et `CHURCH_EXPOSURE` règle l'exposition.
-- **Chargement :** 6 Mo, après les salles.
+- **Chargement :** 6,5 Mo, après les salles.
 
 ### Le vol en drone : `drone.js`
 
@@ -392,7 +394,7 @@ Un enregistrement par lieu, fait pour durer autant que l'étape : une seconde de
 | `precharger=1` | Propose le préchargement. Budget porté à 16 M, curseur limité à 16. Ignoré sur écran tactile |
 | `lieu=<id>` | Ouvre la visite à ce lieu. L'adresse suit le lieu en cours (`showPlaceInAddress`) : il suffit de la copier pour le partager |
 | `drone=1` | Met le vol en drone en tête de l'accueil. Présent dans l'adresse pendant le vol |
-| `reconstitution=<id>` | Ouvre une partie reconstituée : `eglise`, `eglise-interieur`, `galeries` ou `refectoire` (`REBUILT`). Suivie dans l'adresse comme `lieu` |
+| `reconstitution=<id>` | Ouvre une partie reconstituée : par exemple `eglise`, `clocher`, `galeries`, `cellier` ou `refectoire` (liste `REBUILT`). Suivie dans l'adresse comme `lieu` |
 | `detail=<millions>` | Fixe le budget de points, jusqu'à 40. Ignoré sur écran tactile. Désactive l'allègement |
 | `lieux=<id,id>` | Limite la visite à ces lieux |
 | `zone=<id>` | Démarre dans cette zone |

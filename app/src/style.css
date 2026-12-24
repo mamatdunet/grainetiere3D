@@ -242,6 +242,7 @@ html, body {
 .credits-dialog dd { margin: 0; }
 .credits-dialog a { color: inherit; }
 .credits-link { justify-self: center; min-height: 32px; padding: 4px 8px; font-size: 13px; color: var(--muted); background: none; border: 0; text-decoration: underline; }
+.credits-link:is(a) { font-size: 14px; }
 .music-tracks { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
 .music-tracks button { min-height: 40px; }
 .speed {

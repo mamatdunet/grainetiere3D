@@ -56,6 +56,7 @@ Par défaut, le serveur de développement lit les points du Blob public. Aucun s
 4. [Visualiseur](docs/04-visualiseur.md) : le fonctionnement de la « soute » du navigateur
 5. [Exploitation](docs/05-exploitation.md) : déployer, modifier un texte, retirer une zone, changer le mot de passe
 6. [Limites, droits et chantiers](docs/06-limites-et-droits.md) : ce qui n'est pas vérifié, pas réglé ou pas fini
+7. [Comment l’IA a travaillé](docs/07-journal-de-l-ia.md) : étapes, méthodes, erreurs et contrôles, depuis le début
 
 ## Licence et crédits
 

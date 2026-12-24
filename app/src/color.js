@@ -23,7 +23,6 @@ const GROUND_MATERIAL = 5;
 const EXPOSURE_ABOVE = 0.66;
 const ABOVE_GROUND = 6;
 // Higher than this, in metres, the eye is out of the rebuilt rooms.
-const ROOF = 9;
 // Places under a vault or a roof that the ground's light knows nothing of, along the abbey's axes: a box and its exposure.
 const DIM_PLACES = [
   { low: [13.4, 0.5, -3], high: [24.4, 3.6, 2.6], exposure: 2.2, name: 'passage_champs' }, // the passage to the fields
@@ -34,7 +33,7 @@ const DIM_PLACES = [
   { low: [-34.9, -19.9, 1.32], high: [-27.1, -12.1, 5.4], exposure: 2.6, name: 'tour_abbe' },
   { low: [-34.9, -19.9, 5.4], high: [-27.1, -12.1, 9], exposure: 2.6, name: 'tour_sommet' },
 ];
-const CHURCH_EXPOSURE = { choir: 9, nave: 9, galleries: 3.4, refectory: 17 };
+const CHURCH_EXPOSURE = { choir: 9, nave: 9, galleries: 3.4, refectory: 17, corner: 1.8, store: 11, guests: 9, way: 4, kitchen: 9, belfry: 0.95 };
 // The abbey's own axes, turned from those of the survey.
 const ABBEY_TURN = -0.3316;
 // The rooms: vertices of 12 bytes, u16 position ×3, padding, u16 place in the photographs ×2.
@@ -581,7 +580,7 @@ export class ColorScene {
   // As the eye does, the exposure follows the light of the place: brighter under a roof than in the garth.
   wantedExposure({ x, y, z }) {
     // Under the vaults, darker and darker away from the windows of the choir.
-    const room = this.standing && z < ROOF ? this.church.roomAt({ x, y }) : null;
+    const room = this.standing ? this.church.roomAt({ x, y, z }) : null;
     if (room?.name === 'church') return CHURCH_EXPOSURE.choir + CHURCH_EXPOSURE.nave * THREE.MathUtils.clamp((13 - room.u) / 12, 0, 1);
     if (room) return CHURCH_EXPOSURE[room.name];
     const spot = [x * Math.cos(ABBEY_TURN) + y * Math.sin(ABBEY_TURN), y * Math.cos(ABBEY_TURN) - x * Math.sin(ABBEY_TURN), z];

@@ -25,7 +25,7 @@ Vue d'ensemble :
 | `fly_drone.py` | Calcule le vol en drone, sans toucher les murs | Local, Node | `drone.json` |
 | `film_drone.mjs`, `edit_film.py` | Filment le vol image par image, puis le montent avec le son | Local, Node, Playwright, ffmpeg | Deux films, hors du dépôt |
 | `split_church.mjs` | Range l'abbaye reconstituée par bâtiment et ajoute un muret entre le sol des galeries et le terrain actuel, une fois à chaque nouvel export | Local | `color/eglise.bin`, `eglise.json` |
-| `add_west.mjs` | Ajoute l'aile ouest à l'abbaye reconstituée, après `split_church.mjs` | Local | `color/eglise.bin`, `eglise.json` |
+| `add_rebuilt.mjs` | Ajoute à l'abbaye reconstituée ce que bâtit `walls/` : aile ouest, angle des galeries, toit de Saint-Benoît, chambre des cloches ; après `split_church.mjs` | Local | `color/eglise.bin`, `eglise.json` |
 | `make_voice.py` | Enregistre la voix off et la cale sur le parcours | Local | `voice/*.mp3` |
 | `make_photos.py` | Recadre et réduit les photos | Local | `photos/*.jpg`, `photos.json` |
 | `make_captions.py` | Date les sous-titres, les chiffres et les photos sur la voix | Local | `captions.json` |
@@ -357,4 +357,4 @@ Le modèle en couleurs a été reconstruit depuis le relevé brut : il ignorait 
 
 La salle capitulaire et la tour de l'abbé ont leur propre modèle, posé dans le grand. Les étapes sont dans [`pipeline/rooms/README.md`](../pipeline/rooms/README.md). `encode_room.mjs` écrit les fichiers d'une salle et son entrée dans `salles.json`.
 
-Le passage aux champs, l'aile ouest les murs complétés, les toits, les façades droites, les portes et les vitres du grand modèle ont leurs scripts dans [`pipeline/walls/`](../pipeline/walls/README.md).
+Le passage aux champs, l'aile ouest, l'angle des galeries, la chambre des cloches, les murs complétés, les toits, les façades droites, les portes et les vitres du grand modèle ont leurs scripts dans [`pipeline/walls/`](../pipeline/walls/README.md).

@@ -18,12 +18,22 @@ Scripts de travail de décembre 2026, gardés tels quels : réglages écrits dan
 
 ## Aile ouest
 
-`west.py` la bâtit, `westbake.py` calcule sa lumière, `../add_west.mjs` l'ajoute à `eglise.bin`.
+`west.py` la bâtit, avec les outils de `kit.py`. `lightbake.py` calcule sa lumière, `../add_rebuilt.mjs` l'ajoute à `eglise.bin`.
 
 - **Mesuré au laser :** le mur du cloître, les arrachements, la cheminée de l'hôtellerie, le mur du passe-plat.
 - **Repris du plan de François Jeanneau (1978) :** l'ordre des salles, les contreforts, la place des fenêtres du rez-de-chaussée.
+- **Pièces du rez-de-chaussée :** cellier, hôtellerie, entrée, cuisine, dans l'ordre et aux dimensions du plan des parties détruites. L'étage reste fermé : aucun document ne le montre.
 - **Repris de la gravure de 1843 :** le pignon nord et ses fenêtres.
-- **Supposé :** le reste, dont l'étage, le toit et le petit ouvrage au-dessus de la porte.
+- **Supposé :** le reste, dont l'étage, le toit, le petit ouvrage au-dessus de la porte, les plafonds et tous les meubles.
+
+## Jonctions et chambre des cloches
+
+`links.py` les bâtit, avec la même suite d'étapes.
+
+- **Angle nord-ouest du cloître :** les deux galeries se rejoignent à la place de la cuisine actuelle, moderne d'après le plan. Les arcades reprennent les mesures des travées encore debout.
+- **Salle Saint-Benoît :** son toit prolonge celui du réfectoire, à la même hauteur. Supposé.
+- **Chambre des cloches :** plancher, charpente et cloche, supposés. Sa fenêtre sud-ouest donne sur le cloître.
+- **Tourelle du transept nord :** déjà dans l'église. Sa place est attestée par un escalier en vis trouvé en fouille et par une gravure des années 1830 ; son plan carré, sa hauteur et son toit sont supposés.
 
 ## Toits, façades, portes et vitres
 

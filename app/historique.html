@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Historique, abbaye de la Grainetière en 3D</title>
+    <meta name="description" content="Comment la visite en 3D de l’abbaye de la Grainetière a évolué, date après date." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Marcellus&display=swap" />
+    <link rel="stylesheet" href="/src/historique.css" />
+    <script type="module" src="/src/historique.js"></script>
+  </head>
+  <body>
+    <header class="top">
+      <a class="back" href="/">Retour à la visite</a>
+    </header>
+
+    <main>
+      <section class="opening">
+        <h1>Comment l’abbaye en 3D a grandi</h1>
+        <p class="lead">Au départ, des milliards de points gris mesurés au laser. Aujourd’hui, une visite racontée, en couleurs, où l’on peut aussi se promener dans l’abbaye telle qu’elle a pu être. Voici les étapes, date après date.</p>
+        <figure class="wide">
+          <video src="/src/history/evolution.mp4" poster="/src/history/ciel-points.webp" width="960" height="540" muted loop playsinline aria-label="La même vue du ciel : en points gris, puis en couleurs, puis avec l’abbaye reconstruite"></video>
+          <figcaption>La même vue, à trois moments : le relevé laser, la version en couleurs, l’abbaye reconstruite. Cette dernière est une interprétation.</figcaption>
+        </figure>
+      </section>
+
+      <section class="day" id="novembre-5">
+        <h2><time datetime="2026-11-05">5 novembre 2026</time></h2>
+        <div class="steps">
+          <article>
+            <h3>L’abbaye en points</h3>
+            <p>L’abbaye a été mesurée au laser depuis 643 endroits. L’appareil note la position de chaque pierre, mais pas sa couleur. La première version montre 2 milliards de ces points, dans un simple navigateur, avec un parcours de 22 minutes.</p>
+            <figure>
+              <img src="/src/history/eglise-points.webp" width="960" height="540" alt="Les ruines de l’église en points gris sous un ciel bleu" loading="lazy" />
+              <figcaption>Les ruines de l’église dans cette première version.</figcaption>
+            </figure>
+          </article>
+        </div>
+      </section>
+
+      <section class="day" id="novembre-9">
+        <h2><time datetime="2026-11-09">8 et 9 novembre 2026</time></h2>
+        <div class="steps">
+          <article>
+            <h3>La visite s’ouvre à tous</h3>
+            <p>Le mot de passe disparaît, sauf pour les pièces privées des moines, qui restent cachées. Le site prend les couleurs et les lettres de l’abbaye, s’adapte au téléphone et accepte un casque de réalité virtuelle.</p>
+            <figure class="screens">
+              <img src="/src/history/accueil-novembre.webp" width="1100" height="619" alt="L’écran d’accueil de novembre sur ordinateur" loading="lazy" />
+              <img class="phone" src="/src/history/accueil-telephone.webp" width="412" height="839" alt="Le même écran sur téléphone" loading="lazy" />
+              <figcaption>L’accueil de novembre, sur ordinateur et sur téléphone.</figcaption>
+            </figure>
+          </article>
+        </div>
+      </section>
+
+      <section class="day" id="decembre-22">
+        <h2><time datetime="2026-12-22">22 décembre 2026</time></h2>
+        <div class="steps">
+          <article>
+            <h3>Une voix raconte</h3>
+            <p>Chaque étape est désormais racontée, d’après la visite guidée de Philippe Gaury. La caméra regarde ce dont parle la voix, et la visite commence par un survol de l’abbaye.</p>
+          </article>
+          <article>
+            <h3>Les couleurs arrivent</h3>
+            <p>Un second modèle, bâti sur les mêmes mesures, donne de l’herbe, de la pierre et des tuiles à l’abbaye. La salle Saint-Benoît et la boutique sont habillées avec de vraies photos. Faites glisser le curseur pour comparer.</p>
+            <figure class="compare">
+              <div class="pair">
+                <img src="/src/history/ciel-couleurs.webp" width="960" height="540" alt="L’abbaye vue du ciel, en couleurs" loading="lazy" />
+                <img class="before" src="/src/history/ciel-points.webp" width="960" height="540" alt="La même vue en points gris" loading="lazy" />
+              </div>
+              <input type="range" min="0" max="100" value="50" aria-label="Comparer les points et les couleurs" />
+              <figcaption><span>5 novembre, en points</span><span>22 décembre, en couleurs</span></figcaption>
+            </figure>
+          </article>
+        </div>
+      </section>
+
+      <section class="day" id="decembre-23">
+        <h2><time datetime="2026-12-23">23 décembre 2026</time></h2>
+        <div class="steps">
+          <article>
+            <h3>La visite s’illustre</h3>
+            <p>Des photos, des gravures, des chiffres animés et des sous-titres accompagnent la voix. On peut mettre en pause, et prendre la main sans interrompre le récit.</p>
+            <figure>
+              <img src="/src/history/visite-illustree.webp" width="1100" height="620" alt="La visite guidée : l’abbaye vue du ciel, et en grand « plus de 50 ans de chantier »" loading="lazy" />
+              <figcaption>Un chiffre s’anime pendant le survol d’ouverture.</figcaption>
+            </figure>
+          </article>
+          <article>
+            <h3>L’église se relève</h3>
+            <p>L’église a été démolie au dix-neuvième siècle. Quand la voix en parle, elle se dresse de nouveau, puis redevient ruine. Suivent trois galeries du cloître et le grand réfectoire. Ce sont des hypothèses, et le site le dit toujours.</p>
+            <figure class="compare">
+              <div class="pair">
+                <img src="/src/history/eglise-relevee.webp" width="960" height="540" alt="L’église reconstituée au même endroit" loading="lazy" />
+                <img class="before" src="/src/history/eglise-ruines.webp" width="960" height="540" alt="Les ruines de l’église" loading="lazy" />
+              </div>
+              <input type="range" min="0" max="100" value="50" aria-label="Comparer les ruines et l’église reconstituée" />
+              <figcaption><span>Les ruines, aujourd’hui</span><span>L’église, telle qu’elle a pu être</span></figcaption>
+            </figure>
+          </article>
+          <article>
+            <h3>Un vol en drone</h3>
+            <p>Un drone imaginaire file dans l’abbaye : cloître, galeries, boutique et tour de l’abbé. Son chemin est calculé d’avance pour ne toucher aucun mur. Un second tour traverse l’abbaye reconstruite.</p>
+            <figure>
+              <video src="/src/history/drone.mp4" poster="/src/history/drone.webp" width="960" height="540" muted loop playsinline aria-label="Extrait du vol en drone à travers l’abbaye"></video>
+              <figcaption>Extraits des films tirés du vol, dans l’abbaye d’aujourd’hui puis reconstruite.</figcaption>
+            </figure>
+          </article>
+          <article>
+            <h3>De vraies photos sur les murs</h3>
+            <p>La salle capitulaire et la tour de l’abbé retrouvent leurs murs, leurs voûtes et leurs meubles, grâce à des photos de Georges Vrignaud et à des vues à 360° de 2019.</p>
+            <figure>
+              <img src="/src/history/chapitre.webp" width="960" height="540" alt="La salle capitulaire, ses voûtes, ses bancs et ses chaises" loading="lazy" />
+              <figcaption>La salle capitulaire, vue dans la version du lendemain.</figcaption>
+            </figure>
+          </article>
+        </div>
+      </section>
+
+      <section class="day" id="decembre-24">
+        <h2><time datetime="2026-12-24">24 décembre 2026</time></h2>
+        <div class="steps">
+          <article>
+            <h3>Les murs redeviennent droits</h3>
+            <p>En couleurs, les murs semblaient gonflés et percés de trous. Ils sont refaits avec leurs vraies pierres, lues dans les mesures du laser. Les toits sont nets, les portes ouvertes et les fenêtres vitrées.</p>
+            <figure class="compare">
+              <div class="pair">
+                <img src="/src/history/facade-apres.webp" width="960" height="540" alt="La façade de la salle capitulaire, droite et détaillée" loading="lazy" />
+                <img class="before" src="/src/history/facade-avant.webp" width="960" height="540" alt="La même façade la veille, déformée" loading="lazy" />
+              </div>
+              <input type="range" min="0" max="100" value="50" aria-label="Comparer la façade avant et après" />
+              <figcaption><span>23 décembre</span><span>24 décembre</span></figcaption>
+            </figure>
+          </article>
+          <article>
+            <h3>Toute l’abbaye reconstruite</h3>
+            <p>L’aile ouest, dont il ne reste qu’un mur, reprend forme d’après un plan de 1978 et une gravure de 1843. Un bouton permet de se promener librement dans l’abbaye reconstruite en entier.</p>
+          </article>
+          <article>
+            <h3>Un plan pour aller d’un lieu à l’autre</h3>
+            <p>On survole un bâtiment, son nom s’affiche, on clique et on y est. Le plan montre l’abbaye d’aujourd’hui ou l’abbaye reconstruite.</p>
+            <figure>
+              <img class="card" src="/src/history/plan.webp" width="840" height="716" alt="Le plan cliquable de l’abbaye" loading="lazy" />
+              <figcaption>Le plan, agrandi.</figcaption>
+            </figure>
+          </article>
+          <article>
+            <h3>Du haut du clocher</h3>
+            <p>La visite guidée et le drone passent maintenant par la chambre des cloches, et s’arrêtent un instant à la fenêtre, au-dessus du cloître. Les galeries nord et ouest se rejoignent enfin, et l’aile ouest a retrouvé son cellier, son hôtellerie, son entrée et sa cuisine.</p>
+            <figure>
+              <video src="/src/history/clocher.mp4" poster="/src/history/clocher.webp" width="960" height="540" muted loop playsinline aria-label="Le drone entre dans la chambre des cloches et s’arrête au-dessus du cloître"></video>
+              <figcaption>Le passage dans la chambre des cloches. Une interprétation.</figcaption>
+            </figure>
+          </article>
+        </div>
+      </section>
+
+      <section class="closing">
+        <h2>Et qui a fait tout cela ?</h2>
+        <p>Les mesures sont d’Art Graphique &amp; Patrimoine. Le site a été écrit par une intelligence artificielle, guidée pas à pas par le responsable du projet, qui décrit ce qu’il veut, regarde le résultat et décide de chaque mise en ligne. Les images de cette page ont été prises dans le site tel qu’il était à chaque date.</p>
+        <p><a href="https://github.com/mamatdunet/grainetiere3D/blob/main/docs/07-journal-de-l-ia.md" target="_blank" rel="noopener">Le récit technique, pour les curieux et les développeurs</a></p>
+        <p><a class="go" href="/">Commencer la visite</a></p>
+      </section>
+    </main>
+  </body>
+</html>
