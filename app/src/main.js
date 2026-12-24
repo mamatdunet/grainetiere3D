@@ -9,7 +9,7 @@ import placeTexts from './places.json';
 import mapProjection from './minimap.json';
 import mapTodayUrl from './minimap-today.webp?url';
 import mapRebuiltUrl from './minimap-rebuilt.webp?url';
-import { drawPlaces, fromAxes, MAP_PLACES, onMap } from './map-places.js';
+import { drawPlaces, fromAxes, linkOf, MAP_PLACES, onMap, rebuiltAt } from './map-places.js';
 
 const DEFAULT_DATA = 'https://earmm4k9vwqulmnw.public.blob.vercel-storage.com/abbaye';
 const baseUrl = new URLSearchParams(location.search).get('data') || DEFAULT_DATA;
@@ -776,6 +776,7 @@ function buildUi(abbey, startZone, overview) {
     forgetTour();
     chooseRebuilt(REBUILT.find(({ id }) => `${REBUILT_PREFIX}${id}` === select.value) ?? null);
     if (rebuilt) {
+      standIn(null);
       const [x, y, z] = rebuilt.to.map((value, axis) => value - rebuilt.from[axis]);
       showZone(null, true);
       if (rebuilt.part === 'all') setSpeed(OVERVIEW_SPEED);
@@ -805,7 +806,8 @@ function buildUi(abbey, startZone, overview) {
     }
   });
   // From the map: a place of today, as in the list, or one of the rebuilt abbey, which then stands whole.
-  goToOnMap = ({ id, title, view, asToday }, inWhole) => {
+  goToOnMap = (chosen, inWhole) => {
+    const { id, title, view, asToday } = chosen;
     const stand = ([u, v, z, bearing, tilt]) => goTo([...fromAxes(u, v), z], 1.6, { yaw: THREE.MathUtils.degToRad(bearing) + mapProjection.axis, pitch: THREE.MathUtils.degToRad(tilt) });
     if (!inWhole || asToday) {
       select.value = `${PLACE_PREFIX}${id}`;
@@ -819,6 +821,7 @@ function buildUi(abbey, startZone, overview) {
     const whole = REBUILT.find(({ part }) => part === 'all');
     select.value = `${REBUILT_PREFIX}${whole.id}`;
     chooseRebuilt(whole);
+    standIn(chosen);
     showZone(null, true);
     descend();
     if (view) {
@@ -1049,9 +1052,12 @@ function noteTour(now) {
   } catch { /* private mode */ }
 }
 
-// A shared address opens the visit at the place it names.
+// A shared address opens at the place it names: straight there when it was copied while exploring freely, through the
+// welcome screen otherwise, for the voice of the guided visit needs a click.
 const linkedRebuilt = REBUILT.find(({ id }) => id === options.get('reconstitution'));
 const linkedPlace = linkedRebuilt?.place ?? tourPlan.places.find(({ id }) => id === options.get('lieu'))?.id;
+const linkedInWhole = linkedRebuilt?.part === 'all' ? MAP_PLACES.rebuilt.find((place) => !place.asToday && linkOf(place) === options.get('lieu')) : null;
+const straightThere = !options.has('nettoyage') && Boolean(linkedRebuilt ? colorAvailable : linkedPlace && options.get('visite') === 'libre');
 const startAt = cutShort ?? (linkedPlace && { place: linkedPlace, seconds: 0 });
 
 // Makes the tour start there. Nowhere is where the camera was: it comes through the usual fade.
@@ -1104,6 +1110,7 @@ function startTour() {
   tourProgress.hidden = false;
   showTourHint();
   showTourProgress();
+  showPlaceInAddress(currentPlace);
 }
 
 // Once, for a few seconds, unless the visitor closes it first.
@@ -1780,11 +1787,34 @@ function placeAt({ x, y, z }) {
 function watchPlace(now) {
   if (drone || (tour && !tour.free) || flight || now - placeCheckAt < PLACE_CHECK_EVERY || !document.getElementById('welcome').hidden) return;
   placeCheckAt = now;
-  if (inRebuilt()) return;
+  if (inRebuilt()) {
+    if (rebuilt.part === 'all') followInWhole();
+    return;
+  }
   const here = placeAt(camera.position);
   // Twice in a row, so that walking along a wall does not make the title flicker.
   if (here !== currentPlace && here === placeSeen) setCurrentPlace(here);
   placeSeen = here;
+}
+
+// The same in the whole abbey rebuilt, for the address only. A place may open from next door, to be seen better: it
+// keeps its name until one walks away from there.
+const STAYING = 3;
+let placeInWhole = null;
+let arrivedAt = null;
+function standIn(place) {
+  placeInWhole = place;
+  arrivedAt = null;
+  showPlaceInAddress(currentPlace);
+}
+
+function followInWhole() {
+  arrivedAt ??= camera.position.clone();
+  if (camera.position.distanceTo(arrivedAt) < STAYING) return;
+  const here = rebuiltAt(camera.position) ?? (camera.position.z > OVERVIEW_HEIGHT ? null : placeInWhole);
+  if (here === placeInWhole) return;
+  placeInWhole = here;
+  showPlaceInAddress(currentPlace);
 }
 
 // In the middle of the screen at first, then aside in the top corner, and gone.
@@ -1813,14 +1843,19 @@ function showPlaceTitle(text) {
   ];
 }
 
-// The address always names the place being visited: copied as it is, it opens the visit there (see linkedPlace).
+// The address always names the place being visited: copied as it is, it opens there (see linkedPlace).
 function showPlaceInAddress(id) {
   if (cleanup) return;
   const address = new URL(location.href);
-  for (const name of ['drone', 'lieu', 'reconstitution', 'zone', 'station', 'yaw', 'pitch', 'vue']) address.searchParams.delete(name);
+  for (const name of ['drone', 'lieu', 'reconstitution', 'visite', 'zone', 'station', 'yaw', 'pitch', 'vue']) address.searchParams.delete(name);
   if (drone) address.searchParams.set('drone', '1');
-  if (id) address.searchParams.set('lieu', id);
-  if (rebuilt) address.searchParams.set('reconstitution', rebuilt.id);
+  if (rebuilt) {
+    address.searchParams.set('reconstitution', rebuilt.id);
+    if (placeInWhole) address.searchParams.set('lieu', linkOf(placeInWhole));
+  } else if (id) {
+    address.searchParams.set('lieu', id);
+    if (!tour && !drone && document.getElementById('welcome').hidden) address.searchParams.set('visite', 'libre');
+  }
   // Safari refuses too many changes in a row: the next place will do.
   try { history.replaceState(history.state, '', address); } catch { /* see above */ }
 }
@@ -1853,6 +1888,8 @@ function chooseRebuilt(choice) {
   // The tour starts from there: the menu must not say that it still stands.
   if (!choice && zone.value.startsWith(REBUILT_PREFIX)) zone.value = rebuilt.part === 'all' ? '' : `${PLACE_PREFIX}${rebuilt.place}`;
   rebuilt = choice;
+  placeInWhole = null;
+  arrivedAt = null;
   wholeButton.setAttribute('aria-pressed', String(choice?.part === 'all'));
   document.body.classList.toggle('whole', choice?.part === 'all');
   showMapOf(choice?.part === 'all' ? 'rebuilt' : 'today');
@@ -2905,6 +2942,7 @@ function setupMusic() {
     document.getElementById('guided-note').textContent = title ? `Vous en étiez ici : ${title}.` : guidedNote;
     document.getElementById('enter-beginning').hidden = !title;
     welcome.hidden = false;
+    showPlaceInAddress(currentPlace);
     document.getElementById('enter-guided').focus();
   };
   document.getElementById('menu-open').addEventListener('click', () => openMenu());
@@ -2928,6 +2966,10 @@ function setupMusic() {
     else if (inWhole) ready.then(toggleWhole);
     else if (!guided && linkedPlace && !returned) {
       ready.then(() => {
+        if (linkedInWhole) {
+          goToOnMap(linkedInWhole, true);
+          return;
+        }
         const zone = document.getElementById('zone');
         zone.value = linkedRebuilt ? `${REBUILT_PREFIX}${linkedRebuilt.id}` : `${PLACE_PREFIX}${linkedPlace}`;
         zone.dispatchEvent(new Event('change'));
@@ -3199,6 +3241,9 @@ ready = start().catch((error) => {
   console.error(error);
   showError("Le nuage de points n'a pas pu être chargé. Réessayez dans un instant.");
 });
+// index.html already keeps the welcome screen out of sight for these addresses.
+if (straightThere) document.getElementById('enter-free').click();
+else document.getElementById('welcome').hidden = false;
 
 // Read by automated checks and handy in the console.
 window.__nuage = { camera, look, applyLook, draw, step, renderer, music, voice, setColor, get color() { return { wanted: colorWanted, shown: Boolean(colorShown), view: colorShown, scene: colorScene }; }, get cloud() { return cloud; }, get tour() { return tour; }, get drone() { return drone; }, tourPlan, showPlaceTitle, sunDirection };
