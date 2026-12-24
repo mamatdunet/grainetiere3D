@@ -35,7 +35,7 @@ Dans `app/src/color/`, livré avec le site. Il vient du projet « Visite libre d
 |---|---|---|
 | `scene.json` | 8 Ko | Index des morceaux, soleil et réglages |
 | `murs.jpg`, `pierre.jpg` | 1,1 Mo | Vraies pierres des façades, et échantillon répété sur les autres murs |
-| `scene.bin` | 29,5 Mo | Surfaces et feuillages, compressés par meshoptimizer |
+| `scene.bin` | 37,4 Mo | Surfaces et feuillages, compressés par meshoptimizer |
 | `ground.bin` | 2,3 Mo | Hauteur et nature du sol |
 | `eglise.bin`, `eglise.json` | 5,8 Mo | L'église, trois galeries du cloître, le grand réfectoire et l'aile ouest reconstitués : surfaces rangées par bâtiment (`parts` : début, longueur, longueur sans les vitraux), puis la hauteur du sol et le masque des ruines qu'ils recouvrent |
 | `eglise-enduit.jpg`, `eglise-granit.jpg` | 0,2 et 0,3 Mo | Ses matières |

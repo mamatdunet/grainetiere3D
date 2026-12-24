@@ -35,4 +35,15 @@ Les murs en couleurs paraissaient boursouflés : le maillage lissait le relevé,
 - `walls.py` : façades, embrasures, remplages, portes ouvertes, vitres et portail, à la place de l'ancien maillage (`s5` vers `s6`).
 - `rooms_un.mjs`, `rooms.py`, `rooms_pk.mjs` : ouvre les modèles des salles, retire ce qui bouche les portes, écrit les `creux`, met un sol sous les bâtiments, et referme. `ground_head.bin` est le `ground.bin` de départ.
 
+## Ruines sans trous
+
+L'ancien maillage de l'église et des murs en ruine était troué là où il y a du lierre, et percé au pied des murs. Il est refait depuis le relevé complet (`s6` vers `s7`), après les étapes précédentes :
+
+- `sel.py <a|b|c|d>` : le relevé à 1,5 cm près, un fichier `thin-<groupe>.npy` par groupe, à réunir dans `thin.npy`. `occ.py` : les cases de 10 cm occupées.
+- `ru1.py <bloc> u0 u1 v0 v1 z0 z1 maille` : une surface continue par bloc (`blocks.txt`), dans `ru/`. Les points rugueux sont du feuillage, mis à part ; la pierre passe derrière, d'après les points les plus profonds. Le côté visible vient de ce que chaque station voyait.
+- `ruins.sh`, avec `ruins.py` : allège les blocs, les raccorde aux façades et aux toits, prolonge les murs sous le sol, retire les vieilles pierres et les branches qui flottent, puis recalcule la lumière, la couleur et les feuilles. `ruins.sh merge` reprend sans refaire les blocs.
+- `rv.py`, `ruc.py` : aperçu rapide d'un bloc, avec en orange ce que le laser n'a pas vu. `miss.py <dossier> <image>` : ce que le laser a vu et qui manque encore au modèle.
+
+`C1` et `C2` sont la colonnade ouest du cloître, refaite à 2 cm près. Le bloc `L1` (autel) et `tur` ne sont pas repris : le relevé y montre des personnes, ou le toit y est déjà meilleur. Le dessus des murs, que personne n'a vu d'en bas, est fermé au plus simple.
+
 La forme des vantaux ouverts et l'intérieur de la petite pièce au nord de la galerie est sont supposés.

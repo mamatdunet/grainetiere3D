@@ -37,6 +37,7 @@
           <output id="speed-value" aria-live="off"></output>
           <button id="speed-up" aria-label="Accélérer" title="Accélérer (touche +)"><span class="wide">+</span><svg class="narrow" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M3 6v12l9-6zM13 6v12l9-6z" /></svg></button>
         </div>
+        <button id="menu-open" title="Revenir à l’écran d’accueil et choisir une autre visite">Menu principal</button>
         <button id="tour" aria-pressed="false">▶ Lancer la visite guidée</button>
         <button id="drone" title="Traverser l’abbaye comme un pilote de drone, aujourd’hui puis reconstituée" hidden>Vol en drone</button>
         <button id="whole" class="whole-button" aria-pressed="false" title="Se promener librement dans l’abbaye telle qu’elle a pu être : une interprétation" hidden>Abbaye reconstruite</button>
@@ -158,7 +159,8 @@
 
     <!-- The simulated drone: what a pilot sees in the goggles, and the few buttons of the flight (see drone.js). -->
     <section class="cockpit" id="cockpit" aria-label="Vol en drone, simulation" hidden>
-      <div class="osd" aria-hidden="true">
+      <p class="cockpit-wait" id="cockpit-wait" role="status"></p>
+      <div class="osd" id="osd" aria-hidden="true" hidden>
         <span class="osd-top"><i></i> Vol simulé · <span id="osd-lap"></span></span>
         <span class="osd-clock" id="osd-clock"></span>
         <span class="osd-speed"><span id="osd-speed"></span> km/h</span>
@@ -168,10 +170,16 @@
         <div class="osd-horizon" id="osd-horizon"></div>
       </div>
       <div class="panel cockpit-bar">
+        <div class="cockpit-time">
+          <div class="cockpit-laps"><button id="lap-today" title="Au début du vol d’aujourd’hui">Aujourd’hui</button><button id="lap-rebuilt" title="Au début du vol dans l’abbaye reconstituée">Reconstituée</button></div>
+          <input id="drone-seek" type="range" min="0" step="0.1" value="0" aria-label="Avancer ou reculer dans le vol" title="Glissez pour avancer ou reculer (flèches ← et →)" />
+          <output id="drone-clock" aria-live="off"></output>
+        </div>
         <button id="drone-pause">Pause</button>
-        <button id="drone-lap"></button>
         <button id="drone-sound" aria-pressed="true">Son</button>
-        <button id="drone-quit">Quitter</button>
+        <button id="drone-osd" aria-pressed="false" title="Vitesse, hauteur, horizon et viseur, comme dans les lunettes d’un pilote">Indicateurs</button>
+        <button id="drone-quit" title="Rester ici et se promener librement">Quitter le vol</button>
+        <button id="drone-menu">Menu principal</button>
       </div>
     </section>
 

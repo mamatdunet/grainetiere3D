@@ -244,6 +244,8 @@ Un clic suffit : « Visite guidée », en couleurs, avec la voix et sans musique
 
 La visite guidée attend les couleurs 10 s au plus (`COLOR_HEAD_START`), pour que le vol d'ouverture se fasse en couleurs. Un visiteur qui se déplace entre-temps n'est pas interrompu.
 
+« Menu principal », dans la barre et pendant le vol, ramène à cet écran (`openMenu`) : le vol, la visite et l'abbaye reconstituée s'arrêtent. La visite guidée retient l'étape où elle en était et propose de reprendre là ou au début.
+
 ### Prendre la main : `takeOver`, `resumeTour`
 
 Glisser dans l'image, se déplacer ou zoomer donne la caméra au visiteur (`tour.free`). Un simple clic ne fait rien. La voix continue, et la visite garde le compte de l'endroit où en est le guide. À la fin du lieu, le récit attend.
@@ -326,7 +328,7 @@ Un second modèle, en triangles, remplace les points par défaut. Le bouton « E
 - **Murs droits :** les façades sont des plans calés sur le laser, habillés d'une image de leurs vraies pierres, `murs.jpg` (une vignette par mur, `murs` dans `scene.json`, réduite de moitié sur écran tactile). Les autres pierres prennent `pierre.jpg`, un échantillon répété. Matières : à partir de 10, le numéro du mur ; 8 et 9, le bois et la pierre taillée des portes, qui restent dans les `creux`.
 - **Verre :** les parties `verre*` de `scene.json`, transparentes et sans ombre (`GLASS_FRAGMENT`) : une teinte légère, un reflet pâle en biais et le ciel vu de côté. Pas de barres dans les vitres de la salle capitulaire, de la salle Saint-Benoît et de la boutique : il n'y en a pas sur place.
 - **Passage :** `watchColor`, dans `main.js`, décide à chaque image. Le changement tombe sous le fondu de la visite guidée quand il y en a un, sinon il a son propre fondu.
-- **Chargement :** 32 Mo, téléchargés après le clic d'accueil, sauf si le visiteur était revenu aux points. Si le modèle tarde, la visite commence dans les points et passe aux couleurs quand le modèle est prêt. En cas d'échec, elle continue dans les points avec un message. Les parties reconstituées suivent, puis les salles ; tant que l'une manque, elle reste en points.
+- **Chargement :** 40 Mo, téléchargés après le clic d'accueil, sauf si le visiteur était revenu aux points. Si le modèle tarde, la visite commence dans les points et passe aux couleurs quand le modèle est prêt. En cas d'échec, elle continue dans les points avec un message. Les parties reconstituées suivent, puis les salles ; tant que l'une manque, elle reste en points.
 - **Soleil fixe :** celui du jour d'été par défaut, dont les ombres sont calculées une fois au chargement. La lumière du ciel est enregistrée dans le modèle ; `CIEL` et `FOND`, dans `color-shaders.js`, règlent la clarté des ombres. Le panneau de réglages, qui n'agit que sur les points, est masqué en couleurs.
 - **Fichiers absents :** sans les trois fichiers de `app/src/color/`, le bouton n'apparaît pas.
 
@@ -351,7 +353,9 @@ Un vol simulé, vu par la caméra d'un drone de course : un tour dans l'abbaye d
 - **`nameAt`** : le nom affiché, là où le lieu de visite le plus proche ne serait pas le bon.
 - **`DIM_PLACES`**, dans `color.js` : l'exposition sous les voûtes du passage aux champs et de la salle capitulaire, et en haut de la tour de l'abbé.
 - **`Motors`** : le bruit est fabriqué par le navigateur, sans fichier son.
-- **Clavier** : Espace met en pause, Échap quitte. Si le système demande moins d'animations, le drone ne penche pas.
+- **`seekFlight`** : le curseur couvre les deux tours à la suite. On peut le glisser en vol, en pause ou après la fin ; le vol attend tant que le doigt est posé. `Aujourd'hui` et `Reconstituée` mènent au début de chaque tour.
+- **`droneOsd`** : vitesse, hauteur, horizon et viseur ne s'affichent que si on les demande, avec le bouton « Indicateurs ».
+- **Clavier** : Espace met en pause, les flèches gauche et droite reculent et avancent de 5 secondes, Échap quitte. Si le système demande moins d'animations, le drone ne penche pas.
 
 ### Sous-titres, chiffres et photos : `captions.js`
 
