@@ -7,7 +7,9 @@ import { colorAvailable, COLOR_PLACES, COLOR_ROOMS } from './color-files.js';
 import tourPlan from './tour.json';
 import placeTexts from './places.json';
 import mapProjection from './minimap.json';
-import mapImageUrl from './minimap.png?url';
+import mapTodayUrl from './minimap-today.webp?url';
+import mapRebuiltUrl from './minimap-rebuilt.webp?url';
+import { drawPlaces, fromAxes, MAP_PLACES, onMap } from './map-places.js';
 
 const DEFAULT_DATA = 'https://earmm4k9vwqulmnw.public.blob.vercel-storage.com/abbaye';
 const baseUrl = new URLSearchParams(location.search).get('data') || DEFAULT_DATA;
@@ -388,6 +390,12 @@ let stale = true;
 let cloud = null;
 let colorScene = null;
 let colorWanted = false;
+// 'fluide', 'auto' or 'haute' (see color.js).
+let colorQuality = 'auto';
+try {
+  const kept = localStorage.getItem('colorQuality');
+  if (['fluide', 'haute'].includes(kept) && !isTouch) colorQuality = kept;
+} catch { /* private mode */ }
 // What is on screen in colour: 'outside', the place of a room, or nothing.
 let colorShown = null;
 
@@ -409,11 +417,16 @@ function applyLook() {
   dirty = true;
 }
 
+// In the finest colours, every pixel of the screen counts; the points have no use for so many.
+const ratioNow = () => (colorShown && colorQuality === 'haute' && !isTouch ? Math.max(pixelRatio, Math.min(devicePixelRatio, 2)) : pixelRatio);
+
 function resize() {
   if (headset?.active) return;
   const w = innerWidth, h = innerHeight;
+  const ratio = ratioNow();
+  renderer.setPixelRatio(ratio);
   renderer.setSize(w, h, false);
-  target.setSize(Math.round(w * pixelRatio), Math.round(h * pixelRatio));
+  target.setSize(Math.round(w * ratio), Math.round(h * ratio));
   edl.uniforms.uTexel.value.set(1 / target.width, 1 / target.height);
   fillA.setSize(target.width, target.height);
   fillB.setSize(target.width, target.height);
@@ -606,6 +619,7 @@ const OVERVIEW_SPEED = 6;
 const WALKING_SPEED = 1.6;
 
 let showZone = () => {};
+let goToOnMap = () => {};
 const PLACE_PREFIX = 'lieu:';
 // The rebuilt parts one can go to directly: the one raised (see church.js), the place of the tour it belongs to, then where
 // the camera stands and what it looks at.
@@ -717,7 +731,7 @@ function buildUi(abbey, startZone, overview) {
   const gotoBox = document.getElementById('goto');
   const placeGoto = () => {
     if (phone.matches) document.getElementById('menu-toggle').after(gotoBox);
-    else document.querySelector('.minimap').after(gotoBox);
+    else document.querySelector('.side').insertBefore(gotoBox, document.getElementById('color-quality'));
   };
   phone.addEventListener('change', placeGoto);
   placeGoto();
@@ -785,6 +799,34 @@ function buildUi(abbey, startZone, overview) {
       goTo(overview.position, 1.6, overview);
     }
   });
+  // From the map: a place of today, as in the list, or one of the rebuilt abbey, which then stands whole.
+  goToOnMap = ({ id, title, view, asToday }, inWhole) => {
+    const stand = ([u, v, z, bearing, tilt]) => goTo([...fromAxes(u, v), z], 1.6, { yaw: THREE.MathUtils.degToRad(bearing) + mapProjection.axis, pitch: THREE.MathUtils.degToRad(tilt) });
+    if (!inWhole || asToday) {
+      select.value = `${PLACE_PREFIX}${id}`;
+      select.dispatchEvent(new Event('change'));
+      if (view) stand(view);
+      showMapOf('today');
+      return;
+    }
+    stopTour();
+    forgetTour();
+    const whole = REBUILT.find(({ part }) => part === 'all');
+    select.value = `${REBUILT_PREFIX}${whole.id}`;
+    chooseRebuilt(whole);
+    showZone(null, true);
+    descend();
+    if (view) {
+      stand(view);
+    } else {
+      const place = tourPlan.places.find((p) => p.id === id);
+      const [x, y, z, yaw, pitch] = groundKeys(place)[place.from];
+      goTo([x, y, z], 1.6, { yaw, pitch });
+    }
+    setCurrentPlace(id);
+    showPlaceTitle({ title: title ?? placeTexts.places[id].title, role: 'Dans l’abbaye reconstruite : une interprétation' });
+    if (!colorWanted) setColor(true);
+  };
   showZone(startZone);
   const intensity = document.getElementById('mode-intensity');
   const height = document.getElementById('mode-height');
@@ -1808,6 +1850,7 @@ function chooseRebuilt(choice) {
   rebuilt = choice;
   wholeButton.setAttribute('aria-pressed', String(choice?.part === 'all'));
   document.body.classList.toggle('whole', choice?.part === 'all');
+  showMapOf(choice?.part === 'all' ? 'rebuilt' : 'today');
   dirty = true;
   showPlaceInAddress(currentPlace);
 }
@@ -1889,32 +1932,88 @@ function setupStory() {
   setStoryOpen(remembered);
 }
 
-// Small model of the abbey (see pipeline/minimap.py), with the route, the visitor and where they look.
+// Small model of the abbey (see pipeline/minimap_color.mjs), with the route, the visitor and where they look. Outside the
+// tour, it also leads to the place pointed at, which lights up with its name first (see map-places.js).
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const MAP_EVERY = 100;
 const MAP_LOOK_REACH = 7;
 const MAP_LOOK_SPREAD = 0.6;
 const ROUTE_KEY_STEP = 4;
+const MAP_PICTURES = { today: mapTodayUrl, rebuilt: mapRebuiltUrl };
+const map = document.getElementById('minimap');
+const mapPlaces = document.getElementById('map-places');
 const mapRoute = document.getElementById('map-route');
 const mapHere = document.getElementById('map-here');
 const mapMarker = document.getElementById('map-marker');
 const mapLook = document.getElementById('map-look');
-const mapCos = Math.cos(mapProjection.axis);
-const mapSin = Math.sin(mapProjection.axis);
+const mapTag = document.getElementById('map-tag');
+const mapGo = document.getElementById('map-go');
+const mapSwitch = document.getElementById('map-rebuilt');
+const mapDialog = document.getElementById('map-dialog');
 let mapDrawnAt = 0;
+let mapState = null;
+let mapDrawings = [];
+let mapChosen = null;
+let mapReady = null;
 
-function onMap(x, y, z) {
-  const u = x * mapCos + y * mapSin;
-  const v = -x * mapSin + y * mapCos;
-  return [
-    ((u - v) * Math.cos(Math.PI / 6) - mapProjection.left) * mapProjection.scale + mapProjection.pad,
-    (-(u + v) * 0.5 - z - mapProjection.high) * mapProjection.scale + mapProjection.pad,
-  ];
+// Which abbey the map shows. The view itself only changes once a place is chosen.
+function showMapOf(state) {
+  if (state === mapState) return;
+  mapState = state;
+  mapSwitch.checked = state === 'rebuilt';
+  map.classList.toggle('map-shows-rebuilt', state === 'rebuilt');
+  document.getElementById('map-image').src = MAP_PICTURES[state];
+  mapDrawings = drawPlaces(MAP_PLACES[state]);
+  mapPlaces.replaceChildren(...mapDrawings.map((drawing) => {
+    const path = document.createElementNS(SVG_NS, 'path');
+    path.setAttribute('d', drawing.path);
+    drawing.element = path;
+    return path;
+  }));
+  chooseOnMap(null);
+}
+
+const nameOnMap = ({ id, title }) => title ?? placeTexts.places[id].title;
+
+// Lights a place up and names it.
+function chooseOnMap(drawing) {
+  if (mapChosen === drawing && drawing) return;
+  mapChosen?.element.classList.remove('chosen');
+  mapChosen = drawing;
+  drawing?.element.classList.add('chosen');
+  mapTag.hidden = !drawing;
+  mapGo.hidden = true;
+  if (drawing) {
+    mapTag.textContent = nameOnMap(drawing.place);
+    // Kept inside the picture, by its sides and by its top.
+    const width = map.querySelector('.map-view').clientWidth;
+    const half = mapTag.offsetWidth / 2;
+    mapTag.style.left = `${Math.min(Math.max((drawing.middle / mapProjection.width) * width, half), width - half)}px`;
+    mapTag.style.top = `${Math.max((drawing.top / mapProjection.height) * 100, 7)}%`;
+  }
+  tellOnMap();
+}
+
+function tellOnMap() {
+  const place = mapChosen?.place;
+  const elsewhere = place?.asToday ? 'Dans l’abbaye d’aujourd’hui. ' : '';
+  setText(document.getElementById('map-name'), place ? nameOnMap(place) : '');
+  setText(document.getElementById('map-hint'), place ? `${elsewhere}${mapGo.hidden ? 'Cliquez pour y aller.' : ''}`
+    : tour ? 'Pendant la visite guidée, le parcours s’y dessine.'
+      : isTouch ? 'Touchez un lieu pour voir son nom.' : 'Survolez un lieu, puis cliquez pour y aller.');
+}
+
+function goToChosen() {
+  const { place } = mapChosen;
+  chooseOnMap(null);
+  if (mapDialog.open) mapDialog.close();
+  canvas.focus();
+  goToOnMap(place, mapState === 'rebuilt');
 }
 
 function setupMap() {
-  document.getElementById('map-image').src = mapImageUrl;
-  document.getElementById('map-svg').setAttribute('viewBox', `0 0 ${mapProjection.width} ${mapProjection.height}`);
+  const svg = document.getElementById('map-svg');
+  svg.setAttribute('viewBox', `0 0 ${mapProjection.width} ${mapProjection.height}`);
   const flights = tourPlan.places.filter((place) => place.ground !== undefined).map((place) => place.chain);
   for (const [chain, keys] of tourPlan.chains.entries()) {
     if (flights.includes(chain)) continue;
@@ -1922,6 +2021,49 @@ function setupMap() {
     line.setAttribute('points', keys.filter((_, i) => i % ROUTE_KEY_STEP === 0).map(([x, y, z]) => onMap(x, y, z).map((n) => n.toFixed(1)).join(',')).join(' '));
     mapRoute.append(line);
   }
+  showMapOf(rebuilt?.part === 'all' ? 'rebuilt' : 'today');
+  document.getElementById('map-switch').hidden = !colorAvailable || options.has('nettoyage');
+  mapSwitch.addEventListener('change', () => showMapOf(mapSwitch.checked ? 'rebuilt' : 'today'));
+
+  const under = (event) => (mapReady ? mapDrawings.find(({ element }) => element === event.target) ?? null : null);
+  svg.addEventListener('pointermove', (event) => { if (event.pointerType !== 'touch') chooseOnMap(under(event)); });
+  svg.addEventListener('pointerleave', (event) => { if (event.pointerType !== 'touch') chooseOnMap(null); });
+  svg.addEventListener('click', (event) => {
+    const drawing = under(event);
+    chooseOnMap(drawing);
+    if (!drawing) return;
+    if (event.pointerType !== 'touch') {
+      goToChosen();
+      return;
+    }
+    // A finger hides what it points at: the name first, then a button.
+    mapGo.hidden = false;
+    tellOnMap();
+  });
+  mapGo.addEventListener('click', goToChosen);
+
+  // Larger, over the page; then back where it was.
+  const home = document.createComment('minimap');
+  map.before(home);
+  const larger = document.getElementById('map-larger');
+  const open = () => {
+    chooseOnMap(null);
+    mapDialog.append(map);
+    map.classList.add('large');
+    larger.title = 'Refermer le plan';
+    larger.setAttribute('aria-label', larger.title);
+    mapDialog.showModal();
+  };
+  mapDialog.addEventListener('close', () => {
+    chooseOnMap(null);
+    home.after(map);
+    map.classList.remove('large');
+    larger.title = 'Agrandir le plan';
+    larger.setAttribute('aria-label', larger.title);
+  });
+  mapDialog.addEventListener('click', (event) => { if (event.target === mapDialog) mapDialog.close(); });
+  larger.addEventListener('click', () => (mapDialog.open ? mapDialog.close() : open()));
+  document.getElementById('map-open').addEventListener('click', open);
 }
 
 function drawRoute() {
@@ -1944,6 +2086,12 @@ function drawMap(now) {
   const side = (turn) => onMap(x + Math.cos(look.yaw + turn) * MAP_LOOK_REACH, y + Math.sin(look.yaw + turn) * MAP_LOOK_REACH, z).map((n) => n.toFixed(1)).join(',');
   mapLook.setAttribute('points', `${px.toFixed(1)},${py.toFixed(1)} ${side(-MAP_LOOK_SPREAD)} ${side(MAP_LOOK_SPREAD)}`);
   mapRoute.classList.toggle('shown', Boolean(tour));
+  // A click astray must not end the tour: the map only leads somewhere outside of it.
+  if (mapReady !== !tour) {
+    mapReady = !tour;
+    map.classList.toggle('map-ready', mapReady);
+    chooseOnMap(null);
+  }
 }
 
 const movement = new THREE.Vector3();
@@ -2068,7 +2216,6 @@ function lightenLoad() {
     stale = true;
   } else if (pixelRatio > MIN_PIXEL_RATIO) {
     pixelRatio = Math.max(MIN_PIXEL_RATIO, pixelRatio - RATIO_STEP);
-    renderer.setPixelRatio(pixelRatio);
     resize();
   }
 }
@@ -2231,6 +2378,7 @@ const COLOR_NOTES = {
   room: 'Cette salle n’est pas prête en couleurs : la voici dans le relevé laser.',
   churchColour: 'L’abbaye reconstituée ne se voit que dans la visite en couleurs.',
   churchLate: 'L’abbaye reconstituée est encore en chargement.',
+  tooSlow: 'La qualité haute est trop lourde pour cet appareil : retour au réglage automatique.',
   failed: 'La version en couleurs n’a pas pu être chargée. La visite continue dans le relevé laser.',
 };
 const OPEN_ROOM_NOTES = { boutique: 'inside', salle_saint_benoit: 'inside', salle_capitulaire: 'chapter', passage_champs: 'passage', tour_garde: 'tower', tour_abbe: 'bedroom', tour_sommet: 'bedroom' };
@@ -2288,6 +2436,7 @@ function watchColor(now) {
   // What hid things before says nothing about the points to load now.
   cloud.occlusion = null;
   stale = dirty = true;
+  if (renderer.getPixelRatio() !== ratioNow()) resize();
   // Never both worlds in memory: the points and their pictures leave when the colours come, and the other way round.
   if (here) {
     cloud.rest(isTouch ? POINTS_AT_REST.touch : POINTS_AT_REST.desktop);
@@ -2332,7 +2481,12 @@ async function setColor(wanted) {
   try {
     const { ColorScene } = await import('./color.js');
     colorScene ??= new ColorScene(renderer, { sun: sunDirection(summerDay(SUMMER_HOUR)), light: isTouch || Boolean(cutShort), onChange: showColorButton });
+    colorScene.onTooSlow = () => {
+      setColorQuality('auto');
+      tellColor('tooSlow');
+    };
     await colorScene.load();
+    if (colorScene.ready && colorScene.detail !== colorQuality) colorScene.setDetail(colorQuality);
   } catch (error) {
     console.error('couleur', error);
   }
@@ -2344,8 +2498,23 @@ async function setColor(wanted) {
   dirty = true;
 }
 
+// How fine the coloured picture is: kept from one visit to the next. A phone adapts by itself.
+function setColorQuality(quality) {
+  colorQuality = quality;
+  try { localStorage.setItem('colorQuality', quality); } catch { /* private mode */ }
+  showColorQuality();
+  if (colorScene?.ready) colorScene.setDetail(quality);
+  if (renderer.getPixelRatio() !== ratioNow()) resize();
+  dirty = true;
+}
+function showColorQuality() {
+  for (const button of document.querySelectorAll('#color-quality button')) button.setAttribute('aria-pressed', String(button.dataset.quality === colorQuality));
+}
+
 function setupColor() {
   if (!colorAvailable || options.has('nettoyage')) return;
+  for (const button of document.querySelectorAll('#color-quality button')) button.addEventListener('click', () => setColorQuality(button.dataset.quality));
+  showColorQuality();
   colorButton.hidden = false;
   document.getElementById('color-credit').hidden = false;
   setupDrone();
@@ -2782,8 +2951,9 @@ const GUIDE_STEPS = [
   { target: '#subtitles-toggle', title: 'Les sous-titres', text: 'Affiche en bas de l’image ce que dit la voix off, au moment où elle le dit. Ils restent disponibles quand la voix est coupée.' },
   { target: '#color', title: 'L’abbaye en couleurs', text: 'Passe du modèle en couleurs au relevé laser, en niveaux de gris, au même endroit. Il couvre les extérieurs, le cloître, l’église, la salle capitulaire, la tour de l’abbé, la salle Saint-Benoît et la boutique ; dans les autres salles, la visite revient au relevé laser. Les couleurs sont interprétées.' },
   { target: '#mute', title: 'La musique', text: 'Ce bouton la lance ou la coupe, le bouton voisin permet de choisir un morceau et le volume.' },
-  { target: '.minimap', title: 'Le plan', text: 'Le point orange indique où vous êtes, et le triangle dans quelle direction vous regardez. Pendant la visite guidée, le parcours s’y dessine.' },
+  { target: '.minimap', title: 'Le plan', text: 'Le point orange indique où vous êtes, et le triangle dans quelle direction vous regardez. En visite libre, survolez un lieu : il s’éclaire avec son nom, et un clic vous y emmène. Le curseur montre l’abbaye d’aujourd’hui ou reconstruite, et le bouton voisin agrandit le plan.' },
   { target: '#goto', title: 'Se rendre à', text: 'Emmène directement vers un lieu de la visite ou une zone du relevé. En bleu, les parties disparues de l’abbaye, reconstituées en 3D : ce sont des interprétations.' },
+  { target: '#color-quality', title: 'La qualité de l’image', text: 'Auto s’adapte à votre ordinateur. Haute donne une image plus nette, des feuillages et une herbe plus fins : elle demande une bonne carte graphique. Fluide allège l’image si elle saccade.' },
   { target: '#fine-settings', title: 'Les réglages fins', text: 'Trois profils s’y trouvent : Fluide privilégie un mouvement régulier, Détaillé le nombre de points, pour un ordinateur puissant. Les curseurs permettent d’aller plus loin.' },
   { target: '#sky-box', title: 'La lumière du ciel', text: 'Par défaut, un grand soleil d’été, en milieu de journée. Le curseur permet de choisir un autre moment, et le bouton « Heure réelle » de suivre le ciel de l’abbaye en ce moment.' },
   { target: '#hide-traces', title: 'Les traces de la captation', text: 'Le relevé a gardé les silhouettes et les trépieds de l’équipe qui l’a réalisé. Ce bouton masque ceux qu’une détection automatique a reconnus : une partie reste visible.' },

@@ -268,7 +268,9 @@ Sur un appareil qui rame, le son avance plus vite que l'image. La caméra rattra
 | `#subtitles-toggle` | Sous-titres de la voix off |
 | `#mute`, `#music-open` | Musique |
 | `#guide-open` | Aide : visite de l'interface |
-| `.minimap` | Plan, position, direction du regard, parcours |
+| `.minimap` | Plan, position, direction du regard, parcours. En visite libre, mène au lieu cliqué (voir « Le plan ») |
+| `#map-open` | Ouvre le plan en grand quand le petit n'a pas la place d'être affiché |
+| `#color-quality` | Qualité de l'image en couleurs, visible en couleurs seulement |
 | `#goto` | Se rendre à : vue d'ensemble, lieu de visite ou zone du relevé |
 | `#stations` | Positions de scanner de la zone, nommées selon leur place (`viewpointsOf`) |
 | `#sky-box` | Lumière du ciel |
@@ -312,7 +314,15 @@ Le lieu courant est celui du point de parcours le plus proche, ou de la station 
 
 ### Mémorisé dans le navigateur (`localStorage`)
 
-`musicVolume`, `voiceOff`, `colorOff`, `storyOpen`, `subtitles` et `guideSeen`.
+`musicVolume`, `voiceOff`, `colorOff`, `colorQuality`, `storyOpen`, `subtitles` et `guideSeen`.
+
+### Le plan : `map-places.js`, `setupMap`, `goToOnMap`
+
+- **Lieux :** `MAP_PLACES` donne, pour l'abbaye d'aujourd'hui et pour la reconstituée, l'emprise de chaque lieu dans l'axe des bâtiments, d'après le plan du laser. Son contour sur le plan est l'enveloppe de ce bloc (`drawPlaces`) ; les plus proches passent devant.
+- **Choisir :** au survol, le lieu s'éclaire et son nom s'affiche ; un clic y mène. Au doigt, un premier appui montre le nom et « Y aller » confirme. Pendant la visite guidée, le plan ne mène nulle part, pour qu'un clic égaré ne l'interrompe pas.
+- **Curseur Aujourd'hui / Reconstruite :** il ne change que le plan. Le monde affiché change au clic sur un lieu. À l'inverse, le plan suit quand l'abbaye reconstituée se dresse.
+- **Arrivée :** `view` quand il est donné, sinon le début de l'étape de la visite. La sacristie, le réfectoire des moines et la tour de défense n'existent que dans les points : le plan reconstitué y mène dans l'abbaye d'aujourd'hui (`asToday`).
+- **En grand :** le même plan, déplacé dans une fenêtre (`#map-dialog`).
 
 ### Musique : `music.js`
 
@@ -330,6 +340,7 @@ Un second modèle, en triangles, remplace les points par défaut. Le bouton « E
 - **Passage :** `watchColor`, dans `main.js`, décide à chaque image. Le changement tombe sous le fondu de la visite guidée quand il y en a un, sinon il a son propre fondu.
 - **Chargement :** 40 Mo, téléchargés après le clic d'accueil, sauf si le visiteur était revenu aux points. Si le modèle tarde, la visite commence dans les points et passe aux couleurs quand le modèle est prêt. En cas d'échec, elle continue dans les points avec un message. Les parties reconstituées suivent, puis les salles ; tant que l'une manque, elle reste en points.
 - **Soleil fixe :** celui du jour d'été par défaut, dont les ombres sont calculées une fois au chargement. La lumière du ciel est enregistrée dans le modèle ; `CIEL` et `FOND`, dans `color-shaders.js`, règlent la clarté des ombres. Le panneau de réglages, qui n'agit que sur les points, est masqué en couleurs.
+- **Qualité (`DETAILS`, `setDetail`) :** « Fluide » dessine moins de pixels. « Auto » en retire quand l'image saccade et en rend quand elle est à l'aise, sans remonter au-dessus de ce que la machine n'a pas tenu. « Haute » suit la finesse de l'écran et dessine 1,5 fois plus de pixels dans chaque sens, au plus 9 millions, remplace chaque feuille par trois plus petites et épaissit l'herbe ; rien n'est retiré, sauf si l'image devient inutilisable, auquel cas retour à « Auto » avec un message. Le choix n'est pas proposé sur écran tactile.
 - **Fichiers absents :** sans les trois fichiers de `app/src/color/`, le bouton n'apparaît pas.
 
 ### L'abbaye reconstituée : `church.js`

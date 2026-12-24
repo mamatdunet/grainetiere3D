@@ -30,7 +30,8 @@ Vue d'ensemble :
 | `make_photos.py` | Recadre et réduit les photos | Local | `photos/*.jpg`, `photos.json` |
 | `make_captions.py` | Date les sous-titres, les chiffres et les photos sur la voix | Local | `captions.json` |
 | `clean_color.py` | Nettoie le modèle en couleurs | Local | `color/scene.bin`, `color/scene.json` |
-| `minimap.py` | Dessine le plan isométrique | Local | `minimap.png`, `minimap.json` |
+| `minimap_color.mjs` | Dessine les deux plans isométriques à partir du modèle en couleurs du site | Local | Images de travail |
+| `minimap_cut.py` | Découpe ces images au bord du terrain | Local | `minimap-today.webp`, `minimap-rebuilt.webp`, `minimap.json` |
 | `people_mask.py` | Masque de l'équipe de relevé et des trépieds | Local | `people-mask.bin` |
 
 ## 1. Inventaire : `inventory_e57.py`
@@ -287,17 +288,17 @@ Le script affiche pour chaque chaîne l'écart minimal aux obstacles et la rotat
 
 **Le parcours influe sur le préchargement :** les visiteurs qui ont déjà préchargé la visite ne disposeront pas des nouveaux nœuds, qui seront chargés par le réseau ou signalés comme manquants.
 
-## 10. Plan : `minimap.py`
+## 10. Plan : `minimap_color.mjs`, `minimap_cut.py`
 
 ```bash
-python pipeline/minimap.py cache app/src/air-mask.bin,app/src/speck-mask.bin app/src/minimap.png app/src/minimap.json
+(cd app && npm run build && npx vite preview --port 4181) &
+node pipeline/minimap_color.mjs http://localhost:4181 plan
+python pipeline/minimap_cut.py plan app/src
 ```
 
-Il dessine une vue isométrique depuis le sud-ouest, alignée sur l'axe des bâtiments (`AXIS_ANGLE`, −19°).
+Le premier dessine, avec le modèle en couleurs du site construit, une vue isométrique depuis le sud-ouest, alignée sur l'axe des bâtiments (−19°) : l'abbaye d'aujourd'hui, puis reconstituée. Les arbres sont retirés, sinon ils cacheraient les bâtiments. Le second découpe l'image au bord du terrain (`SITE`, tracé à la main), garde ce qui dépasse des bâtiments et ajoute la tranche du sol.
 
-1. **Murs.** Dans les contours `BUILT` tracés à la main, une cellule de 25 cm est un mur si ses points occupent au moins 80 % (`WALL_SHARE`) d'une tranche de hauteur (`SLICE`), plus haute pour l'église sans voûtes (`CHURCH_SLICE`). Les pièces de moins de 30 cellules (`MIN_PIECE`) partent.
-2. **Toits.** Dans les contours `ROOFED` et `ROOFED_TOWERS`, la hauteur vient des points les plus hauts, lissée. Ils sont dessinés en tuiles rouges (`TILE`), à 74 % d'opacité (`ROOF_ALPHA`), sur un calque à part pour que les transparences ne s'additionnent pas.
-3. **Sol et haies.** Le contour du terrain (`SITE`) et les haies qui dessinent l'église (`HEDGES`) sont tracés à la main.
+À refaire quand le modèle en couleurs change. Les lieux cliquables sont dans [`map-places.js`](../app/src/map-places.js).
 
 ## 11. Silhouettes et trépieds : `people_mask.py`
 
@@ -336,7 +337,7 @@ flowchart LR
   A[inventory_e57] --> B[run_all / convert_zone] --> C[publish_manifest]
   C --> D[coarse_points] --> E[air_mask] --> F[speck_mask]
   F --> G[plan_tour] --> I[Déploiement]
-  F --> H[minimap] --> I
+  J[modèle en couleurs] --> H[minimap] --> I
   F --> P[people_mask] --> I
 ```
 

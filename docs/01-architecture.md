@@ -23,11 +23,11 @@ flowchart TB
     B --> C[coarse_points.py : niveaux jusqu'à 6,25 cm]
     C --> A[air_mask.py, speck_mask.py]
     A --> T[plan_tour.py]
-    A --> N[minimap.py]
+    K[minimap_color.mjs, minimap_cut.py : depuis le modèle en couleurs]
   end
   A --> F
   T --> F
-  N --> F
+  K --> F
   subgraph V[Visite, à chaque consultation, dans le navigateur]
     F[Fichiers intégrés au site] --> W[main.js + cloud.js]
     B -->|HTTP Range| W
