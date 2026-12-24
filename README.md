@@ -30,7 +30,7 @@ Les données lourdes ne passent jamais par le serveur du site : le navigateur li
 | [`app/src/tour.json`](app/src/tour.json), [`places.json`](app/src/places.json) | Le parcours calculé et les textes de chaque lieu |
 | [`app/src/voice/`](app/src/voice), [`pipeline/narration.json`](pipeline/narration.json) | La voix off de la visite guidée et son texte |
 | [`app/src/photos/`](app/src/photos), [`captions.json`](app/src/captions.json) | Les photos, chiffres et sous-titres affichés pendant la visite |
-| [`app/src/color/`](app/src/color) | Le modèle en couleurs, proposé pour les extérieurs et deux salles, et l'église, les galeries et le réfectoire reconstitués |
+| [`app/src/color/`](app/src/color) | Le modèle en couleurs, proposé pour les extérieurs et deux salles, et l'église, les galeries, le réfectoire et l'aile ouest reconstitués |
 | [`app/middleware.js`](app/middleware.js) | La page de mot de passe |
 | [`pipeline/`](pipeline) | Les scripts Python hors ligne : conversion, masques, parcours, plan |
 | [`data/inventory/`](data/inventory) | L'inventaire des 643 scans et les rapports de conversion par zone |

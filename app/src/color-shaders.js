@@ -1,11 +1,11 @@
 // Shaders of the coloured model, as in its own page: the light of the sky is computed ahead and stored in each
 // vertex, the sun and its shadows are computed here. They write colours ready for the screen.
-// masque: where the rebuilt parts stand; restit: the one shown, 1 church, 2 galleries, 3 refectory, 4 all, 0 none (see church.js).
+// masque: where the rebuilt parts stand; restit: the one shown, 1 church, 2 galleries, 3 refectory, 4 west range, 5 all, 0 none (see church.js).
 // creux: rooms with a model of their own, each as the matrix that brings it into a cube of side 2 (w: 1 for a round one);
 // nothing else is drawn inside. L: towards the sun, ombre: shadow map, pas: size of its texel, expo: exposure, cam: the eye, pas0: angle of a pixel.
 
 export const COMMON = /* glsl */ `precision highp float;precision highp int;precision highp sampler2D;
-uniform vec3 L;uniform sampler2D masque;uniform float restit;uniform sampler2D ombre;uniform mat4 matO;uniform float pas,expo;uniform vec3 cam;uniform mat4 creux[10];uniform int creuxN;
+uniform vec3 L;uniform sampler2D masque;uniform float restit;uniform sampler2D ombre;uniform mat4 matO;uniform float pas,expo;uniform vec3 cam;uniform mat4 creux[12];uniform int creuxN;
 float h1(ivec3 p){uint h=uint(p.x)*374761393u+uint(p.y)*668265263u+uint(p.z)*1274126177u;h=(h^(h>>13))*1274126177u;h^=h>>16;return float(h&0xffffffu)/16777216.;}
 float vn(vec3 p){ivec3 i=ivec3(floor(p));vec3 f=fract(p);f=f*f*(3.-2.*f);
  return mix(mix(mix(h1(i),h1(i+ivec3(1,0,0)),f.x),mix(h1(i+ivec3(0,1,0)),h1(i+ivec3(1,1,0)),f.x),f.y),mix(mix(h1(i+ivec3(0,0,1)),h1(i+ivec3(1,0,1)),f.x),mix(h1(i+ivec3(0,1,1)),h1(i+ivec3(1,1,1)),f.x),f.y),f.z);}
@@ -14,12 +14,14 @@ float ombreA(vec3 p){vec4 q=matO*vec4(p,1.);vec3 s=q.xyz*.5+.5;if(s.x<.002||s.y<
 vec2 enUV(vec2 p){return vec2(p.x*.94552-p.y*.32556,p.x*.32556+p.y*.94552);}
 // Which part a place belongs to; d widens the church and the refectory, whose walls face the galleries.
 float bat(vec2 q,float d){return q.y>29.4-d||(q.x>11.4-d&&q.y>20.)||(d>0.&&q.x>8.5&&q.y>27.5)?1.:q.y<-3.9+d*.5&&q.x<4.8?3.:2.;}
-vec2 masq2(vec3 p){if(restit<.5||p.z<-3.)return vec2(0.);vec2 q=enUV(p.xy);vec2 du=restit>3.5?vec2(1.):vec2(bat(q,.4)==restit,bat(q,0.)==restit);vec2 t=(q-vec2(-27.5,-16.5))/vec2(63.,70.);return t.x>0.&&t.y>0.&&t.x<1.&&t.y<1.?textureLod(masque,t,0.).rg*du:vec2(0.);}
+// Where the west range stood: what takes its place today, less the abbot's tower and what is left of its stairs.
+bool ouest(vec2 q,float z){return z>-2.6&&q.y>-15.&&q.y<29.35&&q.x<(q.y>28.?-24.8:q.y>-2.4?-22.05-.0235*(q.y+1.5):-21.3-.0235*(q.y+4.))&&q.x>(q.y>-6.&&q.y<0.?-32.4:-30.6-.0235*(q.y+11.))&&length(q-vec2(-31.4,-16.5))>(z>7.2?6.6:4.95)&&!(q.x<-28.6&&q.y<-10.7);}
+vec2 masq2(vec3 p){if(restit<.5||p.z<-3.)return vec2(0.);vec2 q=enUV(p.xy);if(restit>3.5&&ouest(q,p.z))return vec2(.5,0.);vec2 du=restit>4.5?vec2(1.):vec2(bat(q,.4)==restit,bat(q,0.)==restit);vec2 t=(q-vec2(-27.5,-16.5))/vec2(63.,70.);return t.x>0.&&t.y>0.&&t.x<1.&&t.y<1.?textureLod(masque,t,0.).rg*du:vec2(0.);}
 float masq(vec3 p){return masq2(p).r;}
-bool debris(vec3 p){vec2 q=enUV(p.xy);return restit>2.5&&p.z>1.5&&q.x>-21.4&&q.x<4.3&&q.y>-20.&&q.y<-15.;}
+bool debris(vec3 p){vec2 q=enUV(p.xy);return (restit==3.||restit>4.5)&&p.z>1.5&&q.x>-21.4&&q.x<4.3&&q.y>-20.&&q.y<-15.;}
 bool vide(vec3 p){for(int i=0;i<creuxN;i++){vec4 q=creux[i]*vec4(p,1.);if(abs(q.z)<1.&&(q.w>.5?dot(q.xy,q.xy)<1.:max(abs(q.x),abs(q.y))<1.))return true;}return false;}
 bool cache(vec3 p){vec2 m=masq2(p);return m.r>.24||(m.g>.5&&p.z<1.6);}
-float sousToit(vec3 p){if((restit!=2.&&restit<3.5)||p.z>4.3)return 1.;vec2 q=enUV(p.xy);if(q.x<-15.3||q.y<-4.3||q.y>30.2||q.x>12.7)return 1.;float e=11.3-.0396*(q.y-24.)-q.x,n=29.4-q.y,s=q.y+4.,d=min(max(e,-.3),min(max(n,-.3),max(s,-.3)));if(d>4.4||p.z>4.25-.56*max(d,0.))return 1.;return mix(.30,.75,smoothstep(1.5,4.4,d));}
+float sousToit(vec3 p){if((restit!=2.&&restit<4.5)||p.z>4.3)return 1.;vec2 q=enUV(p.xy);if(q.x<-15.3||q.y<-4.3||q.y>30.2||q.x>12.7)return 1.;float e=11.3-.0396*(q.y-24.)-q.x,n=29.4-q.y,s=q.y+4.,d=min(max(e,-.3),min(max(n,-.3),max(s,-.3)));if(d>4.4||p.z>4.25-.56*max(d,0.))return 1.;return mix(.30,.75,smoothstep(1.5,4.4,d));}
 vec3 brume(vec3 c,vec3 p){vec3 d=p-cam;float l=length(d);d/=l;float h=1.-exp(-max(l-45.,0.)*.00095),s=clamp(dot(d,L),0.,1.);return mix(c,(vec3(.62,.70,.80)+vec3(.55,.36,.12)*s*s*s)*.85,h);}
 vec3 ton(vec3 c){c*=expo;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);c=pow(clamp(c,0.,1.),vec3(1./2.2));float g=dot(c,vec3(.333));c=mix(vec3(g),c,.9);return mix(c,c*c*(3.-2.*c),.22);}
 const vec3 SOL=vec3(2.9,2.65,2.28);const float CIEL=1.55;const vec3 FOND=vec3(.115,.108,.095);
@@ -41,7 +43,12 @@ void main(){vec2 mq=masq2(P);if(vide(P)||debris(P)||mq.r>(M==5?.75:.24)||(mq.g>.
   #endif
   k*=1.+.55*fb(P,24.,fp);}
  else if(M==1)k*=1.+.7*fb(P*vec3(1,1,5),7.,fp*2.);
- else if(M==2)k*=1.+.55*fb(P,45.,fp);else if(M==3)k*=1.+.45*fb(P,22.,fp);else if(M==5)k*=1.+.7*fb(P,9.,fp);else k*=1.+.7*fb(P,12.,fp);
+ else if(M==2)k*=1.+.55*fb(P,45.,fp);else if(M==3)k*=1.+.45*fb(P,22.,fp);else if(M==5){k*=1.+.7*fb(P,9.,fp);
+  // The paved ways are the only grey ground: their slabs, in uneven courses.
+  float mx=max(a.r,max(a.g,a.b)),w=smoothstep(.24,.15,(mx-min(a.r,min(a.g,a.b)))/max(mx,1e-3));
+  if(w>0.){vec2 p=enUV(P.xy)+.03*vec2(vn(P*5.),vn(P*5.+7.));float r=floor(p.y/.46),x=p.x+h1(ivec3(int(r),3,1))*.9,s=.62+.22*h1(ivec3(int(r),5,2)),c=floor(x/s);
+   vec2 e=vec2(x-c*s,p.y-r*.46);e=min(e,vec2(s,.46)-e);float f=clamp(1.5-fp*26.,0.,1.),id=h1(ivec3(int(c),int(r),9)),j=smoothstep(.004,.022,min(e.x,e.y)+.012*vn(P*23.)-.004);
+   a=mix(a,a*vec3(1.10,1.,.80)*mix(1.,(.78+.36*id)*mix(.68,1.,j),f)*mix(vec3(.88,.97,.76),vec3(1.),mix(1.,j,f)),w);}}else k*=1.+.7*fb(P,12.,fp);
  float nl=dot(n,L);
  #ifdef FIN
  if(M!=1&&fp<.012){float s=M==2?60.:M==5?35.:38.;b=(vn((P+L*.35/s)*s)-vn(P*s))*clamp(1.5-fp*140.,0.,1.)*.9;}
@@ -88,7 +95,7 @@ export const ROOM_VERTEX = /* glsl */ `in vec3 position;in vec2 uv;uniform mat4 
 // The back of a room's walls sometimes shows between the stones of the next one: it takes their colour.
 export const ROOM_FRAGMENT = /* glsl */ `uniform sampler2D photos;uniform float expoP;in vec2 q;in vec3 P;out vec4 o;
 vec3 lumiere(vec3 x){vec3 c=x;for(int i=0;i<3;i++)c=x-.22*(c*c*(3.-2.*c)-c);c=clamp((c-.1*dot(c,vec3(.333)))/.9,0.,.985);c=pow(c,vec3(2.2));vec3 a=2.51-2.43*c,b=.59*c-.03;return (b+sqrt(b*b+.56*a*c))/(2.*a);}
-void main(){vec3 c=lumiere(texture(photos,q).rgb)/expoP;if(!gl_FrontFacing)c=dot(c,vec3(.333))*vec3(.62,.46,.27);o=vec4(ton(brume(c,P)),1.);}
+void main(){vec3 c=lumiere(texture(photos,q).rgb)/expoP;if(!gl_FrontFacing)c=dot(c,vec3(.333))*vec3(.60,.55,.45);o=vec4(ton(brume(c,P)),1.);}
 `;
 
 export const SKY_VERTEX = /* glsl */ `in vec3 position;uniform mat4 viewMatrix,projectionMatrix;out vec3 P;void main(){P=position;gl_Position=(projectionMatrix*vec4(mat3(viewMatrix)*position,1.)).xyww;}

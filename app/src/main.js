@@ -615,6 +615,8 @@ const REBUILT = [
   { id: 'eglise-interieur', label: 'L’église abbatiale, à l’intérieur', part: 'church', place: 'nef', from: [-5.9, 39.7, 1.3], to: [37, 25, 5] },
   { id: 'galeries', label: 'Les galeries du cloître', part: 'galleries', place: 'cloitre', from: [-10.2, 6.5, 0.2], to: [11.9, 19.2, 0.9] },
   { id: 'refectoire', label: 'Le grand réfectoire', part: 'refectory', place: 'grand_refectoire', from: [-20.0, -3.3, -0.2], to: [-5.1, -8.6, 1.4] },
+  { id: 'aile-ouest', label: 'L’aile ouest : cellier, hôtellerie, entrée', part: 'west', place: 'mur_ouest', from: [-23.3, 46.1, 2], to: [-20.9, 28.4, 2.2] },
+  { id: 'cuisine', label: 'L’ancienne cuisine, au-dessus du passe-plat', part: 'west', place: 'mur_ouest', from: [-27.4, -21.2, 0.6], to: [-28.9, -5.4, 1.6] },
 ];
 // The one chosen, outside the tour.
 let rebuilt = null;
@@ -2179,7 +2181,8 @@ const churchNote = document.getElementById('church-note');
 const REBUILT_NOTES = {
   church: ['Église reconstituée : une interprétation', 'Ce n’est pas la vraie église. Voûtes, toits, façade, vitraux et mobilier sont supposés.'],
   galleries: ['Galeries reconstituées : interprétation', 'Ce ne sont pas les vraies galeries. Elles sont imaginées d’après celle de l’ouest.'],
-  all: ['Abbaye reconstituée : interprétation', 'Ce n’est pas la vraie abbaye. Église, galeries et réfectoire sont en grande partie supposés.'],
+  west: ['Aile ouest reconstituée : interprétation', 'Ce n’est pas la vraie aile ouest. Façades, étage et toit sont supposés, d’après le relevé laser, un plan de 1978 et une gravure de 1843.'],
+  all: ['Abbaye reconstituée : interprétation', 'Ce n’est pas la vraie abbaye. Église, galeries, réfectoire et aile ouest sont en grande partie supposés.'],
   refectory: ['Réfectoire reconstitué : interprétation', 'Ce n’est pas le vrai réfectoire. Voûtes, toit, vitraux et mobilier sont supposés.'],
 };
 const COLOR_NOTE_TIME = 7000;
@@ -2190,13 +2193,14 @@ const COLOR_NOTES = {
   shown: 'Couleurs, végétation et une partie des toitures sont interprétées, à partir du relevé laser.',
   inside: 'Salle habillée avec des photos de l’abbaye. Ce qu’elles ne montrent pas est reconstitué.',
   chapter: 'La salle capitulaire, habillée avec des photos de l’abbaye. Le mobilier est à sa place de 2019, aux formes simplifiées.',
+  passage: 'Le passage aux champs, tel que le laser l’a vu : ses tableaux et ses panneaux sont en sépia, faute de photos en couleurs.',
   bedroom: 'La tour de l’abbé, avec ses meubles de 2019, d’après le laser et des photos à 360°. Formes simplifiées ; ce que rien ne montre est reconstitué.',
   room: 'Cette salle n’est pas prête en couleurs : la voici dans le relevé laser.',
   churchColour: 'L’abbaye reconstituée ne se voit que dans la visite en couleurs.',
   churchLate: 'L’abbaye reconstituée est encore en chargement.',
   failed: 'La version en couleurs n’a pas pu être chargée. La visite continue dans le relevé laser.',
 };
-const OPEN_ROOM_NOTES = { salle_capitulaire: 'chapter', tour_garde: 'tower', tour_abbe: 'bedroom', tour_sommet: 'bedroom' };
+const OPEN_ROOM_NOTES = { salle_capitulaire: 'chapter', passage_champs: 'passage', tour_garde: 'tower', tour_abbe: 'bedroom', tour_sommet: 'bedroom' };
 const colorNotesSeen = new Set();
 let colorNoteTimer = 0;
 let colorDissolveAt = 0;

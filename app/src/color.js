@@ -26,7 +26,7 @@ const ABOVE_GROUND = 6;
 const ROOF = 9;
 // Places under a vault or a roof that the ground's light knows nothing of, along the abbey's axes: a box and its exposure.
 const DIM_PLACES = [
-  { low: [13.4, 0.5, -3], high: [24.4, 3.6, 2.6], exposure: 2.2 }, // the passage to the fields
+  { low: [13.4, 0.5, -3], high: [24.4, 3.6, 2.6], exposure: 2.2, name: 'passage_champs' }, // the passage to the fields
   { low: [11.8, 4.4, -3], high: [21.8, 13.6, 2.6], exposure: 3.4, name: 'salle_capitulaire' }, // the chapter house
   { low: [-34.9, -19.9, -3], high: [-27.1, -12.1, 1.32], exposure: 2.6, name: 'tour_garde' }, // the abbot's tower, floor by floor
   { low: [-34.9, -19.9, 1.32], high: [-27.1, -12.1, 5.4], exposure: 2.6, name: 'tour_abbe' },
@@ -42,7 +42,7 @@ const ROOM_MARGIN = 0.3;
 // What the windows and the gaps of a room open onto.
 const ROOM_OUTSIDE = 0xccd6d1;
 // As many as in the shaders.
-const MAX_HOLES = 10;
+const MAX_HOLES = 12;
 const LIGHT_PHOTOS = '-2048';
 const JUMP = 3;
 const NEAR = 0.12;

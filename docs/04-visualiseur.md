@@ -10,7 +10,7 @@ Le code tient dans ces fichiers :
 | [`app/src/voice.js`](../app/src/voice.js) | 67 | Voix off de la visite guidée |
 | [`app/src/captions.js`](../app/src/captions.js) | 113 | Sous-titres, chiffres animés, photos et leurs crédits |
 | [`app/src/color.js`](../app/src/color.js), `color-shaders.js`, `color-files.js` | 670 | Visite en couleurs |
-| [`app/src/church.js`](../app/src/church.js) | 103 | Église, galeries et réfectoire reconstitués |
+| [`app/src/church.js`](../app/src/church.js) | 103 | Église, galeries, réfectoire et aile ouest reconstitués |
 | [`app/src/drone.js`](../app/src/drone.js) | 77 | Vol simulé en drone : position à chaque instant, bruit des moteurs |
 | [`app/src/gpu.js`](../app/src/gpu.js) | 42 | Envoi à la carte graphique, sans copie gardée dans la page |
 | [`app/index.html`](../app/index.html), [`style.css`](../app/src/style.css) | 240 + 753 | Interface |
@@ -330,7 +330,7 @@ Un second modèle, en triangles, remplace les points par défaut. Le bouton « E
 
 ### L'abbaye reconstituée : `church.js`
 
-L'église, les galeries sud, est et nord du cloître et le grand réfectoire. Une hypothèse, tirée du même projet que le modèle en couleurs et dans le même repère. Le plan suit les murs relevés, les hauteurs de l'église viennent de gravures anciennes, les arcades de la galerie ouest, le reste est supposé. Une seule partie se relève à la fois, celle dont parle la voix (`choose`).
+L'église, les galeries sud, est et nord du cloître, le grand réfectoire et l'aile ouest (cellier, hôtellerie, entrée, cuisine). Une hypothèse, tirée du même projet que le modèle en couleurs et dans le même repère, sauf l'aile ouest, bâtie ici (`pipeline/walls`). Son emprise est une boîte écrite dans les shaders (`ouest`), hors du masque ; `gone`, dans `fly_drone.py`, la répète. Le plan suit les murs relevés, les hauteurs de l'église viennent de gravures anciennes, les arcades de la galerie ouest, le reste est supposé. Une seule partie se relève à la fois, celle dont parle la voix (`choose`).
 
 - **Quand :** pendant les plans marqués `church` du cloître, du grand réfectoire, de la nef et de la croisée, que le visiteur ait pris la main ou non. Elle disparaît quand la voix raconte les démolitions. Hors de la visite, on y va par « Se rendre à », groupe bleu : elle reste debout jusqu'au choix suivant ou au départ de la visite. La mention `#church-note` (`REBUILT_NOTES`) reste affichée tant qu'elle est debout, et la voix le dit aussi.
 - **Comment :** `watchChurch`, dans `main.js`, appelle `raiseChurch`. Un masque retire les ruines, les feuillages et l'herbe qu'elle recouvre, et les ombres sont recalculées.

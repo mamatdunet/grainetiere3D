@@ -53,7 +53,8 @@ ROUTES = {
               (-29.2, -20.1, 6.9), (-30.2, -17.8, 6.9), (-31.4, -14.6, 6.8), (-33.2, -15.4, 6.8), (-32.6, -17.4, 6.8),
               (-30.4, -17.4, 6.9), (-29.2, -20.1, 6.9), (-26.9, -25.7, 7), (-20, -42, 14), (-24, -61, 23), HOME],
     # The refectory and the four galleries have no other way out than the church: back by it, and around the whole abbey.
-    "rebuilt": [*CHURCH_IN, (-6, 35.8, 5), (12, 35.8, 7), (24, 35.8, 4.5), (17, 27, 2), (11.9, 27.8, 0.8), (9.7, 20, -0.6),
+    # It starts over the roof of the west range, that fills the place the other lap comes in by.
+    "rebuilt": [HOME, (-28, -16, 16), (-26, 0, 12.6), (-26.4, 14, 11.8), (-29.5, 25, 10.6), (-34.5, 33.5, 6), (-32.5, 36.2, 3), (-29, 35.8, 1.8), (-23.4, 35.8, 1.2), (-6, 35.8, 5), (12, 35.8, 7), (24, 35.8, 4.5), (17, 27, 2), (11.9, 27.8, 0.8), (9.7, 20, -0.6),
                 (9.9, 6, -0.6), (4, -2, -0.6), (-14, -2, -0.6), (-16.3, -4.9, -1.3), (-14, -9.5, 0.5), (-2, -9.5, 2),
                 (1, -7.8, 2), (-13, -8.5, 0), (-16.3, -4.9, -1.3), (-18.6, -1.5, -0.6), (-19.4, 9, -0.5), (-19.2, 21, -0.5),
                 (-12.5, 20.8, 0.2), (-8.4, 22.8, -0.5),
@@ -144,7 +145,11 @@ class Model:
         mask = np.zeros((len(points), 2))
         mask[on] = self.mask[j[on], i[on]]
         rubble = (z > 1.5) & (u > -21.4) & (u < 4.3) & (v > -20) & (v < -15)
-        return (mask[:, 0] > 0.24) | ((mask[:, 1] > 0.5) & (z < 1.6)) | rubble
+        lean = 0.0235 * v
+        east = np.where(v > 28, -24.8, np.where(v > -2.4, -22.09 - lean, -21.39 - lean))
+        west = np.where((v > -6) & (v < 0), -32.4, -30.86 - lean)
+        range_ = (z > -2.6) & (v > -15) & (v < 29.35) & (u < east) & (u > west) & (np.hypot(u + 31.4, v + 16.5) > np.where(z > 7.2, 6.6, 4.95)) & ~((u < -28.6) & (v < -10.7))
+        return (mask[:, 0] > 0.24) | ((mask[:, 1] > 0.5) & (z < 1.6)) | rubble | range_
 
     def solids(self):
         grids = {name: np.zeros(CELLS, bool) for name in ROUTES}
