@@ -178,7 +178,10 @@ for n in names:
             D=np.load(f'pm-{n}.npz')['D'];z1_=PAN[n][3];yy,xx=np.mgrid[0:D.shape[0],0:D.shape[1]];ann=contains_xy(p.buffer(-.04).difference(o['poly2'].buffer(.04)),(xx+.5)*S,z1_-(yy+.5)*S)&np.isfinite(D);d1=float(np.clip(np.median(D[ann]),-.6,-.1));rim(n,p,Dw,d1,2,STONE,True);flat(n,p.difference(o['poly2']),d1,2,STONE*.97);c=o['poly2'];rim(n,c,d1,-t,2,STONE,True);print(n,use,'ring at',round(d1,2))
         elif use=='slit':rim(n,p,Dw,-t,2,STONE,True)
         else:rim(n,p,Dw,-t,2,STONE,True)
-        CUT[n].append((p.buffer(.03),t+.12))
+        # private rooms behind these doors: a plain, empty recess instead of what the laser saw
+        shy=use=='door' and n in('galH','noS')
+        if shy:rim(n,c,-t,-t-1.25,2,STONE,True);flat(n,c,-t-1.25,2,STONE*.8,dim=.5)
+        CUT[n].append((p.buffer(.03),t+(1.4 if shy else .12)))
         x0,z0,x1,z1=c.bounds;xm=(x0+x1)/2
         if use=='blind':
             if o.get('wood'):flat(n,c,-t-.02,1,OAK*.5,b*.5);[planks(n,c.intersection(Box(u,z0,w,z1)),-t+.05,None,b*.8,OAK*.95,False) for u,w in((x0,xm-.004),(xm+.004,x1))]
