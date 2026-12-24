@@ -609,6 +609,19 @@ button[aria-pressed="true"] {
 :is(.flying, .whole) .church-note { width: max-content; max-width: calc(100vw - 32px); padding: 5px 12px; }
 :is(.flying, .whole) .church-note strong { font-size: 16px; }
 :is(.flying, .whole) .church-note span { display: none; }
+.osd[hidden] { display: none; }
+.cockpit-wait {
+  position: fixed;
+  top: 50%;
+  left: 16px;
+  right: 16px;
+  margin: 0;
+  color: #fff;
+  font-size: 18px;
+  text-align: center;
+  text-shadow: 0 0 3px #000, 0 1px 2px #000;
+  pointer-events: none;
+}
 .osd {
   position: fixed;
   inset: 0;
@@ -623,7 +636,7 @@ button[aria-pressed="true"] {
 .osd-clock { top: 20px; right: 24px; }
 .osd-speed { top: 50%; left: 24px; }
 .osd-height { top: 50%; right: 24px; }
-.osd-place { bottom: 92px; left: 24px; right: 24px; text-align: center; }
+.osd-place { bottom: 156px; left: 24px; right: 24px; text-align: center; }
 .osd-aim, .osd-horizon { position: absolute; top: 50%; left: 50%; }
 .osd-aim { width: 14px; height: 14px; margin: -7px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 3px #000; }
 .osd-horizon { width: 220px; height: 2px; margin: -1px -110px; opacity: 0.75; background: linear-gradient(90deg, #fff 34%, transparent 34% 66%, #fff 66%); }
@@ -641,13 +654,34 @@ button[aria-pressed="true"] {
   transform: translateX(-50%);
 }
 .cockpit-bar button { min-height: 44px; }
+/* The whole flight on one line, both laps one after the other: the widths follow their lengths (see main.js). */
+.cockpit-time { flex: 1 0 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; }
+.cockpit-laps { display: flex; gap: 2px; }
+.cockpit-laps button {
+  min-width: 0;
+  min-height: 32px;
+  padding: 0 8px;
+  overflow: hidden;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  border-bottom: 2px solid var(--line);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cockpit-laps button[aria-current="true"] { color: var(--ink); border-color: var(--accent); }
+#lap-rebuilt[aria-current="true"] { color: var(--rebuilt); border-color: var(--rebuilt); }
+#drone-seek { grid-column: 1; min-height: 32px; margin: 0; cursor: pointer; }
+#drone-clock { grid-column: 2; min-width: 92px; text-align: right; font-variant-numeric: tabular-nums; }
 @media (max-width: 720px) {
   .osd { font-size: 14px; }
   .osd-top { left: 16px; }
   .osd-clock { right: 16px; }
   .osd-speed { left: 16px; }
   .osd-height { right: 16px; }
-  .osd-place { bottom: 140px; }
+  .osd-place { bottom: 200px; }
+  .cockpit-bar { left: 12px; right: 12px; width: auto; max-width: none; transform: none; }
+  .cockpit-bar > button { flex: 1 1 28%; padding: 0 6px; }
   .flying .church-note { top: 48px; }
 }
 /* The light, the points and the traces of the survey crew only make sense for the points. */

@@ -1015,6 +1015,12 @@ function startElsewhere() {
   tourLeftAt = { index, time: stops[index].from + startAt.seconds, position: new THREE.Vector3(Infinity, 0, 0), yaw: 0, pitch: 0, pace: TOUR_SPEED };
 }
 
+// The tour from its first place, whatever the menus say.
+function fromTheTop() {
+  const [first] = tourStops();
+  tourLeftAt = first ? { index: 0, time: first.from, position: new THREE.Vector3(Infinity, 0, 0), yaw: 0, pitch: 0, pace: TOUR_SPEED } : null;
+}
+
 function forgetTour() {
   tourLeftAt = null;
   showTourButton();
@@ -2361,6 +2367,9 @@ const cockpit = document.getElementById('cockpit');
 // The lean is the first thing to make one queasy.
 const steady = matchMedia('(prefers-reduced-motion: reduce)');
 let droneSound = true;
+// Speed, height and horizon: only for who asks for them.
+let droneOsd = false;
+const DRONE_JUMP = 5;
 
 async function startDrone() {
   if (drone) return;
@@ -2383,6 +2392,8 @@ async function startDrone() {
   document.getElementById('help').hidden = true;
   document.body.classList.add('flying');
   cockpit.hidden = false;
+  document.getElementById('drone-seek').max = String(flightLength());
+  LAPS.forEach((lap) => { document.getElementById(`lap-${lap}`).style.flex = `${lengthOf(lap)} 1 0`; });
   resize();
   showDroneButtons();
   stepDrone(0);
@@ -2413,8 +2424,21 @@ function leaveDrone() {
   canvas.focus();
 }
 
+// Both laps on one line, for the slider.
+const flightLength = () => drone.LAPS.reduce((sum, lap) => sum + drone.lengthOf(lap), 0);
+const flightTime = () => drone.time + (drone.lap === drone.LAPS[0] ? 0 : drone.lengthOf(drone.LAPS[0]));
+
 function chooseLap(lap) {
   Object.assign(drone, { lap, time: 0, held: false, ended: false });
+  dirty = true;
+  showDroneButtons();
+}
+
+function seekFlight(seconds) {
+  const first = drone.lengthOf(drone.LAPS[0]);
+  const at = THREE.MathUtils.clamp(seconds, 0, flightLength());
+  const later = at >= first;
+  Object.assign(drone, { lap: drone.LAPS[later ? 1 : 0], time: later ? at - first : at, ended: false, moved: true });
   dirty = true;
   showDroneButtons();
 }
@@ -2430,6 +2454,10 @@ function holdDrone() {
 
 function pilotKey(event) {
   if (event.code === 'Escape') leaveDrone();
+  else if (event.code === 'ArrowLeft' || event.code === 'ArrowRight') {
+    event.preventDefault();
+    seekFlight(flightTime() + (event.code === 'ArrowLeft' ? -DRONE_JUMP : DRONE_JUMP));
+  }
   else if (event.code === 'Space' && !event.repeat && !event.target.closest?.('button')) {
     event.preventDefault();
     holdDrone();
@@ -2438,13 +2466,15 @@ function pilotKey(event) {
 
 function showDroneButtons() {
   document.getElementById('drone-pause').textContent = drone.ended ? 'Revoir le vol' : drone.held ? 'Reprendre' : 'Pause';
-  document.getElementById('drone-lap').textContent = drone.lap === 'today' ? 'Voir l’abbaye reconstituée' : 'Voir l’abbaye d’aujourd’hui';
+  for (const lap of drone.LAPS) document.getElementById(`lap-${lap}`).setAttribute('aria-current', String(lap === drone.lap));
+  document.getElementById('osd').hidden = !droneOsd;
+  document.getElementById('drone-osd').setAttribute('aria-pressed', String(droneOsd));
   document.getElementById('drone-sound').setAttribute('aria-pressed', String(droneSound));
 }
 
 function stepDrone(dt) {
   const { lap, lengthOf, poseAt, LAPS } = drone;
-  const flying = colorShown && !drone.held && !drone.ended && (lap === 'today' || colorScene.standing === 'all');
+  const flying = colorShown && !drone.held && !drone.ended && !drone.seeking && (lap === 'today' || colorScene.standing === 'all');
   if (flying) drone.time += dt;
   if (drone.time >= lengthOf(lap)) {
     if (lap === LAPS[0] && colorScene.church) {
@@ -2462,9 +2492,11 @@ function stepDrone(dt) {
   }
   const [x, y, z, yaw, pitch, lean] = poseAt(drone.lap, drone.time);
   const gone = Math.hypot(x - camera.position.x, y - camera.position.y, z - camera.position.z);
-  const pace = flying && dt > 0 ? Math.min(gone / dt, 20) : 0;
+  // A jump along the slider is no speed.
+  const pace = flying && dt > 0 && !drone.moved ? Math.min(gone / dt, 20) : drone.moved ? drone.pace ?? 0 : 0;
+  drone.moved = false;
   drone.pace = (drone.pace ?? pace) + (pace - (drone.pace ?? pace)) * Math.min(6 * dt, 1);
-  drone.motors?.follow(drone.pace, Math.min(Math.abs(lean) * 1.5 + Math.max(z - camera.position.z, 0) / (dt * 12 || 1), 1), droneSound && !drone.held && !document.hidden);
+  drone.motors?.follow(drone.pace, Math.min(Math.abs(lean) * 1.5 + Math.max(z - camera.position.z, 0) / (dt * 12 || 1), 1), droneSound && !drone.held && !drone.ended && !document.hidden);
   if (gone > 0 || dirty || !dt) {
     camera.position.set(x, y, z);
     look.yaw = yaw;
@@ -2480,12 +2512,18 @@ function showCockpit(z, pitch, lean) {
   const { lap, time, lengthOf } = drone;
   const waiting = !colorScene?.ready ? `Chargement des couleurs : ${Math.floor((colorScene?.progress ?? 0) * 99)} %`
     : !colorScene.church && (lap === 'rebuilt' || time >= lengthOf(lap)) ? 'Chargement de l’abbaye reconstituée…' : '';
+  setText(document.getElementById('cockpit-wait'), waiting);
+  const seek = document.getElementById('drone-seek');
+  if (!drone.seeking) seek.value = String(flightTime());
+  setText(document.getElementById('drone-clock'), `${formatClock(flightTime())} / ${formatClock(flightLength())}`);
+  seek.setAttribute('aria-valuetext', `${LAP_NAMES[lap]}, ${formatClock(time)}`);
+  if (!droneOsd) return;
   setText(document.getElementById('osd-lap'), LAP_NAMES[lap]);
   setText(document.getElementById('osd-clock'), `${formatClock(time)} / ${formatClock(lengthOf(lap))}`);
   setText(document.getElementById('osd-speed'), String(Math.round(drone.pace * 3.6)));
   const ground = colorScene?.heights ? colorScene.onGround(colorScene.heights, 1, 0, camera.position.x, camera.position.y) : 0;
   // Up in the air, one is over the abbey rather than in one of its places.
-  const place = waiting || drone.nameAt(lap, time) || (z - ground < 5 && placeTexts.places[placeAt(camera.position)]?.title) || '';
+  const place = drone.nameAt(lap, time) || (z - ground < 5 && placeTexts.places[placeAt(camera.position)]?.title) || '';
   setText(document.getElementById('osd-height'), Math.max(z - ground, 0).toFixed(1).replace('.', ','));
   setText(document.getElementById('osd-place'), place);
   // One degree of the view is this many pixels in its middle.
@@ -2500,7 +2538,18 @@ function setupDrone() {
   import('./drone.js').then((tools) => { droneTools = tools; }).catch(() => { /* tried again on the click */ });
   button.addEventListener('click', startDrone);
   document.getElementById('drone-pause').addEventListener('click', holdDrone);
-  document.getElementById('drone-lap').addEventListener('click', () => chooseLap(drone.LAPS[drone.lap === 'today' ? 1 : 0]));
+  for (const lap of ['today', 'rebuilt']) document.getElementById(`lap-${lap}`).addEventListener('click', () => chooseLap(lap));
+  const seek = document.getElementById('drone-seek');
+  seek.addEventListener('pointerdown', () => { drone.seeking = true; });
+  seek.addEventListener('input', () => seekFlight(Number(seek.value)));
+  // Wherever the finger is lifted, the flight goes on from there.
+  for (const end of ['pointerup', 'pointercancel']) addEventListener(end, () => { if (drone) drone.seeking = false; });
+  document.getElementById('drone-osd').addEventListener('click', () => {
+    droneOsd = !droneOsd;
+    showDroneButtons();
+    dirty = true;
+  });
+  document.getElementById('drone-menu').addEventListener('click', () => openMenu());
   document.getElementById('drone-quit').addEventListener('click', leaveDrone);
   document.getElementById('drone-sound').addEventListener('click', () => {
     droneSound = !droneSound;
@@ -2592,6 +2641,8 @@ async function openTour(colours) {
 
 let music;
 let ready;
+// Back to the choices of the first screen, from anywhere (set in setupMusic, with that screen).
+let openMenu = () => {};
 function setupMusic() {
   const mute = document.getElementById('mute');
   const dialog = document.getElementById('music-dialog');
@@ -2643,7 +2694,8 @@ function setupMusic() {
     }
   });
   const total = tourPlan.places.reduce((sum, place) => sum + place.to - place.from, 0);
-  document.getElementById('guided-note').textContent = `Un parcours de ${Math.round(total / 60)} minutes, commenté à voix haute, du ciel jusqu'au cœur de l'abbaye.`;
+  const guidedNote = `Un parcours de ${Math.round(total / 60)} minutes, commenté à voix haute, du ciel jusqu'au cœur de l'abbaye.`;
+  document.getElementById('guided-note').textContent = guidedNote;
   if (cutShort && placeTexts.places[cutShort.place]) {
     document.querySelector('#enter-guided strong').textContent = '▶ Reprendre la visite';
     document.getElementById('guided-note').textContent = `Elle s'est interrompue ici : ${placeTexts.places[cutShort.place].title}.`;
@@ -2662,13 +2714,35 @@ function setupMusic() {
     guided.classList.remove('primary');
     flying.classList.add('primary');
   }
+  let returned = false;
+  openMenu = () => {
+    leaveDrone();
+    stopTour();
+    chooseRebuilt(null);
+    flight = null;
+    keys.clear();
+    velocity.set(0, 0, 0);
+    document.getElementById('help').hidden = true;
+    // The address opened the visit once: from here on, the choices start where the visitor left.
+    returned = true;
+    const left = tourLeftAt && tourStops()[tourLeftAt.index];
+    const title = left && placeTexts.places[left.id]?.title;
+    document.querySelector('#enter-guided strong').textContent = title ? '▶ Reprendre la visite' : '▶ Visite guidée';
+    document.getElementById('guided-note').textContent = title ? `Vous en étiez ici : ${title}.` : guidedNote;
+    document.getElementById('enter-beginning').hidden = !title;
+    welcome.hidden = false;
+    document.getElementById('enter-guided').focus();
+  };
+  document.getElementById('menu-open').addEventListener('click', () => openMenu());
   const enter = ({ guided, inHeadset = false, fromBeginning = false, inDrone = false, inWhole = false }) => {
     welcome.hidden = true;
     // Kept back until now: on a phone it would sit half under the welcome card.
     document.getElementById('help').hidden = guided || inDrone;
     if (guided) {
       voice.unlock();
-      if (!fromBeginning) startElsewhere();
+      if (returned) {
+        if (fromBeginning || !tourLeftAt) fromTheTop();
+      } else if (!fromBeginning) startElsewhere();
     }
     const colours = colorByDefault() ? setColor(true) : null;
     canvas.focus();
@@ -2678,7 +2752,7 @@ function setupMusic() {
     callForGuide();
     if (inDrone) startDrone();
     else if (inWhole) ready.then(toggleWhole);
-    else if (!guided && linkedPlace) {
+    else if (!guided && linkedPlace && !returned) {
       ready.then(() => {
         const zone = document.getElementById('zone');
         zone.value = linkedRebuilt ? `${REBUILT_PREFIX}${linkedRebuilt.id}` : `${PLACE_PREFIX}${linkedPlace}`;
@@ -2698,6 +2772,7 @@ function setupMusic() {
 // A tour of the interface itself: each pop-in points at one control and says what it is for.
 const GUIDE_STEPS = [
   { target: '#tour', title: 'La visite guidée', text: 'Lance un parcours commenté de toute l’abbaye, et le met en pause à tout moment. Glissez dans l’image ou déplacez-vous pour prendre la main : la voix continue de raconter le lieu, et ce bouton vous ramène ensuite là où en est le guide.' },
+  { target: '#menu-open', title: 'Le menu principal', text: 'Ramène à l’écran d’accueil, pour choisir une autre visite : guidée, en drone, dans l’abbaye reconstruite ou libre. La visite guidée garde l’endroit où vous en étiez.' },
   { target: '#tour-pause', title: 'La pause', text: 'Arrête la visite et la voix, puis les fait repartir au même endroit. La barre d’espace fait de même. Vous pouvez aussi prendre la main, en glissant dans l’image : la voix continue, et un bouton vous ramène là où en est le guide.' },
   { target: '#tour-progress', title: 'L’avancement de l’étape', text: 'Comme pour une vidéo, glissez le curseur jaune pour avancer ou reculer dans l’étape en cours. De chaque côté, les boutons mènent au lieu précédent et au lieu suivant.' },
   { target: '.speed', title: 'La vitesse de défilement', text: 'Règle l’allure de la visite guidée ou de vos déplacements. La molette de la souris et les touches + et − font de même. Sur un pavé tactile, pincer zoome dans l’image.' },
