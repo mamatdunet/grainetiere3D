@@ -201,15 +201,15 @@ Ce que la page affiche pendant que la voix parle, écrit par `make_captions.py`.
 
 Le fichier compte 27 entrées : les 25 lieux de `tour.json`, plus `chambres` et `buanderie`, pièces hors parcours qui gardent un texte pendant la visite libre. Chaque `id` de `tour.json` doit y figurer.
 
-### `minimap.png` et `minimap.json`
+### `minimap-today.webp`, `minimap-rebuilt.webp` et `minimap.json`
 
-L'image isométrique du plan, et les paramètres pour y placer un point :
+Les deux images isométriques du plan, l'abbaye d'aujourd'hui et reconstituée, au double de la taille du plan, et les paramètres pour y placer un point :
 
 ```json
-{ "width": 880, "height": 563, "scale": 6.9152, "left": -72.865, "high": -44.312, "pad": 18, "axis": -0.3316 }
+{ "width": 880, "height": 640, "scale": 6.9152, "left": -72.865, "high": -55.4, "pad": 18, "axis": -0.3316 }
 ```
 
-La projection se calcule ainsi (fonction `onMap` de `main.js`) :
+La projection se calcule ainsi (fonction `onMap` de [`map-places.js`](../app/src/map-places.js)) :
 
 ```text
 u = x cos(axis) + y sin(axis)

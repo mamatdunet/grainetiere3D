@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
 import {
-  COMMON, DEPTH_ONLY, GLASS_FRAGMENT, GRASS_FRAGMENT, GRASS_VERTEX, LEAF_FRAGMENT, LEAF_VERTEX, ROOM_FRAGMENT, ROOM_VERTEX, RUINS_DEPTH, SKY_FRAGMENT, SKY_VERTEX,
+  COMMON, DEPTH_ONLY, FINE_LEAF_VERTEX, GLASS_FRAGMENT, GRASS_FRAGMENT, GRASS_VERTEX, LEAF_FRAGMENT, LEAF_VERTEX, ROOM_FRAGMENT, ROOM_VERTEX, RUINS_DEPTH, SKY_FRAGMENT, SKY_VERTEX,
   SURFACE_FRAGMENT, SURFACE_VERTEX, TREE_FRAGMENT, TREE_VERTEX,
 } from './color-shaders.js';
 import { Church } from './church.js';
@@ -50,7 +50,16 @@ const LIGHT_PHOTOS = '-2048';
 const JUMP = 3;
 const NEAR = 0.12;
 const FAR = 4000;
-const QUALITY = { min: 0.5, step: 0.8, slow: 30, sample: 45 };
+const QUALITY = { min: 0.5, step: 0.8, slow: 30, sample: 45, fast: 19, patience: 5, hopeless: 90 };
+// What the visitor may ask for. sharp: pixels drawn for each of the screen's, across; most: the limit, in all.
+const DETAILS = {
+  fluide: { sharp: 0.7 },
+  auto: { sharp: 1 },
+  haute: { sharp: 1.5, most: 9e6, fine: true },
+};
+// Small leaves in place of each one, and blades of grass, for the finest picture.
+const FINES = 3;
+const GRASS = { light: [26_000, 11], usual: [95_000, 17], fine: [230_000, 23] };
 const pause = () => new Promise((resolve) => { setTimeout(resolve, 0); });
 
 export class ColorScene {
@@ -64,6 +73,11 @@ export class ColorScene {
     this.ready = false;
     this.failed = false;
     this.quality = 1;
+    // Not to be gone over again: this machine could not keep up.
+    this.ceiling = 1;
+    this.easy = this.raised = 0;
+    this.detail = 'auto';
+    this.onTooSlow = () => {};
     this.exposure = 0.8;
     // How fast the eye gets used to another light.
     this.adapting = 1.6;
@@ -150,7 +164,7 @@ export class ColorScene {
       const made = new THREE.Texture(await createImageBitmap(blob, smaller));
       if (repeats) made.wrapS = made.wrapT = THREE.RepeatWrapping;
       made.flipY = false;
-      made.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+      made.anisotropy = Math.min(this.light ? 8 : 16, this.renderer.capabilities.getMaxAnisotropy());
       sendPicture(this.renderer, made);
       return made;
     };
@@ -267,7 +281,7 @@ export class ColorScene {
 
   async loadChurch() {
     if (!FILES['./color/eglise.json']) return;
-    const church = await Church.load({ ...this.churchParts, renderer: this.renderer, anisotropy: Math.min(8, this.renderer.capabilities.getMaxAnisotropy()) });
+    const church = await Church.load({ ...this.churchParts, renderer: this.renderer, anisotropy: Math.min(this.light ? 8 : 16, this.renderer.capabilities.getMaxAnisotropy()) });
     // Made ready now, so that nothing stops when it rises.
     await this.renderer.compileAsync(church.drawn, this.camera, this.scene);
     this.uniforms.masque.value = church.mask;
@@ -336,7 +350,7 @@ export class ColorScene {
     geometry.boundingSphere = UNIT_SPHERE;
     const map = new THREE.Texture(photos);
     map.flipY = false;
-    map.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+    map.anisotropy = Math.min(this.light ? 8 : 16, this.renderer.capabilities.getMaxAnisotropy());
     sendPicture(this.renderer, map);
     // The photographs already hold the light of the room.
     const mesh = new THREE.Mesh(geometry, expo
@@ -397,17 +411,36 @@ export class ColorScene {
     const count = plan.leaves;
     const bytes = new Uint8Array(count * LEAF_BYTES);
     MeshoptDecoder.decodeVertexBuffer(bytes, count, LEAF_BYTES, packed);
-    const geometry = new THREE.InstancedBufferGeometry();
-    geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1.15, 0, 0, 0.7, 0.72, 0, 0.7, -0.72, 0]), 3));
-    const attribute = sendVertices(this.renderer, bytes, LEAF_BYTES, { instanced: true });
-    geometry.setAttribute('ce', attribute('u16', 3, 0, true));
-    geometry.setAttribute('ax', attribute('i8', 3, 6, true));
-    geometry.setAttribute('bx', attribute('i8', 3, 9, true));
-    geometry.setAttribute('ta', attribute('u8', 1, 12, true));
-    geometry.setAttribute('alb', attribute('u8', 3, 13, true));
-    geometry.setAttribute('amb', attribute('u8', 3, 16, true));
-    geometry.instanceCount = count;
-    place(geometry, material(LEAF_VERTEX, LEAF_FRAGMENT, box), material(LEAF_VERTEX, DEPTH_ONLY, box, { OMBRE: 1 }), false);
+    const sent = sendVertices(this.renderer, bytes, LEAF_BYTES, { instanced: true });
+    const foliage = (attribute, instances) => {
+      const geometry = new THREE.InstancedBufferGeometry();
+      geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1.15, 0, 0, 0.7, 0.72, 0, 0.7, -0.72, 0]), 3));
+      geometry.setAttribute('ce', attribute('u16', 3, 0, true));
+      geometry.setAttribute('ax', attribute('i8', 3, 6, true));
+      geometry.setAttribute('bx', attribute('i8', 3, 9, true));
+      geometry.setAttribute('ta', attribute('u8', 1, 12, true));
+      geometry.setAttribute('alb', attribute('u8', 3, 13, true));
+      geometry.setAttribute('amb', attribute('u8', 3, 16, true));
+      geometry.instanceCount = instances;
+      return geometry;
+    };
+    place(foliage(sent, count), material(LEAF_VERTEX, LEAF_FRAGMENT, box), material(LEAF_VERTEX, DEPTH_ONLY, box, { OMBRE: 1 }), false);
+    if (this.light) return;
+    // The same leaves, already on the graphics card, seen as sprays: nothing more to load.
+    const usual = this.scene.children.at(-1);
+    let sprays = null;
+    this.showFine = (fine) => {
+      if (fine && !sprays) {
+        sprays = new THREE.Mesh(foliage(sent.repeated(FINES), count * FINES), material(FINE_LEAF_VERTEX, LEAF_FRAGMENT, box, { FINES }));
+        sprays.frustumCulled = false;
+        this.scene.add(sprays);
+      }
+      usual.visible = !fine;
+      if (sprays) sprays.visible = fine;
+      const [blades, reach] = fine ? GRASS.fine : GRASS.usual;
+      this.grass.geometry.instanceCount = blades;
+      this.grass.material.uniforms.R.value = reach;
+    };
   }
 
   addGround(plan, bytes, place, surfaceGeometry, surface, caster, material) {
@@ -469,16 +502,18 @@ export class ColorScene {
       made.needsUpdate = true;
       return made;
     };
-    const blades = this.light ? 26_000 : 95_000;
+    const [blades, reach] = this.light ? GRASS.light : GRASS.usual;
+    const room = this.light ? blades : GRASS.fine[0];
     const grass = new THREE.InstancedBufferGeometry();
     grass.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 0, 0, 1]), 3));
-    grass.setAttribute('r', new THREE.InstancedBufferAttribute(new Float32Array(blades * 4).map(() => Math.random()), 4));
+    grass.setAttribute('r', new THREE.InstancedBufferAttribute(new Float32Array(room * 4).map(() => Math.random()), 4));
     grass.instanceCount = blades;
     place(grass, material(GRASS_VERTEX, GRASS_FRAGMENT, {
       sol: { value: texture(Uint16Array.from(heights, THREE.DataUtils.toHalfFloat), THREE.RedFormat, THREE.HalfFloatType) },
       teinte: { value: texture(tint, THREE.RGBAFormat, THREE.UnsignedByteType) },
-      R: { value: this.light ? 11 : 17 },
+      R: { value: reach },
     }), null, false);
+    this.grass = this.scene.children.at(-1);
   }
 
   // Beyond the survey: made up, always the same way, in hedges and woods.
@@ -562,8 +597,10 @@ export class ColorScene {
   draw(view, width, height, copyToPage, place = null) {
     const now = performance.now();
     this.followPace(now);
-    const w = Math.round(width * this.quality);
-    const h = Math.round(height * this.quality);
+    const { sharp, most = Infinity } = DETAILS[this.detail];
+    const scale = Math.min(sharp, Math.max(1, Math.sqrt(most / (width * height)))) * this.quality;
+    const w = Math.round(width * scale);
+    const h = Math.round(height * scale);
     if (this.target.width !== w || this.target.height !== h) this.target.setSize(w, h);
     const { camera, uniforms } = this;
     // Just arrived from elsewhere: no eye needs time to get used to a place it was already in.
@@ -601,7 +638,16 @@ export class ColorScene {
     return Math.abs(wanted - this.exposure) > 0.005;
   }
 
-  // Too slow for this machine: fewer pixels, for good.
+  // Sharpness and richness, at the visitor's choice: 'fluide', 'auto' or 'haute'.
+  setDetail(detail) {
+    this.detail = detail;
+    this.quality = this.ceiling = 1;
+    this.easy = this.raised = this.pictures = this.elapsed = this.lastDraw = 0;
+    const fine = Boolean(DETAILS[detail].fine) && !this.light;
+    this.showFine?.(fine);
+  }
+
+  // Too slow for this machine: fewer pixels, until it has been at ease for a while.
   followPace(now) {
     const gap = now - this.lastPicture;
     this.lastPicture = now;
@@ -610,7 +656,25 @@ export class ColorScene {
     this.elapsed += gap;
     this.pictures += 1;
     if (this.pictures < QUALITY.sample) return;
-    if (this.elapsed / this.pictures > QUALITY.slow) this.quality = Math.max(QUALITY.min, this.quality * QUALITY.step);
+    const pace = this.elapsed / this.pictures;
     this.pictures = this.elapsed = 0;
+    this.raised -= 1;
+    if (DETAILS[this.detail].fine) {
+      // Asked for: only what cannot be used at all is given up.
+      if (pace > QUALITY.hopeless) this.onTooSlow();
+    } else if (pace > QUALITY.slow) {
+      // Raised a moment ago: too much for this machine, not again.
+      if (this.raised > 0) this.ceiling = this.quality * QUALITY.step;
+      this.quality = Math.max(QUALITY.min, this.quality * QUALITY.step);
+      this.easy = this.raised = 0;
+    } else if (pace < QUALITY.fast && this.quality < this.ceiling) {
+      this.easy += 1;
+      if (this.easy < QUALITY.patience) return;
+      this.quality = Math.min(this.ceiling, this.quality / QUALITY.step);
+      this.easy = 0;
+      this.raised = QUALITY.patience;
+    } else {
+      this.easy = 0;
+    }
   }
 }

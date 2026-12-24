@@ -56,8 +56,9 @@ await page.route('**/assets/color-*.js', async (route) => {
 await page.route('**/assets/gpu-*.js', async (route) => {
   const answer = await route.fetch();
   const code = await answer.text();
-  if (!/meshPerAttribute:1/.test(code)) throw new Error('plus de feuilles à multiplier');
-  await route.fulfill({ response: answer, body: code.replace('meshPerAttribute:1', `meshPerAttribute:${LEAVES}`) });
+  const once = /(assign\([\w$]+\()1(\),\{repeated)/;
+  if (!once.test(code)) throw new Error('plus de feuilles à multiplier');
+  await route.fulfill({ response: answer, body: code.replace(once, `$1${LEAVES}$2`) });
 });
 await page.addInitScript(() => {
   localStorage.setItem('guideSeen', '1');

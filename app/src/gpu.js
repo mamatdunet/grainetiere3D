@@ -18,15 +18,19 @@ export function sendVertices(renderer, bytes, stride, { instanced = false } = {}
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
   gl.bufferData(gl.ARRAY_BUFFER, bytes, gl.STATIC_DRAW);
   gl.bindBuffer(gl.ARRAY_BUFFER, null);
-  const kinds = {};
-  for (const [name, type, Numbers] of [['u16', gl.UNSIGNED_SHORT, Uint16Array], ['u8', gl.UNSIGNED_BYTE, Uint8Array], ['i8', gl.BYTE, Int8Array]]) {
-    const size = Numbers.BYTES_PER_ELEMENT;
-    const seen = new THREE.GLBufferAttribute(buffer, type, stride / size, size, bytes.byteLength / stride);
-    Object.assign(seen, { isInterleavedBuffer: true, stride: stride / size, array: new Numbers(0) });
-    if (instanced) Object.assign(seen, { isInstancedInterleavedBuffer: true, meshPerAttribute: 1 });
-    kinds[name] = seen;
-  }
-  return (kind, length, offset, normalized) => new THREE.InterleavedBufferAttribute(kinds[kind], length, offset, normalized);
+  // times: how many copies in a row share the same values.
+  const describe = (times) => {
+    const kinds = {};
+    for (const [name, type, Numbers] of [['u16', gl.UNSIGNED_SHORT, Uint16Array], ['u8', gl.UNSIGNED_BYTE, Uint8Array], ['i8', gl.BYTE, Int8Array]]) {
+      const size = Numbers.BYTES_PER_ELEMENT;
+      const seen = new THREE.GLBufferAttribute(buffer, type, stride / size, size, bytes.byteLength / stride);
+      Object.assign(seen, { isInterleavedBuffer: true, stride: stride / size, array: new Numbers(0) });
+      if (instanced) Object.assign(seen, { isInstancedInterleavedBuffer: true, meshPerAttribute: times });
+      kinds[name] = seen;
+    }
+    return (kind, length, offset, normalized) => new THREE.InterleavedBufferAttribute(kinds[kind], length, offset, normalized);
+  };
+  return Object.assign(describe(1), { repeated: describe });
 }
 
 // On two bytes each where the vertices are few enough, instead of four.

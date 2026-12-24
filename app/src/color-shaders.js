@@ -82,6 +82,17 @@ vec3 n=normalize(cross(t,b));float nl=dot(n,L),d=.62*max(nl,0.)+.38*max(-nl,0.)+
 export const LEAF_FRAGMENT = /* glsl */ `in vec3 P;in vec2 q;flat in vec3 C;out vec4 o;void main(){if(distance(P,cam)<14.&&abs(q.y)>.44*(1.-pow((q.x+.225)/.925,2.)))discard;o=vec4(ton(brume(C*(.86+.28*step(0.,q.y)),P)),1.);}
 `;
 
+// For powerful computers: each leaf becomes a spray of FINES smaller ones, no two alike. So many of them that each has to be
+// quick: nothing for those out of the picture, a single look at the shadows for the others.
+export const FINE_LEAF_VERTEX = /* glsl */ `in vec3 position;in vec3 ce;in vec3 ax;in vec3 bx;in float ta;in vec3 alb;in vec3 amb;uniform vec3 lo,sp;uniform mat4 viewMatrix,projectionMatrix;out vec3 P;out vec2 q;flat out vec3 C;
+float ombre1(vec3 p){vec4 q=matO*vec4(p,1.);vec3 s=q.xyz*.5+.5;return step(s.z,textureLod(ombre,s.xy,0.).r);}
+void main(){vec3 c=lo+ce*sp;vec4 f=projectionMatrix*viewMatrix*vec4(c,1.);if(f.w<-1.||max(abs(f.x),abs(f.y))>abs(f.w)*1.1+1.5||cache(c)||vide(c)){gl_Position=vec4(2.,2.,2.,1.);return;}
+ivec3 g=ivec3(ce*65535.+.5)+(gl_InstanceID%FINES)*ivec3(101,57,23);vec3 e=vec3(h1(g),h1(g.yzx+7),h1(g.zxy+31))-.5;
+float s=ta*.72*(1.+.5*e.x)*mix(.6,1.,smoothstep(1.5,30.,distance(c,cam)));c+=e*ta*2.1;q=position.xy;
+vec3 t=normalize(normalize(ax)+e.yzx*1.7),b=normalize(bx+e.zxy*1.2);b=normalize(b-t*dot(b,t));P=c+(t*position.x+b*position.y)*s;
+vec3 n=normalize(cross(t,b));float nl=dot(n,L),d=.62*max(nl,0.)+.38*max(-nl,0.)+.12;C=alb*alb*vec3(1.+.2*e.z,1.,1.-.2*e.z)*(1.+.4*e.y)*(max(amb*amb*2.*CIEL,vec3(.16,.18,.17))+SOL*d*ombre1(c+L*.12));gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}
+`;
+
 export const TREE_FRAGMENT = /* glsl */ `in vec3 P;flat in vec3 C;out vec4 o;void main(){o=vec4(ton(brume(C,P)),1.);}
 `;
 

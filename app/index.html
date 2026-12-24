@@ -108,16 +108,35 @@
     </section>
 
     <div class="side">
-    <figure class="panel minimap" aria-label="Plan de l'abbaye">
-      <img id="map-image" alt="" width="880" height="560" />
-      <svg id="map-svg" aria-hidden="true">
-        <g id="map-route"></g>
-        <polyline id="map-here" points="" />
-        <polygon id="map-look" points="" />
-        <circle id="map-marker" r="13" cx="-40" cy="-40" />
-      </svg>
+    <figure class="panel minimap" id="minimap" aria-label="Plan de l'abbaye">
+      <div class="map-head">
+        <label class="map-switch" id="map-switch" title="Montrer le plan de l’abbaye d’aujourd’hui ou reconstruite" hidden>
+          <span>Aujourd’hui</span><input id="map-rebuilt" type="checkbox" role="switch" aria-label="Plan de l’abbaye reconstruite" /><span class="map-switch-rebuilt">Reconstruite</span>
+        </label>
+        <button id="map-larger" class="icon" aria-label="Agrandir le plan" title="Agrandir le plan"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path class="larger" d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" /><path class="smaller" d="M5 5l14 14M19 5L5 19" /></svg></button>
+      </div>
+      <div class="map-view">
+        <img id="map-image" alt="" width="880" height="640" />
+        <svg id="map-svg" aria-hidden="true">
+          <g id="map-places"></g>
+          <g id="map-route"></g>
+          <polyline id="map-here" points="" />
+          <polygon id="map-look" points="" />
+          <circle id="map-marker" r="13" cx="-40" cy="-40" />
+        </svg>
+        <span class="map-tag" id="map-tag" hidden></span>
+      </div>
+      <figcaption class="map-caption"><span><strong id="map-name"></strong> <span id="map-hint"></span></span><button id="map-go" hidden>Y aller</button></figcaption>
     </figure>
-    <label class="panel goto" id="goto">Se rendre à <select id="zone"></select></label>
+    <div class="panel goto" id="goto"><label for="zone">Se rendre à</label><div class="goto-row"><select id="zone"></select><button id="map-open">Plan</button></div></div>
+    <section class="panel color-quality" id="color-quality" aria-label="Qualité de l’image en couleurs">
+      <span id="color-quality-title">Qualité de l’image</span>
+      <div class="segmented three" role="group" aria-labelledby="color-quality-title">
+        <button data-quality="fluide" aria-pressed="false" title="Image allégée, pour un ordinateur modeste">Fluide</button>
+        <button data-quality="auto" aria-pressed="true" title="S’adapte toute seule à l’ordinateur">Auto</button>
+        <button data-quality="haute" aria-pressed="false" title="Image plus nette, feuillages et herbe plus fins : pour un ordinateur puissant">Haute</button>
+      </div>
+    </section>
     <section class="panel settings" aria-label="Affichage">
       <div class="sky" id="sky-box">
         <label for="sky-hour">Lumière du ciel : <span id="sky-time"></span></label>
@@ -191,6 +210,8 @@
       <p class="desktop">Regardez autour de vous quand vous voulez&nbsp;: glissez dans l’image ou utilisez les flèches. La voix continue, et un bouton vous ramène à la visite.</p>
       <p class="touch">Glissez le doigt quand vous voulez pour regarder autour de vous. La voix continue, et un bouton vous ramène à la visite.</p>
     </aside>
+
+    <dialog class="map-dialog" id="map-dialog" aria-label="Plan de l’abbaye"></dialog>
 
     <dialog class="music-dialog" id="music-dialog" aria-labelledby="music-title">
       <h2 id="music-title">Musique</h2>
