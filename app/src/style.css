@@ -294,6 +294,9 @@ select {
   font-size: 12px;
 }
 select.rebuilt, select .rebuilt { color: var(--rebuilt); }
+#whole[hidden] { display: none; }
+.whole-button { border-color: var(--rebuilt); color: var(--rebuilt); }
+.whole-button[aria-pressed='true'] { background: var(--rebuilt); color: #14202b; }
 select.rebuilt { border-color: var(--rebuilt); }
 select option:not(.rebuilt), select optgroup:not(.rebuilt) { color: var(--ink); }
 .side {
@@ -600,9 +603,9 @@ button[aria-pressed="true"] {
 .flying .bar, .flying .side, .flying .dock, .flying .story, .flying .help, .flying .color-note, .flying .place-title,
 .flying .subtitles { display: none; }
 /* Of what says that it is a hypothesis, only the title: the rest would hide the way. */
-.flying .church-note { width: max-content; max-width: calc(100vw - 32px); padding: 5px 12px; }
-.flying .church-note strong { font-size: 16px; }
-.flying .church-note span { display: none; }
+:is(.flying, .whole) .church-note { width: max-content; max-width: calc(100vw - 32px); padding: 5px 12px; }
+:is(.flying, .whole) .church-note strong { font-size: 16px; }
+:is(.flying, .whole) .church-note span { display: none; }
 .osd {
   position: fixed;
   inset: 0;
