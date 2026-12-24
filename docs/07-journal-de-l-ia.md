@@ -1,0 +1,88 @@
+# 7. Comment l'IA a travaillé
+
+Ce projet a été écrit par un assistant de code, Claude Code (Anthropic), dirigé en langage courant par le responsable du projet. Cette page dit comment : les étapes, les méthodes, les erreurs, et ce qu'un développeur doit savoir avant de reprendre le dépôt. Pour le grand public, le site a une page [« Historique »](../app/historique.html), avec des images de chaque version.
+
+## Ce que cette page sait, et ne sait pas
+
+- **Du 22 au 24 décembre 2026 :** écrit d'après l'historique Git et les échanges de travail.
+- **Avant le 9 novembre 2026 :** l'historique Git a été remis à neuf avant la publication, pour en retirer une musique sans droits. Le premier commit contient déjà un visualiseur complet. Cette période n'est connue que par la documentation écrite à l'époque.
+
+## Qui a fait quoi
+
+| Le responsable du projet | L'IA |
+| --- | --- |
+| Fournit les scans, les photos, le guide de visite, les plans et les gravures | Lit, mesure et convertit ces sources |
+| Dit ce qu'il voit et ce qui le gêne, souvent avec une capture d'écran | Cherche la cause, propose et code |
+| Obtient les accords pour les photos | Tient le compte des droits, et laisse un fichier de côté tant que l'accord manque |
+| Décide de chaque mise en ligne | Pousse sur une branche, vérifie, demande, puis met en ligne |
+| Tranche sur le goût : rythme, lumière, vitres, silence des indicateurs | Prend les décisions techniques |
+
+## La boucle de travail
+
+```mermaid
+flowchart LR
+  A[Demande en langage courant,<br>souvent une capture] --> B[Lecture du code<br>et des sources]
+  B --> C[Modification ou<br>nouveau script]
+  C --> D[Construction locale]
+  D --> E[Images prises dans un<br>vrai navigateur]
+  E -->|défaut visible| C
+  E -->|bon| F[Branche et compte rendu]
+  F -->|accord explicite| G[Fusion et mise en ligne]
+  G --> H[Comparaison du site<br>avec la version locale]
+```
+
+Le point décisif est l'étape des images. L'IA ne voit pas la page qu'elle écrit : elle pilote Chromium avec Playwright, place la caméra à des coordonnées précises, prend une image et la regarde. La plupart des défauts de cette liste ont été trouvés ainsi, avant ou après que le responsable les signale. Pour le seul travail du 22 au 24 décembre, cela représente environ 1 100 commandes et 500 lectures de fichiers ou d'images.
+
+`window.__nuage`, exposé par `main.js`, sert à cela : il donne la caméra, la visite, le drone et le modèle en couleurs aux scripts de contrôle.
+
+## Les étapes
+
+| Date (2026) | Ce qui change | Commits | Ce qui était difficile |
+| --- | --- | --- | --- |
+| Jusqu'au 5 novembre | 643 scans E57 (389 Gio) convertis en octrees ; visualiseur WebGL ; parcours calculé ; masques | `b787075` | Le volume : la conversion tourne dans une machine temporaire, à côté du stockage, et le navigateur ne lit que les octets utiles |
+| 8 et 9 novembre | Casque, gommage à la main, menu mobile, charte graphique, ouverture au public, chambres protégées | `112f0a9` à `b866cad` | Séparer ce qui est public de ce qui est privé, jusqu'au stockage |
+| 22 décembre | Voix off ; modèle en couleurs ; premières salles ; vol d'ouverture | `9459b85` à `7a5df33` | Caler un texte sur un parcours déjà minuté, et la caméra sur le texte |
+| 23 décembre | Sous-titres, photos, chiffres animés ; église, galeries et réfectoire relevés ; drone ; salle capitulaire et tour de l'abbé | `4d78cf8` à `8221e27` | La mémoire du navigateur, qui fermait la page en pleine visite |
+| 24 décembre | Murs, chemins, toits, portes et ruines refaits d'après le laser ; aile ouest ; abbaye reconstruite en entier ; plan cliquable | `41b6ed3` à `566ffd3` | Ne plus inventer : remplacer un relief supposé par le relief mesuré |
+| 24 décembre, ensuite | Chambre des cloches, angle des galeries, pièces de l'aile ouest | voir `git log` | Raccorder des bâtiments supposés à des murs mesurés |
+
+## Les choix qui structurent le code
+
+1. **Tout calculer d'avance.** Parcours, regard, vol du drone, masques, sous-titres et plan sont des fichiers. Le navigateur les lit, il ne cherche rien. Chaque fichier a son script dans `pipeline/`, qu'on peut relancer.
+2. **Deux représentations, un repère.** Le nuage de points est la mesure ; le modèle en couleurs est une image de cette mesure. Ils partagent les mêmes coordonnées, ce qui permet de passer de l'un à l'autre sans bouger la caméra.
+3. **Géométrie écrite par programme.** Les parties reconstituées ne sortent pas d'un logiciel de modelage : `pipeline/walls/*.py` les écrit en cotes, calées sur les murs relevés. Une correction est donc une ligne modifiée, puis un calcul de lumière.
+4. **Dire ce qui est supposé.** Un bâtiment reconstitué porte toujours la mention « interprétation », à l'écran et dans la voix. Les tableaux de [`pipeline/walls/README.md`](../pipeline/walls/README.md) séparent le mesuré, le documenté et le supposé.
+5. **Pas de serveur.** Ni base de données, ni compte, ni mesure d'audience. Seules les chambres privées passent par une fonction protégée.
+
+## Ce qui a mal tourné
+
+| Symptôme | Cause | Correction | Leçon |
+| --- | --- | --- | --- |
+| La visite revenait seule à l'accueil | Le navigateur fermait la page, faute de mémoire : modèle envoyé trois fois à la carte graphique, points jamais libérés | `gpu.js` n'en garde aucune copie, et la page sait reprendre où elle s'est arrêtée | Mesurer la mémoire, pas seulement la fluidité |
+| La voix se coupait au milieu des phrases | Les coupes suivaient le texte, pas le son | Coupe dans les vrais silences de l'enregistrement | Se fier au signal |
+| Des murs « boursouflés » en couleurs, lisses dans les points | Le maillage lissait le relevé, et un faux relief de pierres était dessiné par-dessus | Façades refaites en plans, avec les vraies pierres lues dans l'intensité du laser | Comparer à la source avant d'embellir |
+| L'image clignotait à la frontière de deux salles | La page changeait de modèle à chaque pas | Un seuil différent pour entrer et pour sortir | Compter les changements dans un contrôle |
+| Des barres aux fenêtres, une galerie en briques | Détails inventés | Retirés ou repris d'après les photos | Ce qui n'est pas documenté doit être signalé, ou absent |
+| Plusieurs bâtiments se relevaient ensemble pendant la visite | Un seul interrupteur pour tout | Chaque partie se relève seule, quand la voix en parle | Le récit commande l'image |
+| Le drone donnait le mal de mer | Inclinaison réaliste | Au plus 9° dans les virages, regard tenu sur l'abbaye | Le réalisme n'est pas toujours le but |
+
+## Ce qui est contrôlé avant une mise en ligne
+
+Le dépôt n'a pas de tests automatiques. Les contrôles sont des scripts écrits au fil du travail, hors du dépôt :
+
+- images aux mêmes points de vue, aujourd'hui et reconstruit, partie par partie ;
+- distance du drone aux obstacles, vitesse de rotation, durée du tour (affichées par `fly_drone.py`) ;
+- plan, menus, pause, reprise et sous-titres, sur ordinateur et téléphone simulé ;
+- nombre de changements de modèle à l'arrêt, erreurs de la page ;
+- après la mise en ligne : chaque fichier du site comparé à celui construit localement, et `/admin` toujours fermé.
+
+**Limites :** ces images viennent d'un navigateur sans carte graphique. Elles prouvent ce qui est dessiné, pas la fluidité. Aucun téléphone réel ni casque n'a été utilisé par l'IA.
+
+## Reprendre le projet
+
+1. Lire [l'architecture](01-architecture.md), puis [le visualiseur](04-visualiseur.md).
+2. Lancer `npm install` puis `npm run dev` dans `app/` : aucun secret n'est nécessaire.
+3. Pour une correction de géométrie, partir de [`pipeline/walls/README.md`](../pipeline/walls/README.md). Les étapes lourdes demandent les nuages de points, qui ne sont pas dans le dépôt.
+4. Avant de publier une photo ou un texte, lire [les droits](06-limites-et-droits.md#droits-et-publication).
+
+Trois dettes à connaître : `main.js` dépasse 3 000 lignes ; plusieurs scripts de `pipeline/walls/` ont été écrits pour servir une fois et sont très compacts ; les contrôles ci-dessus gagneraient à entrer dans le dépôt.

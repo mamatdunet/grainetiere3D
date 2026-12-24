@@ -1,10 +1,10 @@
 # 6. Limites, droits et chantiers
 
-État au 5 novembre 2026.
+Écrit le 5 novembre 2026, complété depuis pour les droits.
 
 ## Le dépôt et le site en ligne
 
-Le dernier déploiement date du 5 novembre 2026 à 22 h 56, et le code de ce dépôt lui correspond à sa publication. Les modifications suivantes ne sont pas déployées automatiquement : voir [Déployer](05-exploitation.md#déployer).
+Le site est mis en ligne à la main, après accord : une modification du dépôt n’est pas déployée automatiquement. Voir [Déployer](05-exploitation.md#déployer).
 
 ## Ce qui n'a pas été vérifié
 
@@ -35,6 +35,7 @@ Rien de ceci n'est un avis juridique. Ce sont des points à régler par les pers
 | Modèle en couleurs (`app/src/color/`) | Dérivé du relevé d'Art Graphique & Patrimoine : accord à obtenir pour cette version. Couleurs, végétation et une partie des toitures sont interprétées, ce que le site indique. L'église, les galeries et le réfectoire reconstitués sont des hypothèses, annoncées comme telles à l'écran et par la voix : les faire relire par un spécialiste serait utile. Boutique et salle Saint-Benoît habillées avec des photos : accords obtenus, d'après le responsable du projet (décembre 2026). Boutique complétée par sa vue à 360° de 2019. Tour de l'abbé : formes du relevé ; rez-de-chaussée sans photo, meubles retirés, matières interprétées ; les deux étages habillés avec les vues à 360° prises en 2019 par le responsable du projet, qui a demandé d'y montrer les meubles. Ce sont des chambres : ni personnes, ni papiers affichés, ni matériel de relevé | **Oui** |
 | Salle capitulaire en couleurs (`salle-capitulaire.*`) | Habillée avec des photos de Georges Vrignaud (2009), crédité sur le site, et une vue à 360° de 2019 du responsable du projet. Mobilier de 2019 (`meubles-capitulaire.*`). Accord obtenu, d'après le responsable du projet (décembre 2026) | **Oui** |
 | Photos (`app/src/photos/`) | Wikimedia Commons, CC BY-SA 3.0 et 4.0, auteurs crédités sous chaque photo et dans les crédits ; elles gardent leur licence, recadrages compris. Deux gravures du dix-neuvième siècle, considérées comme du domaine public. Six images viennent des fichiers du projet, publiées à la demande de son responsable (décembre 2026) : une de Georges Vrignaud, trois plaques anciennes dont l'auteur et les droits ne sont pas identifiés, deux photos du projet. Accord de Georges Vrignaud ou de ses ayants droit non vérifié | **Oui** |
+| Images de la page « Historique » (`app/src/history/`) | Captures du site à différentes dates : mêmes droits et mêmes accords que ce qu'elles montrent | **Oui** |
 | Voix off (`app/src/voice/`, `pipeline/narration.json`) | Voix de synthèse ElevenLabs, créditée sur le site. Texte adapté de la visite guidée de Philippe Gaury : même accord à obtenir que pour `places.json` | **Oui** |
 | Pièces privées : chambres, salles de bain | Magasin Blob privé, servies à `/admin` seulement. Certains scans montrent une personne | Non |
 | Code et documentation | CC BY-NC 4.0 ([LICENSE.md](../LICENSE.md)) | Oui |
@@ -63,7 +64,7 @@ Rien de ceci n'est un avis juridique. Ce sont des points à régler par les pers
 - **Préchargement :** sur ordinateur seulement, et lié à un navigateur et à une version du parcours.
 - **Tests :** aucun test automatisé.
 - **Fichiers hérités :** `build_octree.py` et l'essai `saint_benoit/` sur le Blob, qui ne servent plus. Le commentaire d'en-tête de `convert_zone.py` est à corriger.
-- **Fichier volumineux :** `main.js` tient en un seul fichier de 2 911 lignes, et le bundle dépasse 500 Ko (200 Ko compressé), ce qui provoque un avertissement sans conséquence au build.
+- **Fichier volumineux :** `main.js` tient en un seul fichier de plus de 3 000 lignes, et le bundle dépasse 500 Ko (200 Ko compressé), ce qui provoque un avertissement sans conséquence au build.
 
 ## Masquer les silhouettes de l'équipe de relevé
 
