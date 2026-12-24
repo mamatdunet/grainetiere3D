@@ -6,7 +6,7 @@ def span(a,b): return np.arange(a,b+1 if b>=a else b+1+W)%W
 # profile bands ; openings (from, to, lowest, highest, depth) ; places where the profile is drawn straight between its ends ; what is kept in front
 # flat : (from, to, lowest, highest, part of the depths seen) a pane or a door ; ext : what stands above goes on down
 CFG={'tour_n0':dict(band=[(.45,.75)],top=.80,open=[(96,212,-3,-.12,1.3),(262,445,-3,-.42,1.9),(640,765,-3,-.42,1.8),(770,812,-1.7,-.55,.6),(820,935,-3,.62,.7),(936,1040,-3,2,.5)],line=[(140,214),(468,582),(1250,1292)],keep=[(815,1040,-3,2)],
-  flat=[(100,206,-3,-.62,.5),(330,392,-2.05,-.75,.8),(262,445,-3,-2.05,.5),(662,700,-1.95,-1.12,.8),(645,762,-3,-2.0,.5),(773,809,-1.65,-.62,.6),(838,922,-3,-.85,.75)],ext=[]),
+  flat=[(100,206,-3,-.62,.5),(262,445,-3,-1.97,.5),(645,762,-3,-1.96,.5),(773,809,-1.65,-.62,.6),(838,922,-3,-.85,.75)],ext=[]),
 'tour_n1':dict(band=[(3.75,4.6)],top=5.05,open=[(78,176,0,3.14,1.2),(236,322,0,3.2,.35),(1132,1262,1.95,4.75,.35),(838,962,0,4.95,.8),(996,1032,2.3,3.3,.5)],line=[(312,366)],keep=[(833,990,0,3.42),(805,990,3.42,9)],
   flat=[(96,172,0,3.1,.5),(242,316,0,3.12,.8),(1150,1212,2.0,4.6,.6),(850,958,3.78,4.72,.6),(856,948,0,3.45,.6),(1000,1030,2.35,3.25,.6)],ext=[]),
 'tour_n2':dict(band=[(7.15,7.45)],top=7.5,open=[(396,432,5.4,7.6,.5),(1172,1232,6.15,7.6,.5)],line=[],keep=[(455,690,0,7.6),(780,960,0,20)],
@@ -18,6 +18,20 @@ OUT={'tour_n0':[(-2.45,1.87),(-1,1.9),(.8,1.88),(1.2,1.6),(1.5,1.2),(1.72,.7),(1
 # the great beams under the ceilings : from, to, half their width, how low they may hang
 BEAM={'tour_n0':[(-1.3,1.87,.55,-3.3,.24,.3)],'tour_n1':[(-2.68,.33,2.06,-1.95,.09,3.7),(-2.72,.05,2.02,-2.25,.09,3.7)],'tour_n2':[]}
 FRONT={'tour_n0':.32,'tour_n1':.75,'tour_n2':1.8}
+# the guards' room : what opens at the back of its three niches, read on the points to the centimetre. An arrow slit with its
+# round hole for a gun : direction of the niche, how far to its left, the hole (height, radius), the cross, top and bottom, distance.
+SLIT=[(353.5,.10,-1.69,.09,-1.42,-1.12,-1.87,3.8),(675,.125,-1.79,.095,-1.515,-1.21,-1.93,4.35),(973,.185,-1.835,.10,-1.55,-1.27,-2.0,4.85)]
+DAY=(973,-.13,.20,.90,1.34,4.6)                     # and the small glazed opening on top of the third : from, to, lowest, highest
+NICHE=[(262,445,-1.97,-.42),(640,765,-1.96,-.42),(944,1036,-2.03,1.47)]
+def local(P,t0):
+    x0,y0=-31.05,-16.05;a=t0/W*2*np.pi;return (P[:,0]-x0)*np.cos(a)+(P[:,1]-y0)*np.sin(a),-(P[:,0]-x0)*np.sin(a)+(P[:,1]-y0)*np.cos(a)
+def slits(P,grow=0.):                               # through which one sees the day
+    o=np.zeros(len(P),bool);h=P[:,2]
+    for t0,xs,zh,rh,zx,zt,zb,far in SLIT:
+        d,x=local(P,t0);x=np.abs(x-xs);o|=(d>far)&(((x<.021+grow)&(h>zb-grow)&(h<zt+grow))|(np.hypot(x,h-zh)<rh+grow)|((x<.045+grow)&(np.abs(h-zx)<.025+grow)))
+    return o
+def day(P,grow=0.):
+    t0,a,b,lo,hi,far=DAY;d,x=local(P,t0);h=P[:,2];return (d>far)&(x>a-grow)&(x<b+grow)&(h>lo-grow)&(h<hi+grow)
 def prof(z,A,t,r):
     P=np.array(OUT[z]);Q=np.roll(P,-1,0);th=(np.arange(W)+.5)/W*2*np.pi;d=np.stack([np.cos(th),np.sin(th)],1);g=np.full(W,9.)
     for a,b in zip(P,Q):

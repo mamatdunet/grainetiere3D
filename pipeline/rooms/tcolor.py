@@ -1,7 +1,7 @@
 # the materials of a room of the tower, tints taken from the photographs
 import sys,numpy as np,cv2,time
 from tmap import L
-from tgeo import CFG,BEAM,W
+from tgeo import CFG,BEAM,W,SLIT,DAY,local,slits,day
 from tbake_lib import polar,inside,PANE
 z=sys.argv[1];t0=time.time();zf,zc,cx,cy=L[z];top=CFG[z]['top'];S=4096;a=np.load(f'{z}/tex.npz');idx,P,N,Lt,I,pn=(a[k] for k in('idx','P','N','L','I','pane'));t,r=polar(P,cx,cy);h=P[:,2];M=np.load(f'{z}/map.npz');p=M['p'];rel=r-p[t.astype(int)%W];n=len(P);rng=np.random.default_rng(3)
 u,v=(P[:,0]-cx),(P[:,1]-cy);arc=t/W*2*np.pi*np.maximum(p[t.astype(int)%W],1.5)
@@ -26,15 +26,19 @@ wall=(h>zf+.02)&(h<top)
 def band(a,b,lo,hi,e=.24):
     if z!='tour_n0':return wall&inside(t,h,a,b,lo,hi)&((rel>.1)|(z=='tour_n2'))
     d=np.where(inside(t,h,a,b,-99,99),0,np.minimum(np.abs((t-a+W/2)%W-W/2),np.abs((t-b+W/2)%W-W/2))/W*2*np.pi*p[t.astype(int)%W]);q=e+.09*((np.floor((h-zf)/.31)%2)-.5);return wall&(d<q)&(h>lo)&(h<hi+e)
-FR={'tour_n0':[(100,206,zf,-.45),(320,402,-2.1,-.7),(655,707,-2.05,-1.05),(955,992,-2.15,-.95)],'tour_n1':[(94,174,zf,3.55),(240,318,zf,3.15),(1140,1220,1.9,4.7)],'tour_n2':[(398,429,5.45,7.5),(1176,1216,6.2,7.5)]}[z]
+FR={'tour_n0':[(100,206,zf,-.45)],'tour_n1':[(94,174,zf,3.55),(240,318,zf,3.15),(1140,1220,1.9,4.7)],'tour_n2':[(398,429,5.45,7.5),(1176,1216,6.2,7.5)]}[z]
 for q in FR:granite(band(*q))
+if z=='tour_n0':                                  # the slits are cut in a few big stones ; the niches around them are plastered
+    for t0,xs,zh,rh,zx,zt,zb,far in SLIT:
+        d_,x_=local(P,t0);granite(wall&(d_>far-.22)&(np.abs(x_-xs)<.17+.05*(np.floor((h-zf)/.31)%2))&(h>zb-.02)&(h<zt+.10))
 CH={'tour_n0':(800,940),'tour_n1':(805,990),'tour_n2':(780,960)}[z]
 if z=='tour_n2':
     k=inside(t,h,*CH,zf,7.75)&(((t<815)|(t>925))|(h>7.45));granite(k);b=inside(t,h,806,932,zf,9.3)&((h<7.45)|(h>7.75))&(rel<.12);cr=np.floor(h/.065);ux=arc/.23+.5*(cr%2);jt=(h%.065<.011)|(ux%1<.05);q=np.random.default_rng(5).random(4096).astype('f4')[(cr.astype(int)*131+np.floor(ux).astype(int)*17)%4096]
     put(b,np.where(jt[:,None],col(186,170,146),col(150,102,80)*(.82+.36*q[:,None])*(1+.2*fine[:,None])));gain[b]=.8;kind[b]=3
 else:
-    granite(inside(t,h,*CH,zf,top));f=dict(tour_n0=[(840,915,zf,-.87)],tour_n1=[(858,946,zf,3.43)])[z][0];k=inside(t,h,*f)&(rel>.2);cr=np.floor(h/.055);ux=arc/.24+.5*(cr%2);jt=(h%.055<.012)|(ux%1<.05);put(k,np.where(jt[:,None],col(116,104,92),col(98,72,60)*(1+.4*big[:,None]+.3*mid[:,None]))*(.55+.45*np.clip((h-zf)/1.6,0,1))[:,None]);gain[k]=.6;kind[k]=5
-    k=inside(t,h,848,962,3.78,4.9)&(rel>.25) if z=='tour_n1' else inside(t,h,830,922,-.85,.5)&(rel>.25);C[k]=plaster[k]*.93;gain[k]=.0
+    granite(inside(t,h,*CH,zf,top));f=(858,946,zf,3.43);k=(inside(t,h,*f)&(rel>.2)) if z=='tour_n1' else np.zeros(n,bool);cr=np.floor(h/.055);ux=arc/.24+.5*(cr%2);jt=(h%.055<.012)|(ux%1<.05);put(k,np.where(jt[:,None],col(116,104,92),col(98,72,60)*(1+.4*big[:,None]+.3*mid[:,None]))*(.55+.45*np.clip((h-zf)/1.6,0,1))[:,None]);gain[k]=.6;kind[k]=5
+    k=inside(t,h,848,962,3.78,4.9)&(rel>.25) if z=='tour_n1' else (inside(t,h,828,924,-.30,.66)|inside(t,h,826,920,zf,-.46))&(rel>.12);C[k]=plaster[k]*.93;gain[k]=.0
+    if z=='tour_n0':kind[k]=0
 DOOR={'tour_n0':[(101,205,zf,-.62)],'tour_n1':[(97,171,zf,3.1),(243,315,zf,3.12)],'tour_n2':[(338,374,zf,7.2),(150,206,zf,7.25)]}[z]
 for q in DOOR:
     k=inside(t,h,*q)&((rel>.25) if z!='tour_n2' else (np.abs(rel)<.3));g_=noise(np.stack([h*.35,arc*7,arc*0],1),.12,7)+.6*noise(np.stack([h*.2,arc*16,arc*0],1),.12,8);put(k,col(112,74,46)*(1+.32*g_[:,None]+.08*fine[:,None]));gain[k]=.5;kind[k]=6;s=(arc%.17)<.008;C[k&s]*=.45
@@ -46,7 +50,9 @@ if z=='tour_n2':
     k=(h>8.12)&~(inside(t,h,806,932,0,9.3)&(rel<.12));wood(k,(158,122,86),r)
     from scipy import ndimage;F=M['F'];zz=M['zz'];pr=ndimage.maximum_filter(F,(1,45),mode='wrap')-F;pr=ndimage.median_filter(pr,(17,3));yy=np.clip(((zz[0]-h)/(zz[0]-zz[1])+.5).astype(int),0,len(zz)-1);j=k&(pr[yy,t.astype(int)%W]>.04)&(h<9.7)&(h>8.3);C[j]*=.85
 else:
-    k=((h>=top)&(r<p[t.astype(int)%W]+.02))|((h>top-.36)&(r<p[t.astype(int)%W]-.12));wood(k,(136,100,66),u);hi=np.quantile(h[k],.9);j=k&(h<hi-.07)&(h>top);C[j]*=.82
+    k=((h>=top)&(r<p[t.astype(int)%W]+.02))|((h>top-.36)&(r<p[t.astype(int)%W]-.12));
+    if z=='tour_n0':d_,x_=local(P,973);sh=(d_>3.12)&(np.abs(x_)<.95)&(h>top-.36);k&=~sh;C[sh]=plaster[sh];kind[sh]=0;gain[sh]=.55
+    wood(k,(136,100,66),u);hi=np.quantile(h[k],.9);j=k&(h<hi-.07)&(h>top);C[j]*=.82
     for x0,y0,x1,y1,hw,lw in BEAM[z]:
         e=np.array([x1-x0,y1-y0]);e/=np.hypot(*e);s=np.abs((u-x0)*e[1]-(v-y0)*e[0]);l=(u-x0)*e[0]+(v-y0)*e[1];wood(k&(s<hw+.02),(104,72,46),l)
 # floor : square terracotta tiles
@@ -79,6 +85,8 @@ elif os.path.exists('tour_n1/tint.json'):         # no picture of this room : th
     tint=json.load(open('tour_n1/tint.json'));f=np.log(lin(C))
     for q,v in tint.items():f[kind==int(q)]+=np.array(v)*(.8)
     C=(np.clip(np.exp(f)-.002,0,1)**(1/2.2)*255).astype('f4')
+if z=='tour_n0':                                  # daylight ; around the small opening, its wooden frame
+    k=slits(P);C[k]=col(232,239,241);C[slits(P,.012)&~k]*=.6;C[day(P,.055)&(h<top+.8)]=col(112,82,58);C[day(P)]=col(226,234,238)
 for a_,b_,lo,hi in PANE[z]:                       # daylight, and the wood of the frames
     k=pn&inside(t,h,a_-3,b_+3,lo-.05,hi+.05)&((ww<.5) if PH else True);x=((t-a_)%W)/((b_-a_)%W);y=(h-lo)/(hi-lo);big_=(b_-a_)*(hi-lo)>40;fr=(x<.06)|(x>.94)|(y<.03)|(y>.97)|(big_&((np.abs(x-.5)<.035)|(np.abs((y*3)%1-.5)>.485)));C[k]=np.where(fr[k,None],col(96,68,46),col(246,249,250))
 k=C.max(1)>235;out=np.zeros((S*S,3),'f4');m=np.zeros(S*S,'u1');out[idx]=np.clip(C,0,255);m[idx]=1;out=out.reshape(S,S,3).astype('u1');m=m.reshape(S,S)

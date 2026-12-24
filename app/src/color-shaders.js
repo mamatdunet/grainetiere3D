@@ -5,7 +5,7 @@
 // nothing else is drawn inside. L: towards the sun, ombre: shadow map, pas: size of its texel, expo: exposure, cam: the eye, pas0: angle of a pixel.
 
 export const COMMON = /* glsl */ `precision highp float;precision highp int;precision highp sampler2D;
-uniform vec3 L;uniform sampler2D masque;uniform float restit;uniform sampler2D ombre;uniform mat4 matO;uniform float pas,expo;uniform vec3 cam;uniform mat4 creux[16];uniform int creuxN;
+uniform vec3 L;uniform sampler2D masque;uniform float restit;uniform sampler2D ombre;uniform mat4 matO;uniform float pas,expo;uniform vec3 cam;uniform mat4 creux[20];uniform int creuxN;
 float h1(ivec3 p){uint h=uint(p.x)*374761393u+uint(p.y)*668265263u+uint(p.z)*1274126177u;h=(h^(h>>13))*1274126177u;h^=h>>16;return float(h&0xffffffu)/16777216.;}
 float vn(vec3 p){ivec3 i=ivec3(floor(p));vec3 f=fract(p);f=f*f*(3.-2.*f);
  return mix(mix(mix(h1(i),h1(i+ivec3(1,0,0)),f.x),mix(h1(i+ivec3(0,1,0)),h1(i+ivec3(1,1,0)),f.x),f.y),mix(mix(h1(i+ivec3(0,0,1)),h1(i+ivec3(1,0,1)),f.x),mix(h1(i+ivec3(0,1,1)),h1(i+ivec3(1,1,1)),f.x),f.y),f.z);}
@@ -123,9 +123,9 @@ export const ROOM_VERTEX = /* glsl */ `in vec3 position;in vec2 uv;uniform mat4 
 `;
 
 // The back of a room's walls sometimes shows between the stones of the next one: it takes their colour.
-export const ROOM_FRAGMENT = /* glsl */ `uniform sampler2D photos;uniform float expoP;in vec2 q;in vec3 P;out vec4 o;
+export const ROOM_FRAGMENT = /* glsl */ `uniform sampler2D photos;uniform float expoP,sombre;in vec2 q;in vec3 P;out vec4 o;
 vec3 lumiere(vec3 x){vec3 c=x;for(int i=0;i<3;i++)c=x-.22*(c*c*(3.-2.*c)-c);c=clamp((c-.1*dot(c,vec3(.333)))/.9,0.,.985);c=pow(c,vec3(2.2));vec3 a=2.51-2.43*c,b=.59*c-.03;return (b+sqrt(b*b+.56*a*c))/(2.*a);}
-void main(){vec3 c=lumiere(texture(photos,q).rgb)/expoP;if(!gl_FrontFacing)c=dot(c,vec3(.333))*vec3(.60,.55,.45);o=vec4(ton(brume(c,P)),1.);}
+void main(){vec3 c=lumiere(texture(photos,q).rgb)/expoP;if(!gl_FrontFacing)c=min(c.r,min(c.g,c.b))*expoP>sombre?vec3(.012):dot(c,vec3(.333))*vec3(.60,.55,.45);o=vec4(ton(brume(c,P)),1.);}
 `;
 
 export const SKY_VERTEX = /* glsl */ `in vec3 position;uniform mat4 viewMatrix,projectionMatrix;out vec3 P;void main(){P=position;gl_Position=(projectionMatrix*vec4(mat3(viewMatrix)*position,1.)).xyww;}

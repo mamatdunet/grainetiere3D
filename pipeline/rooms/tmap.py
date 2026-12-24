@@ -1,6 +1,6 @@
 import numpy as np,cv2,sys,time
 # floor, highest ceiling, axis
-L={'tour_n0':(-2.62,1.35,-31.05,-16.05),'tour_n1':(1.27,5.6,-31.3,-15.7),'tour_n2':(5.42,11.6,-31.2,-16.3)}
+L={'tour_n0':(-2.62,1.49,-31.05,-16.05),'tour_n1':(1.27,5.6,-31.3,-15.7),'tour_n2':(5.42,11.6,-31.2,-16.3)}
 def maps(z,cap=5.2,bt=.02,bz=.02,n=4):
     zf,zc,cx,cy=L[z];A=np.load(f'pts/{z}.near.npy');A=A[(A[:,2]>zf-.05)&(A[:,2]<zc)]
     d=A[:,:2]-[cx,cy];r=np.hypot(*d.T);W=int(2*np.pi*3.3/bt);H=int((zc-zf)/bz);t=((np.arctan2(d[:,1],d[:,0])/2/np.pi)%1*W).astype(int)%W;y=((zc-A[:,2])/bz).astype(int).clip(0,H-1);m=(r<cap)&(A[:,2]>zf+.02)

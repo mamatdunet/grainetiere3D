@@ -11,7 +11,8 @@ Forme mesurée. Rez-de-chaussée sans photo ; étages habillés avec une vue à 
 1. `getzone.py <zone>` : télécharge les points. `cyl.py <zone> <z bas>,<z haut>` : garde ceux qui entourent l'axe.
 2. `tgeo.py` : les réglages. `OUT` donne le contour des murs, lu à l'œil sur le plan puis calé au centimètre sur les points ; `CFG`, les ouvertures ; `BEAM`, les grosses poutres.
 3. `tmesh.py <zone> <triangles>` : garde la surface la plus lointaine dans chaque direction. Ce qui est devant les murs (meubles, objets, personnes) est retiré, et le mur caché derrière est prolongé.
-4. `tunfold.py <zone>`, `tbake.py <zone>`, `tcolor.py <zone>` : dépliage, lumière des fenêtres, puis matières. Enduit, granite, bois, brique et tomettes sont fabriqués ; les teintes sont choisies d'après des photos du premier étage. L'appareil de pierre autour des ouvertures, le carrelage et les vitrages sont supposés.
+4. `tunfold.py <zone>`, `tbake.py <zone>`, `tcolor.py <zone>` : dépliage, lumière des fenêtres, puis matières. Enduit, granite, bois, brique et tomettes sont fabriqués ; les teintes sont choisies d'après des photos du premier étage. L'appareil de pierre autour des ouvertures et le carrelage sont supposés.
+   Salle des gardes : les ouvertures sont mesurées dans les points, et rien d'autre ne laisse passer le jour. `SLIT` place les trois meurtrières (fente de 4 cm, petite croix, trou rond de 20 cm), `DAY` le petit jour vitré en haut du conduit de la troisième niche. Le bas de la première niche, caché par une table lors du relevé, est prolongé tout droit.
 5. `packt.sh` : écrit les fichiers du site, avec `pack.py` et `../encode_room.mjs`.
 
 ## La salle capitulaire
