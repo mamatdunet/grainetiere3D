@@ -250,6 +250,10 @@
     </dialog>
 
     <div class="welcome" id="welcome">
+      <script>
+        // A link to a place, copied while exploring freely, leads straight there (see straightThere in main.js).
+        if (/[?&](reconstitution=|visite=libre)/.test(location.search)) document.getElementById('welcome').hidden = true;
+      </script>
       <div class="card" role="dialog" aria-labelledby="welcome-title">
         <h2 id="welcome-title">Bienvenue à l'abbaye de la Grainetière</h2>
         <div class="welcome-step">

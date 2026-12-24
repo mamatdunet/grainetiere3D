@@ -392,9 +392,10 @@ Un enregistrement par lieu, fait pour durer autant que l'étape : une seconde de
 | Paramètre | Effet |
 | --- | --- |
 | `precharger=1` | Propose le préchargement. Budget porté à 16 M, curseur limité à 16. Ignoré sur écran tactile |
-| `lieu=<id>` | Ouvre la visite à ce lieu. L'adresse suit le lieu en cours (`showPlaceInAddress`) : il suffit de la copier pour le partager |
+| `lieu=<id>` | Ouvre l'accueil, puis la visite à ce lieu. L'adresse suit le lieu en cours (`showPlaceInAddress`) : il suffit de la copier pour le partager |
 | `drone=1` | Met le vol en drone en tête de l'accueil. Présent dans l'adresse pendant le vol |
-| `reconstitution=<id>` | Ouvre une partie reconstituée : par exemple `eglise`, `clocher`, `galeries`, `cellier` ou `refectoire` (liste `REBUILT`). Suivie dans l'adresse comme `lieu` |
+| `reconstitution=<id>` | Ouvre une partie reconstituée : par exemple `eglise`, `clocher`, `galeries`, `cellier` ou `refectoire` (liste `REBUILT`). Mène droit au lieu, sans passer par l'accueil. Avec `tout`, `lieu` précise l'endroit : `reconstitution=tout&lieu=cellier` (noms : `linkOf` dans `map-places.js`) |
+| `visite=libre` | Avec `lieu`, mène droit au lieu, en exploration libre. Ajouté à l'adresse quand on explore librement |
 | `detail=<millions>` | Fixe le budget de points, jusqu'à 40. Ignoré sur écran tactile. Désactive l'allègement |
 | `lieux=<id,id>` | Limite la visite à ces lieux |
 | `zone=<id>` | Démarre dans cette zone |

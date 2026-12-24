@@ -3,6 +3,7 @@
 // on: boxes [west, south, east, north, bottom, top] or towers [middle u, middle v, radius, bottom, top]; a box without
 // a top lies flat on the ground. Without a view of its own, a place opens where the tour begins it.
 // view: [u, v, z, bearing, tilt], bearing in degrees from the east, anticlockwise.
+// link: its name in the address, where its id would not be enough.
 import mapProjection from './minimap.json';
 
 const WEST_TOWER = [-31.4, -16.5, 4.7];
@@ -50,28 +51,40 @@ const TALLER = {
 const rebuilt = [
   ...both.map((place) => (POINTS_ONLY.has(place.id) ? { ...place, asToday: true } : place)).map((place) => (TALLER[place.id] ? { ...place, on: TALLER[place.id] } : place)),
   ...west.map((place) => (TALLER[place.id] ? { ...place, on: TALLER[place.id] } : place)),
-  { id: 'cloitre', title: 'Le jardin du cloître', on: [[-11.4, 0.6, 7.6, 25.2, -0.7]], view: [-1.5, 3.5, 0.2, 70, 6] },
-  { id: 'cloitre', title: 'La galerie sud', on: [[-15.9, -3.9, 11.6, 0.6, -1, 3.6]], view: [9, -1.7, 0.1, 180, 2] },
-  { id: 'cloitre', title: 'La galerie est', on: [[7.6, 0.6, 11.6, 25.2, -1, 3.6]], view: [9.7, 21, 0, 270, 2] },
-  { id: 'cloitre', title: 'La galerie nord', on: [[-16.6, 25.2, 11.6, 29.4, -1, 3.6]], view: [-18.6, 27.4, -0.1, 0, 2] },
+  { id: 'cloitre', title: 'Le jardin du cloître', link: 'jardin', on: [[-11.4, 0.6, 7.6, 25.2, -0.7]], view: [-1.5, 3.5, 0.2, 70, 6] },
+  { id: 'cloitre', title: 'La galerie sud', link: 'galerie-sud', on: [[-15.9, -3.9, 11.6, 0.6, -1, 3.6]], view: [9, -1.7, 0.1, 180, 2] },
+  { id: 'cloitre', title: 'La galerie est', link: 'galerie-est', on: [[7.6, 0.6, 11.6, 25.2, -1, 3.6]], view: [9.7, 21, 0, 270, 2] },
+  { id: 'cloitre', title: 'La galerie nord', link: 'galerie-nord', on: [[-16.6, 25.2, 11.6, 29.4, -1, 3.6]], view: [-18.6, 27.4, -0.1, 0, 2] },
   { id: 'nef', title: 'La nef de l’église', on: [[-23.5, 29.6, 12.8, 41.8, 0, 15]], view: [-20, 35.6, 1.4, 0, 8] },
   { id: 'croisee', on: [[12.8, 29.6, 21, 41.8, 0, 13]], view: [9, 35.6, 1.5, 0, 14] },
-  { id: 'croisee', title: 'La chambre des cloches, en haut du clocher', on: [[12.6, 31.2, 21.2, 40.2, 13, 24]], view: [14, 32.75, 22.6, 229, -20] },
+  { id: 'croisee', title: 'La chambre des cloches, en haut du clocher', link: 'clocher', on: [[12.6, 31.2, 21.2, 40.2, 13, 24]], view: [14, 32.75, 22.6, 229, -20] },
   { id: 'abside', title: 'Le chœur de l’église', on: [[21, 31, 32, 40.6, 0, 13]], view: [18.5, 35.6, 1.5, 0, 10] },
   { id: 'transept_nord', on: [[12.8, 41.8, 28, 50, 0, 13]], view: [17, 41, 1.6, 90, 14] },
   { id: 'absidioles_sud', title: 'Le transept sud', on: [[12.8, 20.6, 28, 29.6, 0, 13]], view: [16.8, 30.6, 1.6, 270, 14] },
   { id: 'grand_refectoire', on: [[-21.6, -15, 3.2, -4, -1, 8]], view: [-13.5, -7.2, 0.2, -12, 6] },
-  { id: 'mur_ouest', title: 'L’aile ouest, vue du dehors', on: [[-37, -8, -30.6, 29.2, -2]], view: [-44, 0, 0.6, 38, 8] },
-  { id: 'mur_ouest', title: 'Le cellier', on: [[-30.6, 8.8, -22, 29.2, -2, 7.5]], view: [-24, 26.8, -0.3, 250, -2] },
-  { id: 'mur_ouest', title: 'L’hôtellerie', on: [[-30.6, -0.4, -22, 8.8, -2, 7.5]], view: [-28.6, 0.9, -0.3, 45, -2] },
-  { id: 'mur_ouest', title: 'L’entrée de l’abbaye', on: [[-30.6, -5, -21.8, -0.4, -2, 7.5]], view: [-29.4, -2.9, -0.5, 0, 2] },
-  { id: 'mur_ouest', title: 'L’ancienne cuisine', on: [[-30.6, -13, -21.8, -5, -2, 7.5]], view: [-22.6, -6.6, -0.6, 218, -3] },
+  { id: 'mur_ouest', title: 'L’aile ouest, vue du dehors', link: 'aile-ouest', on: [[-37, -8, -30.6, 29.2, -2]], view: [-44, 0, 0.6, 38, 8] },
+  { id: 'mur_ouest', title: 'Le cellier', link: 'cellier', on: [[-30.6, 8.8, -22, 29.2, -2, 7.5]], view: [-24, 26.8, -0.3, 250, -2] },
+  { id: 'mur_ouest', title: 'L’hôtellerie', link: 'hotellerie', on: [[-30.6, -0.4, -22, 8.8, -2, 7.5]], view: [-28.6, 0.9, -0.3, 45, -2] },
+  { id: 'mur_ouest', title: 'L’entrée de l’abbaye', link: 'entree-abbaye', on: [[-30.6, -5, -21.8, -0.4, -2, 7.5]], view: [-29.4, -2.9, -0.5, 0, 2] },
+  { id: 'mur_ouest', title: 'L’ancienne cuisine', link: 'cuisine', on: [[-30.6, -13, -21.8, -5, -2, 7.5]], view: [-22.6, -6.6, -0.6, 218, -3] },
 ];
 export const MAP_PLACES = { today, rebuilt };
+export const linkOf = ({ id, link }) => link ?? id;
 
 const { axis, left, high, scale, pad } = mapProjection;
 const [cos, sin] = [Math.cos(axis), Math.sin(axis)];
 export const fromAxes = (u, v) => [u * cos - v * sin, u * sin + v * cos];
+
+// The place of the rebuilt abbey one stands in, if any. One stands above a place that lies on the ground.
+const HEADROOM = 4;
+export function rebuiltAt({ x, y, z }) {
+  const [u, v] = [x * cos + y * sin, -x * sin + y * cos];
+  return rebuilt.find(({ on, asToday }) => !asToday && on.some((shape) => {
+    if (shape.round) return Math.hypot(u - shape.round[0], v - shape.round[1]) < shape.round[2] && z > shape.round[3] && z < shape.round[4];
+    const [low, south, east, north, bottom, top = bottom + HEADROOM] = shape;
+    return u > low && u < east && v > south && v < north && z > bottom && z < top;
+  })) ?? null;
+}
 
 // Seen from the south-west, along the axes of the buildings.
 const spot = (u, v, z) => [((u - v) * Math.cos(Math.PI / 6) - left) * scale + pad, (-(u + v) / 2 - z - high) * scale + pad];
