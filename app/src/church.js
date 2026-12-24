@@ -1,6 +1,7 @@
 // What the abbey has lost, as it may have stood: the church, pulled down after 1806, three galleries of the cloister and
-// the great refectory. A hypothesis, not a survey: the plan follows the walls measured by laser, the heights of the
-// church come from old prints and the arcades from the west gallery, the rest is supposed. The page says so whenever it
+// the great refectory; and the west range, whose inner wall alone still stands. A hypothesis, not a survey: the plan follows the walls measured by laser, the heights of the
+// church come from old prints, the arcades from the west gallery, the west range from its torn stumps, a plan of 1978
+// and a print of 1843, the rest is supposed. The page says so whenever it
 // is shown. It is added to the coloured scene, in the same coordinates, and a mask hides the ruins it stands on.
 import * as THREE from 'three';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
@@ -18,7 +19,7 @@ const FRONT = -22.6;
 const REFECTORY_NORTH = -5.4;
 const CHURCH_SOUTH = 29.45;
 // Told and shown one at a time, except from the drone. The number each has in the shaders is its rank, from 1.
-const PARTS = ['church', 'galleries', 'refectory'];
+const PARTS = ['church', 'galleries', 'refectory', 'west'];
 
 async function read(name, as) {
   const response = await fetch(FILES[`./color/${name}`]);

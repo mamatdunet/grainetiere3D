@@ -1,0 +1,26 @@
+# Murs, chemins, passage aux champs et aile ouest
+
+Scripts de travail de décembre 2026, gardés tels quels : réglages écrits dans le code, peu de contrôles. À lancer depuis un dossier de travail vide, hors du dépôt, où `../depot` mène au dépôt. Mêmes modules que [`../rooms`](../rooms/README.md). Axes de l'abbaye : u vers l'est, v vers le nord, z vers le haut.
+
+## Vides et chemins du grand modèle
+
+`s3/` contient le modèle ouvert (`node pipeline/scene_codec.mjs unpack app/src/color s3`), `s4/` le modèle corrigé.
+
+1. `gap1b.py`, `gap2.py` : là où le laser a vu de la matière et où le modèle n'a rien.
+2. `runs.sh`, avec `patch.py` et les boîtes de `slabs.txt` : surfaces tirées des points. `clean.py`, `wall.py` : ne gardent que les murs. Sol, plantes, personnes, trépieds et mobilier d'été sont écartés.
+3. `court.py`, `sol.py` : dallages et allées repeints dans `ground.bin`, d'après le laser et les photos.
+4. `bake.py` : pièces ajoutées (`ajout0` à `ajout2`), pierres rendues à la pierre, lumière brune recalculée. `eastfix.py` : façade est, puis retrait de ce qui gênerait la visite ou le vol.
+5. `fac.py s4 <préfixe>` : cartes de contrôle, vides en rouge. `node pipeline/scene_codec.mjs pack app/src/color s4`.
+
+## Passage aux champs
+
+`pas.py` fait la pièce à partir des seuls points : relief des murs, dallage, tableaux et panneaux lus dans l'intensité du laser, en sépia faute de photos. La porte du sud est fermée par des planches supposées. Puis `../rooms/pack.py`.
+
+## Aile ouest
+
+`west.py` la bâtit, `westbake.py` calcule sa lumière, `../add_west.mjs` l'ajoute à `eglise.bin`.
+
+- **Mesuré au laser :** le mur du cloître, les arrachements, la cheminée de l'hôtellerie, le mur du passe-plat.
+- **Repris du plan de François Jeanneau (1978) :** l'ordre des salles, les contreforts, la place des fenêtres du rez-de-chaussée.
+- **Repris de la gravure de 1843 :** le pignon nord et ses fenêtres.
+- **Supposé :** le reste, dont l'étage, le toit et le petit ouvrage au-dessus de la porte.
