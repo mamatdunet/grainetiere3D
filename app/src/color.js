@@ -43,7 +43,7 @@ const ROOM_MARGIN = 0.3;
 // What the windows and the gaps of a room open onto.
 const ROOM_OUTSIDE = 0xccd6d1;
 // As many as in the shaders.
-const MAX_HOLES = 16;
+const MAX_HOLES = 20;
 const MAX_FACES = 32;
 const LIGHT_PHOTOS = '-2048';
 const JUMP = 3;
@@ -334,7 +334,8 @@ export class ColorScene {
     }
   }
 
-  // A room, or its furniture. expo: how bright the place is, for one that stands among the rest.
+  // A room, or its furniture. expo: how bright the place is, for one that stands among the rest. plan.sombre: how
+  // light its panes are painted: whatever is lighter looks dark from outside, as an opening does by day.
   roomMesh(plan, data, photos, expo) {
     const [vertexBytes, indexBytes] = plan.t;
     const vertices = new Uint8Array(plan.v * ROOM_VERTEX_BYTES);
@@ -353,7 +354,7 @@ export class ColorScene {
     sendPicture(this.renderer, map);
     // The photographs already hold the light of the room.
     const mesh = new THREE.Mesh(geometry, expo
-      ? this.material(ROOM_VERTEX, ROOM_FRAGMENT, { photos: { value: map }, expoP: { value: expo } })
+      ? this.material(ROOM_VERTEX, ROOM_FRAGMENT, { photos: { value: map }, expoP: { value: expo }, sombre: { value: plan.sombre ?? 9 } })
       : new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide, toneMapped: false }));
     mesh.position.set(...plan.lo);
     mesh.scale.set(...plan.sp);

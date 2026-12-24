@@ -63,6 +63,7 @@ Le point décisif est l'étape des images. L'IA ne voit pas la page qu'elle écr
 | Des murs « boursouflés » en couleurs, lisses dans les points | Le maillage lissait le relevé, et un faux relief de pierres était dessiné par-dessus | Façades refaites en plans, avec les vraies pierres lues dans l'intensité du laser | Comparer à la source avant d'embellir |
 | L'image clignotait à la frontière de deux salles | La page changeait de modèle à chaque pas | Un seuil différent pour entrer et pour sortir | Compter les changements dans un contrôle |
 | Des barres aux fenêtres, une galerie en briques | Détails inventés | Retirés ou repris d'après les photos | Ce qui n'est pas documenté doit être signalé, ou absent |
+| De grandes fenêtres dans la salle des gardes | Des niches prises pour des fenêtres, sans vérifier où le laser traversait le mur | Trois meurtrières et un petit jour vitré, à leurs mesures | Une ouverture se mesure dans les points avant de se dessiner |
 | Plusieurs bâtiments se relevaient ensemble pendant la visite | Un seul interrupteur pour tout | Chaque partie se relève seule, quand la voix en parle | Le récit commande l'image |
 | Le drone donnait le mal de mer | Inclinaison réaliste | Au plus 9° dans les virages, regard tenu sur l'abbaye | Le réalisme n'est pas toujours le but |
 
