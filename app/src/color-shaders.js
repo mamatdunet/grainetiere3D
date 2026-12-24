@@ -5,7 +5,7 @@
 // nothing else is drawn inside. L: towards the sun, ombre: shadow map, pas: size of its texel, expo: exposure, cam: the eye, pas0: angle of a pixel.
 
 export const COMMON = /* glsl */ `precision highp float;precision highp int;precision highp sampler2D;
-uniform vec3 L;uniform sampler2D masque;uniform float restit;uniform sampler2D ombre;uniform mat4 matO;uniform float pas,expo;uniform vec3 cam;uniform mat4 creux[12];uniform int creuxN;
+uniform vec3 L;uniform sampler2D masque;uniform float restit;uniform sampler2D ombre;uniform mat4 matO;uniform float pas,expo;uniform vec3 cam;uniform mat4 creux[16];uniform int creuxN;
 float h1(ivec3 p){uint h=uint(p.x)*374761393u+uint(p.y)*668265263u+uint(p.z)*1274126177u;h=(h^(h>>13))*1274126177u;h^=h>>16;return float(h&0xffffffu)/16777216.;}
 float vn(vec3 p){ivec3 i=ivec3(floor(p));vec3 f=fract(p);f=f*f*(3.-2.*f);
  return mix(mix(mix(h1(i),h1(i+ivec3(1,0,0)),f.x),mix(h1(i+ivec3(0,1,0)),h1(i+ivec3(1,1,0)),f.x),f.y),mix(mix(h1(i+ivec3(0,0,1)),h1(i+ivec3(1,0,1)),f.x),mix(h1(i+ivec3(0,1,1)),h1(i+ivec3(1,1,1)),f.x),f.y),f.z);}
@@ -27,23 +27,27 @@ vec3 ton(vec3 c){c*=expo;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);c=pow(clamp(c,0
 const vec3 SOL=vec3(2.9,2.65,2.28);const float CIEL=1.55;const vec3 FOND=vec3(.115,.108,.095);
 `;
 
+// Materials: 0 stone, 1 wood, 2 dressed stone, 3 tiles, 5 ground, 6 plants, 8 and 9
+// wood and dressed stone of the doors, which stay even inside the rooms that have a model of their own; from 10 on, the walls drawn straight, each
+// with its own piece of the picture of the real stones, which the laser saw (see pipeline/walls). faces: where each
+// starts, which way it runs, then its place in the picture, its top and the pixels in a metre.
 export const SURFACE_VERTEX = /* glsl */ `#define VERT
-in vec3 pos;in vec3 nor;in float mat;in vec3 alb;in vec3 amb;uniform vec3 lo,sp;uniform mat4 viewMatrix,projectionMatrix;out vec3 P,N,A,B;flat out int M;
-void main(){P=lo+pos*sp;N=nor;A=alb*alb;B=amb*amb*2.;M=int(mat+.5);gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}
+in vec3 pos;in vec3 nor;in float mat;in vec3 alb;in vec3 amb;uniform vec3 lo,sp;uniform mat4 viewMatrix,projectionMatrix;uniform vec4 faces[64];uniform vec2 mursT;out vec3 P,N,A,B;out vec2 T;flat out int M,K;
+void main(){P=lo+pos*sp;N=nor;A=alb*alb;B=amb*amb*2.;M=int(mat+.5);T=vec2(0.);K=0;if(M==8||M==9){M-=7;K=1;}
+if(M>9){vec4 f=faces[(M-10)*2],g=faces[(M-10)*2+1];T=(g.xy+vec2(dot(enUV(P.xy)-f.xy,f.zw),g.z-P.z)*g.w)/mursT;M=-1;}gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}
 `;
 
-export const SURFACE_FRAGMENT = /* glsl */ `in vec3 P,N,A,B;flat in int M;out vec4 o;
+export const SURFACE_FRAGMENT = /* glsl */ `in vec3 P,N,A,B;in vec2 T;flat in int M,K;uniform sampler2D murs,pierre;out vec4 o;
 float fb(vec3 p,float s,float fp){float r=0.,a=.55;for(int i=0;i<3;i++){float k=clamp(1.4-2.2*fp*s,0.,1.);if(k<=0.)break;r+=a*k*(vn(p*s)-.5);s*=2.13;a*=.6;}return r*2.;}
-void main(){vec2 mq=masq2(P);if(vide(P)||debris(P)||mq.r>(M==5?.75:.24)||(mq.g>.5&&M>3))discard;vec3 n=normalize(N);float fp=length(P-cam)*pas0,k=1.,b=0.;vec3 a=A;
- if(M==0){
-  #ifdef FIN
-  float fd=clamp(1.6-fp*14.,0.,1.);if(fd>0.){vec3 p=P*vec3(2.3,2.3,4.6);vec3 q=p*1.4;p.x+=vn(q)*.6;p.z+=vn(q+vec3(9,4,7))*.6;ivec3 c=ivec3(floor(p));float d1=9.,d2=9.,id=0.;
-   for(int z=-1;z<=1;z++)for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ivec3 g=c+ivec3(x,y,z);uint h=uint(g.x)*374761393u+uint(g.y)*668265263u+uint(g.z)*1274126177u;h=(h^(h>>13))*1274126177u;h^=h>>16;vec3 r=vec3(g)+.1+.8*vec3(h&1023u,(h>>10)&1023u,(h>>20)&1023u)/1023.-p;float d=dot(r,r);if(d<d1){d2=d1;d1=d;id=float((h>>5)&255u)/255.;}else if(d<d2)d2=d;}
-   float j=clamp((sqrt(d2)-sqrt(d1))/.13,0.,1.);k*=1.+fd*((.85+.30*id)*(.84+.16*j)-1.);}
-  #endif
-  k*=1.+.55*fb(P,24.,fp);}
+void main(){vec2 mq=masq2(P);if((M!=3&&K==0&&vide(P))||debris(P)||mq.r>(M==5?.75:.24)||(mq.g>.5&&M>3))discard;vec3 n=normalize(N);float fp=length(P-cam)*pas0,k=1.,b=0.;vec3 a=A;
+ if(M<=0){
+  // The real masonry: its own on the walls drawn straight, a sample of it on the others, laid along the abbey's axes.
+  vec2 w=enUV(P.xy),m=abs(enUV(n.xy));float t;
+  if(M<0)t=texture(murs,T).r;
+  else{t=mix(texture(pierre,vec2(w.y,-P.z)/4.4).r,texture(pierre,vec2(w.x+1.7,-P.z)/4.4).r,smoothstep(.35,.65,m.y/(m.x+m.y+1e-4)));t=mix(t,texture(pierre,w/4.4).r,smoothstep(.7,.9,abs(n.z)));}
+  k*=(1.+1.15*clamp((t*255.-128.)/210.,-.5,.45))*(1.+.16*(vn(P*.8)-.5))*(1.+.14*fb(P,30.,fp));}
  else if(M==1)k*=1.+.7*fb(P*vec3(1,1,5),7.,fp*2.);
- else if(M==2)k*=1.+.55*fb(P,45.,fp);else if(M==3)k*=1.+.45*fb(P,22.,fp);else if(M==5){k*=1.+.7*fb(P,9.,fp);
+ else if(M==2)k*=1.+.22*fb(P,45.,fp);else if(M==3)k*=1.+.45*fb(P,22.,fp);else if(M==5){k*=1.+.7*fb(P,9.,fp);
   // The paved ways are the only grey ground: their slabs, in uneven courses.
   float mx=max(a.r,max(a.g,a.b)),w=smoothstep(.24,.15,(mx-min(a.r,min(a.g,a.b)))/max(mx,1e-3));
   if(w>0.){vec2 p=enUV(P.xy)+.03*vec2(vn(P*5.),vn(P*5.+7.));float r=floor(p.y/.46),x=p.x+h1(ivec3(int(r),3,1))*.9,s=.62+.22*h1(ivec3(int(r),5,2)),c=floor(x/s);
@@ -51,10 +55,18 @@ void main(){vec2 mq=masq2(P);if(vide(P)||debris(P)||mq.r>(M==5?.75:.24)||(mq.g>.
    a=mix(a,a*vec3(1.10,1.,.80)*mix(1.,(.78+.36*id)*mix(.68,1.,j),f)*mix(vec3(.88,.97,.76),vec3(1.),mix(1.,j,f)),w);}}else k*=1.+.7*fb(P,12.,fp);
  float nl=dot(n,L);
  #ifdef FIN
- if(M!=1&&fp<.012){float s=M==2?60.:M==5?35.:38.;b=(vn((P+L*.35/s)*s)-vn(P*s))*clamp(1.5-fp*140.,0.,1.)*.9;}
+ if(M!=1&&fp<.012){float s=M==2?60.:M==5?35.:38.;b=(vn((P+L*.35/s)*s)-vn(P*s))*clamp(1.5-fp*140.,0.,1.)*(M==5?.9:M==3?.6:.22);}
  #endif
  float d=max(nl-b*sqrt(max(0.,1.-nl*nl)+.05),0.),s=d>0.?d*ombreA(P+L*.06+n*(nl>0.?.035:0.)):0.;
  o=vec4(ton(brume(a*max(k,0.)*((B*CIEL+FOND)*sousToit(P)*(1.-b*.35)+SOL*s),P)),1.);}
+`;
+
+// Discreet panes: hardly more than the sky they mirror when seen at an angle.
+export const GLASS_FRAGMENT = /* glsl */ `in vec3 P,N,A,B;in vec2 T;flat in int M,K;out vec4 o;
+void main(){vec2 mq=masq2(P);if(debris(P)||mq.r>.24)discard;vec3 v=normalize(cam-P),n=normalize(N);float c=abs(dot(v,n)),f=pow(1.-c,4.);vec3 r=reflect(-v,n);float s=.5+.5*vn(vec3(r.xy*3.,r.z*4.));
+ vec3 e=mix(vec3(.10,.13,.10),vec3(.62,.74,.88)*s,smoothstep(-.05,.25,r.z))*mix(.55,1.,clamp(B.g*2.,0.,1.));float g=smoothstep(.45,.62,vn(vec3((P.x+P.y)*.55+P.z*.9,P.z*.25-(P.x-P.y)*.3,2.)));
+ // a little tint, a pale slanting gleam, and the sky where it is seen aslant : enough to tell that there is a pane
+ o=vec4(mix(ton(e),vec3(.80,.87,.90),.45*g),.17+.10*g+.5*f);}
 `;
 
 export const LEAF_VERTEX = /* glsl */ `in vec3 position;in vec3 ce;in vec3 ax;in vec3 bx;in float ta;in vec3 alb;in vec3 amb;uniform vec3 lo,sp;uniform mat4 viewMatrix,projectionMatrix;out vec3 P;out vec2 q;flat out vec3 C;

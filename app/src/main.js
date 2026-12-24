@@ -611,6 +611,7 @@ const PLACE_PREFIX = 'lieu:';
 // the camera stands and what it looks at.
 const REBUILT_PREFIX = 'reconstitution:';
 const REBUILT = [
+  { id: 'tout', label: 'L’abbaye entière, à explorer librement', part: 'all', place: 'abords', from: [-52, -28, 24], to: [2, 14, 2] },
   { id: 'eglise', label: 'L’église abbatiale, vue du dehors', part: 'church', place: 'nef', from: [-26.8, 56.5, 16.8], to: [6, 36, 5] },
   { id: 'eglise-interieur', label: 'L’église abbatiale, à l’intérieur', part: 'church', place: 'nef', from: [-5.9, 39.7, 1.3], to: [37, 25, 5] },
   { id: 'galeries', label: 'Les galeries du cloître', part: 'galleries', place: 'cloitre', from: [-10.2, 6.5, 0.2], to: [11.9, 19.2, 0.9] },
@@ -758,7 +759,8 @@ function buildUi(abbey, startZone, overview) {
     if (rebuilt) {
       const [x, y, z] = rebuilt.to.map((value, axis) => value - rebuilt.from[axis]);
       showZone(null, true);
-      descend();
+      if (rebuilt.part === 'all') setSpeed(OVERVIEW_SPEED);
+      else descend();
       goTo(rebuilt.from, 1.6, { yaw: Math.atan2(y, x), pitch: Math.atan2(z, Math.hypot(x, y)) });
       setCurrentPlace(rebuilt.place);
       if (!colorWanted) setColor(true);
@@ -1770,19 +1772,44 @@ function showPlaceInAddress(id) {
   try { history.replaceState(history.state, '', address); } catch { /* see above */ }
 }
 
+// The whole abbey, rebuilt, to walk or fly about in. Seen in colour, one stays where one is, to compare the two; otherwise
+// the view starts from the sky.
+const wholeButton = document.getElementById('whole');
+function toggleWhole() {
+  if (rebuilt?.part === 'all') {
+    chooseRebuilt(null);
+    return;
+  }
+  const whole = REBUILT.find(({ part }) => part === 'all');
+  const zone = document.getElementById('zone');
+  stopTour();
+  zone.value = `${REBUILT_PREFIX}${whole.id}`;
+  if (colorShown === 'outside' && !flight) {
+    forgetTour();
+    showZone(null, true);
+    chooseRebuilt(whole);
+  } else {
+    zone.dispatchEvent(new Event('change'));
+  }
+}
+
 function chooseRebuilt(choice) {
   const zone = document.getElementById('zone');
   zone.classList.toggle('rebuilt', Boolean(choice));
   if (choice === rebuilt) return;
   // The tour starts from there: the menu must not say that it still stands.
-  if (!choice && zone.value.startsWith(REBUILT_PREFIX)) zone.value = `${PLACE_PREFIX}${rebuilt.place}`;
+  if (!choice && zone.value.startsWith(REBUILT_PREFIX)) zone.value = rebuilt.part === 'all' ? '' : `${PLACE_PREFIX}${rebuilt.place}`;
   rebuilt = choice;
+  wholeButton.setAttribute('aria-pressed', String(choice?.part === 'all'));
+  document.body.classList.toggle('whole', choice?.part === 'all');
   dirty = true;
   showPlaceInAddress(currentPlace);
 }
 
-// In a rebuilt room, or waiting for it, the shop or the ruins that take its place today are out of the way.
-const inRebuilt = () => Boolean(rebuilt && (flight || colorScene?.standing !== rebuilt.part || colorScene.church.roomAt(camera.position)));
+// A rebuilt part stays up wherever one goes, until something else is chosen: the rooms and the ruins of today are out of
+// the way. This must depend on the choice alone, never on what is standing or shown, which follow from it: the page
+// would change its mind at every picture.
+const inRebuilt = () => Boolean(rebuilt);
 
 function setCurrentPlace(id) {
   placeSeen = id;
@@ -2200,7 +2227,7 @@ const COLOR_NOTES = {
   churchLate: 'L’abbaye reconstituée est encore en chargement.',
   failed: 'La version en couleurs n’a pas pu être chargée. La visite continue dans le relevé laser.',
 };
-const OPEN_ROOM_NOTES = { salle_capitulaire: 'chapter', passage_champs: 'passage', tour_garde: 'tower', tour_abbe: 'bedroom', tour_sommet: 'bedroom' };
+const OPEN_ROOM_NOTES = { boutique: 'inside', salle_saint_benoit: 'inside', salle_capitulaire: 'chapter', passage_champs: 'passage', tour_garde: 'tower', tour_abbe: 'bedroom', tour_sommet: 'bedroom' };
 const colorNotesSeen = new Set();
 let colorNoteTimer = 0;
 let colorDissolveAt = 0;
@@ -2316,6 +2343,8 @@ function setupColor() {
   colorButton.hidden = false;
   document.getElementById('color-credit').hidden = false;
   setupDrone();
+  wholeButton.hidden = false;
+  wholeButton.addEventListener('click', toggleWhole);
   colorButton.addEventListener('click', () => {
     setColor(!colorWanted);
     try { localStorage.setItem('colorOff', colorWanted ? '' : '1'); } catch { /* private mode */ }
@@ -2624,6 +2653,8 @@ function setupMusic() {
   document.getElementById('enter-beginning').hidden = !startAt || startAt.place === tourPlan.places[0].id;
   const flying = document.getElementById('enter-drone');
   flying.hidden = !colorAvailable || options.has('nettoyage');
+  const whole = document.getElementById('enter-whole');
+  whole.hidden = flying.hidden;
   const flightShared = options.has('drone') && !flying.hidden;
   if (flightShared) {
     const guided = document.getElementById('enter-guided');
@@ -2631,7 +2662,7 @@ function setupMusic() {
     guided.classList.remove('primary');
     flying.classList.add('primary');
   }
-  const enter = ({ guided, inHeadset = false, fromBeginning = false, inDrone = false }) => {
+  const enter = ({ guided, inHeadset = false, fromBeginning = false, inDrone = false, inWhole = false }) => {
     welcome.hidden = true;
     // Kept back until now: on a phone it would sit half under the welcome card.
     document.getElementById('help').hidden = guided || inDrone;
@@ -2646,6 +2677,7 @@ function setupMusic() {
     if (guided) openTour(inHeadset ? null : colours);
     callForGuide();
     if (inDrone) startDrone();
+    else if (inWhole) ready.then(toggleWhole);
     else if (!guided && linkedPlace) {
       ready.then(() => {
         const zone = document.getElementById('zone');
@@ -2658,6 +2690,7 @@ function setupMusic() {
   document.getElementById('enter-guided').addEventListener('click', () => enter({ guided: true }));
   document.getElementById('enter-headset').addEventListener('click', () => enter({ guided: true, inHeadset: true }));
   flying.addEventListener('click', () => enter({ guided: false, inDrone: true }));
+  whole.addEventListener('click', () => enter({ guided: false, inWhole: true }));
   document.getElementById('enter-free').addEventListener('click', () => enter({ guided: false }));
   (flightShared ? flying : document.getElementById('enter-guided')).focus();
 }

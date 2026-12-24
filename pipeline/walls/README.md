@@ -24,3 +24,15 @@ Scripts de travail de décembre 2026, gardés tels quels : réglages écrits dan
 - **Repris du plan de François Jeanneau (1978) :** l'ordre des salles, les contreforts, la place des fenêtres du rez-de-chaussée.
 - **Repris de la gravure de 1843 :** le pignon nord et ses fenêtres.
 - **Supposé :** le reste, dont l'étage, le toit et le petit ouvrage au-dessus de la porte.
+
+## Toits, façades, portes et vitres
+
+Les murs en couleurs paraissaient boursouflés : le maillage lissait le relevé, et des pierres inventées étaient dessinées dessus avec un faux relief. Les façades sont maintenant des plans, avec leurs vraies pierres, prises dans l'intensité du laser. Dans l'ordre, depuis un dossier de travail qui contient les nuages `all/` et le modèle ouvert :
+
+- `rp.py`, `ro3.py`, `roofs.py` : points proches des toits, plans et contours des pans, puis tuiles, faîtages, rives et cheminées (`r0` vers `s5`).
+- `pan.py` : la liste des façades. `pa1.py`, `pa2.py` : leurs points, puis profondeur et pierres vues de face, à 2 cm près.
+- `ouv.py`, `pa3.py` : les ouvertures de chaque façade, puis leur contour calé sur le laser.
+- `walls.py` : façades, embrasures, remplages, portes ouvertes, vitres et portail, à la place de l'ancien maillage (`s5` vers `s6`).
+- `rooms_un.mjs`, `rooms.py`, `rooms_pk.mjs` : ouvre les modèles des salles, retire ce qui bouche les portes, écrit les `creux`, met un sol sous les bâtiments, et referme. `ground_head.bin` est le `ground.bin` de départ.
+
+La forme des vantaux ouverts et l'intérieur de la petite pièce au nord de la galerie est sont supposés.

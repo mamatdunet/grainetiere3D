@@ -42,10 +42,11 @@ HOME, HEADING, HOME_SPEED = (-40, -42, 22), (0.44, 0.88, -0.12), 7.0    # facing
 # left into the garth today; rebuilt, a door leads down to the galleries.
 CHURCH_IN = [HOME, (-28, -16, 14), (-25.4, 0, 4), (-25.2, 12, 2.4), (-26.5, 22, 3), (-32, 30, 4.5), (-33.5, 34.5, 3.2), (-29, 35.8, 1.8), (-23.4, 35.8, 1.2)]
 ROUTES = {
-    # The chapter house and the passage to the fields, over the roofs, the west gallery, the shop, and the top of the
+    # The chapter house, in and out by its door since its windows are glazed, and the passage to the fields, over the roofs, the west gallery, the shop, and the top of the
     # abbot's tower, in and out by its only open window.
     "today": [*CHURCH_IN, (-6, 35.8, 1.6), (12, 35.8, 2.5), (22.5, 35.8, 3.5), (18, 27, 5), (11.6, 25, 9), (3, 21, 2),
-              (3, 12, -0.4), (14, 12.2, -0.4), (20.4, 9.2, -0.4), (14, 6, -0.4), (10.4, 4, -0.4), (13.6, 2.1, -0.4),
+              (3, 11, -0.3), (9.5, 9, -0.3), (13.4, 9, -0.2), (15, 12.2, 0), (18, 12.6, 0), (21.2, 10.4, 0), (21.2, 7, 0),
+              (18, 5.9, 0), (15, 6.2, 0), (13.4, 8.9, -0.2), (9.8, 8.4, -0.3), (10, 4.4, -0.4), (13.6, 2.1, -0.4),
               (18.7, 2.1, -0.3), (22.4, 2.2, -0.2), (24.6, 2.0, 0), (26.6, 2.3, 0.9), (35, 7, 6), (27, 17, 12), (10, 20, 10), (-8, 19, 1.5),
               (-19.4, 20, -0.4), (-19.4, 9, -0.4), (-19.2, 1, -0.4), (-16.6, -2.4, -0.6), (-15.8, -4.4, -0.7), (-15.8, -5.8, -0.6),
               (-15.6, -8.5, 0.9), (-15.6, -11, 1.5), (-17.2, -12, 1.6), (-18.3, -10, 1.4), (-17.2, -7.8, 0.6), (-15.8, -5.8, -0.6),
