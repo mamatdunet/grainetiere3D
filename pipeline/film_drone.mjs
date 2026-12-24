@@ -85,6 +85,9 @@ const length = await page.evaluate(async ({ lap, WIDTH, HEIGHT, FPS, LEAVES }) =
   // Raised then taken away, so that the shadows of all these leaves are cast.
   model.raiseChurch('all');
   if (lap === 'today') model.raiseChurch(null);
+  // The rebuilt refectory stands where the shop is: the page hides it at each picture it draws, and draws none here.
+  const shop = model.openRooms.get('boutique');
+  if (shop) shop.group.visible = lap === 'today';
   const Target = model.target.constructor;
   const Shader = model.copy.constructor;
   const Camera = model.camera.constructor;
