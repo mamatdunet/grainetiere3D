@@ -15,8 +15,15 @@ vec2 enUV(vec2 p){return vec2(p.x*.94552-p.y*.32556,p.x*.32556+p.y*.94552);}
 // Which part a place belongs to; d widens the church and the refectory, whose walls face the galleries.
 float bat(vec2 q,float d){return q.y>29.4-d||(q.x>11.4-d&&q.y>20.)||(d>0.&&q.x>8.5&&q.y>27.5)?1.:q.y<-3.9+d*.5&&q.x<4.8?3.:2.;}
 // Where the west range stood: what takes its place today, less the abbot's tower and what is left of its stairs.
-bool ouest(vec2 q,float z){return z>-2.6&&q.y>-15.&&q.y<29.35&&q.x<(q.y>28.?-24.8:q.y>-2.4?-22.05-.0235*(q.y+1.5):-21.3-.0235*(q.y+4.))&&q.x>(q.y>-6.&&q.y<0.?-32.4:-30.6-.0235*(q.y+11.))&&length(q-vec2(-31.4,-16.5))>(z>7.2?6.6:4.95)&&!(q.x<-28.6&&q.y<-10.7);}
-vec2 masq2(vec3 p){if(restit<.5||p.z<-3.)return vec2(0.);vec2 q=enUV(p.xy);if(restit>3.5&&ouest(q,p.z))return vec2(.5,0.);vec2 du=restit>4.5?vec2(1.):vec2(bat(q,.4)==restit,bat(q,0.)==restit);vec2 t=(q-vec2(-27.5,-16.5))/vec2(63.,70.);return t.x>0.&&t.y>0.&&t.x<1.&&t.y<1.?textureLod(masque,t,0.).rg*du:vec2(0.);}
+bool ouest(vec2 q,float z){return z>-2.6&&q.y>-15.&&q.y<29.35&&q.x<(q.y>28.4?-24.8:q.y>-2.4?-22.05-.0235*(q.y+1.5):-21.3-.0235*(q.y+4.))&&q.x>(q.y>-6.&&q.y<0.?-32.4:-30.6-.0235*(q.y+11.))&&length(q-vec2(-31.4,-16.5))>(z>7.2?6.6:4.95)&&!(q.x<-28.6&&q.y<-10.7);}
+// What takes the place of the corner of the west and north galleries, a kitchen of later days; and, all standing, the ruins at
+// the foot of the church, the lower roof over the monks' room and the slope it meets. The same in pipeline/fly_drone.py.
+bool angle(vec2 q,float z){return q.y>22.3&&q.y<31.5&&((q.y>22.95&&q.y<29.9&&q.x>-21.47&&q.x<-14.4&&z>-2.6)||(z>3.9&&q.y>22.33&&q.x>-23.4&&q.x<-14.)||(q.x>-15.9&&q.x<-14.4&&q.y<29.9&&z>-1.75)||(restit>4.5&&q.y>25.&&q.y<31.2&&q.x>-21.4&&q.x<11.3&&z>-2.6));}
+bool combles(vec2 q,float z){return q.x>3.&&q.y<-2.6&&(q.x<13.1?q.y>-15.&&z>4.85:(q.y>-13.6||q.x<15.4)&&q.x<17.66&&q.y>-14.8&&q.y<-2.65&&z>.4178*q.x+.029*q.y-.4&&z<7.75);}
+vec2 masq2(vec3 p){if(restit<.5||p.z<-3.)return vec2(0.);vec2 q=enUV(p.xy);if((restit==2.||restit>4.5)&&angle(q,p.z))return vec2(q.x>-16.6&&q.y<25.?.6:1.,0.);if(restit>4.5&&combles(q,p.z))return vec2(1.,0.);
+ if(restit>3.5&&ouest(q,p.z))return vec2(q.x>-30.05-.0235*(q.y+11.)?1.:.5,0.);vec2 du=restit>4.5?vec2(1.):vec2(bat(q,.4)==restit,bat(q,0.)==restit);vec2 t=(q-vec2(-27.5,-16.5))/vec2(63.,70.);return t.x>0.&&t.y>0.&&t.x<1.&&t.y<1.?textureLod(masque,t,0.).rg*du:vec2(0.);}
+// The big trees hide the front of the west range: when it stands, they grow 38 m further west.
+vec3 recule(vec3 p){vec2 q=enUV(p.xy);return restit>3.5&&q.x<(p.z>2.?-25.5:-27.2)&&q.x>-58.&&q.y>(q.x<-39.?-22.:q.x<-36.5?-13.:-7.)&&q.y<37.?p+vec3(-35.93,12.37,0.):p;}
 float masq(vec3 p){return masq2(p).r;}
 bool debris(vec3 p){vec2 q=enUV(p.xy);return (restit==3.||restit>4.5)&&p.z>1.5&&q.x>-21.4&&q.x<4.3&&q.y>-20.&&q.y<-15.;}
 bool vide(vec3 p){for(int i=0;i<creuxN;i++){vec4 q=creux[i]*vec4(p,1.);if(abs(q.z)<1.&&(q.w>.5?dot(q.xy,q.xy)<1.:max(abs(q.x),abs(q.y))<1.))return true;}return false;}
@@ -70,7 +77,7 @@ void main(){vec2 mq=masq2(P);if(debris(P)||mq.r>.24)discard;vec3 v=normalize(cam
 `;
 
 export const LEAF_VERTEX = /* glsl */ `in vec3 position;in vec3 ce;in vec3 ax;in vec3 bx;in float ta;in vec3 alb;in vec3 amb;uniform vec3 lo,sp;uniform mat4 viewMatrix,projectionMatrix;out vec3 P;out vec2 q;flat out vec3 C;
-void main(){vec3 c=lo+ce*sp;if(cache(c)||vide(c)){gl_Position=vec4(2.,2.,2.,1.);return;}float s=ta*1.2*mix(.42,1.,smoothstep(1.5,16.,distance(c,cam)));q=position.xy;vec3 t=normalize(ax),b=normalize(bx);P=c+(t*position.x+b*position.y)*s;
+void main(){vec3 c=recule(lo+ce*sp);if(cache(c)||vide(c)){gl_Position=vec4(2.,2.,2.,1.);return;}float s=ta*1.2*mix(.42,1.,smoothstep(1.5,16.,distance(c,cam)));q=position.xy;vec3 t=normalize(ax),b=normalize(bx);P=c+(t*position.x+b*position.y)*s;
 #ifdef OMBRE
 gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);
 #else
@@ -86,7 +93,7 @@ export const LEAF_FRAGMENT = /* glsl */ `in vec3 P;in vec2 q;flat in vec3 C;out 
 // quick: nothing for those out of the picture, a single look at the shadows for the others.
 export const FINE_LEAF_VERTEX = /* glsl */ `in vec3 position;in vec3 ce;in vec3 ax;in vec3 bx;in float ta;in vec3 alb;in vec3 amb;uniform vec3 lo,sp;uniform mat4 viewMatrix,projectionMatrix;out vec3 P;out vec2 q;flat out vec3 C;
 float ombre1(vec3 p){vec4 q=matO*vec4(p,1.);vec3 s=q.xyz*.5+.5;return step(s.z,textureLod(ombre,s.xy,0.).r);}
-void main(){vec3 c=lo+ce*sp;vec4 f=projectionMatrix*viewMatrix*vec4(c,1.);if(f.w<-1.||max(abs(f.x),abs(f.y))>abs(f.w)*1.1+1.5||cache(c)||vide(c)){gl_Position=vec4(2.,2.,2.,1.);return;}
+void main(){vec3 c=recule(lo+ce*sp);vec4 f=projectionMatrix*viewMatrix*vec4(c,1.);if(f.w<-1.||max(abs(f.x),abs(f.y))>abs(f.w)*1.1+1.5||cache(c)||vide(c)){gl_Position=vec4(2.,2.,2.,1.);return;}
 ivec3 g=ivec3(ce*65535.+.5)+(gl_InstanceID%FINES)*ivec3(101,57,23);vec3 e=vec3(h1(g),h1(g.yzx+7),h1(g.zxy+31))-.5;
 float s=ta*.72*(1.+.5*e.x)*mix(.6,1.,smoothstep(1.5,30.,distance(c,cam)));c+=e*ta*2.1;q=position.xy;
 vec3 t=normalize(normalize(ax)+e.yzx*1.7),b=normalize(bx+e.zxy*1.2);b=normalize(b-t*dot(b,t));P=c+(t*position.x+b*position.y)*s;
@@ -144,7 +151,10 @@ void main(){P=lo+pos*sp;N=nor;B=amb*amb*2.;M=int(mat+.5);gl_Position=projectionM
 export const CHURCH_FRAGMENT = /* glsl */ `in vec3 P,N,B;flat in int M;uniform sampler2D enduit,granit;out vec4 o;
 vec3 tri(sampler2D t,vec3 q,vec3 w,float s){return (texture(t,q.yz*s).rgb*w.x+texture(t,q.xz*s).rgb*w.y+texture(t,q.xy*s).rgb*w.z)*2.;}
 float trait(float x,float w,float fp){float d=abs(fract(x+.5)-.5);return (1.-smoothstep(w,w+fp*1.4,d))*min(1.,w*2./(fp+1e-5)+.12);}
-void main(){vec3 n=normalize(N);vec2 nq=enUV(n.xy),pq=enUV(P.xy);vec3 q=vec3(pq,P.z),m=vec3(nq,n.z),w=pow(abs(m),vec3(4.));w/=w.x+w.y+w.z;float fp=length(P-cam)*pas0,nl0=0.;vec3 a;
+void main(){vec3 n=normalize(N);vec2 nq=enUV(n.xy),pq=enUV(P.xy);
+ // The low wall that holds today's ground at the foot of the church, once that ground is gone.
+ if(M==11&&restit>4.5&&P.z<0.&&pq.x>-15.05&&pq.x<11.3&&pq.y>26.&&pq.y<29.68)discard;
+ vec3 q=vec3(pq,P.z),m=vec3(nq,n.z),w=pow(abs(m),vec3(4.));w/=w.x+w.y+w.z;float fp=length(P-cam)*pas0,nl0=0.;vec3 a;
  if(M==14){vec2 g=abs(m.x)>abs(m.y)?q.yz:q.xz;vec2 c=mat2(1.,1.,-1.,1.)*vec2(g.x*1.5,g.y)*5.6;float pl=max(trait(c.x,.05,fp*8.),trait(c.y,.05,fp*8.)),h=h1(ivec3(floor(c),3)),bd=trait(g.y*1.6,.02,fp*1.6);vec3 v=mix(vec3(.9,.94,.86),h<.12?vec3(.55,.75,1.):h>.9?vec3(1.,.82,.45):vec3(.84,.95,.9),.75)*(.75+.4*h1(ivec3(floor(c),9)));o=vec4(ton(brume(v*(1.-.86*max(pl,bd))*(.10+.10*max(0.,dot(normalize(P-cam),L))),P)),1.);return;}
  float s=abs(m.x)>abs(m.y)?q.y:q.x;
  if(M==10){a=vec3(.66,.60,.50)*mix(vec3(1.),tri(enduit,q,w,.42),.38);a*=1.+.16*(vn(q*.55)+.5*vn(q*1.7)-.75);
@@ -161,7 +171,9 @@ void main(){vec3 n=normalize(N);vec2 nq=enUV(n.xy),pq=enUV(P.xy);vec3 q=vec3(pq,
  else a=vec3(.02);
  float nl=dot(n,L),d=max(nl,0.),e=d>0.?d*ombreA(P+L*.05+normalize(N)*.03):0.;bool in_=M==10||M==13||((M==12||M==15)&&B.g<(q.y<20.?.03:.13));
  bool abri=(M==11||M==12)&&q.z<4.3&&((q.y>29.3&&q.y<30.3&&q.x<11.8)||(q.x>11.25&&q.x<11.9&&q.y>20.)||(q.y>27.&&q.y<28.6&&q.x>8.5&&q.x<11.4&&q.z<-.2));
- vec3 c=a*(abri?(B*CIEL+FOND)*sousToit(P)+SOL*e:in_?B*vec3(1.09,1.01,.89)+SOL*vec3(.42,.38,.30)*e:B*CIEL+FOND+SOL*e);
+ // The rooms of the west range, the corner of the galleries and the bell chamber, whose light is computed with what the walls send back.
+ bool salle=q.z<1.47&&q.y>-13.8&&q.y<28.5&&q.x>-29.1-.0235*(q.y+11.)&&q.x<-21.2,angleG=q.x>-21.6&&q.x<-15.&&q.y>22.3&&q.y<29.44&&q.z<6.,cloches=q.z>20.4&&q.z<25.6&&length(q.xy-vec2(16.8,35.62))<5.;
+ vec3 c=a*(salle?(B*CIEL+FOND*.12)*vec3(1.08,1.,.88)+SOL*e:angleG?B*CIEL+FOND+SOL*e:cloches?(B*1.5+.12)*vec3(1.5,1.4,1.25)+SOL*e:abri?(B*CIEL+FOND)*sousToit(P)+SOL*e:in_?B*vec3(1.09,1.01,.89)+SOL*vec3(.42,.38,.30)*e:B*CIEL+FOND+SOL*e);
  if(M==13||M==15){vec3 v=normalize(cam-P),r=reflect(-v,n);float f=.03+.35*pow(1.-max(dot(v,n),0.),5.);c+=f*B*.55;}
  o=vec4(ton(brume(c,P)),1.);}
 `;

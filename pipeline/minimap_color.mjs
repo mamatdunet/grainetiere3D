@@ -56,7 +56,7 @@ for (const state of ['today', 'rebuilt']) {
       model.scene.traverse((object) => {
         if (!object.isMesh) return;
         const { geometry, material } = object;
-        const near = material.uniforms?.lo?.value === box;
+        const near = [material].flat()[0].uniforms?.lo?.value === box;
         const isGround = geometry.boundingBox && geometry.boundingBox.min.x === -50 && geometry.boundingBox.max.y === 55;
         if (!near || (isGround && !ground)) { if (object.visible) { hidden.push(object); object.visible = false; } }
       });

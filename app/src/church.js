@@ -1,8 +1,8 @@
 // What the abbey has lost, as it may have stood: the church, pulled down after 1806, three galleries of the cloister and
-// the great refectory; and the west range, whose inner wall alone still stands. A hypothesis, not a survey: the plan follows the walls measured by laser, the heights of the
-// church come from old prints, the arcades from the west gallery, the west range from its torn stumps, a plan of 1978
-// and a print of 1843, the rest is supposed. The page says so whenever it
-// is shown. It is added to the coloured scene, in the same coordinates, and a mask hides the ruins it stands on.
+// the great refectory; and the west range with its rooms, whose inner wall alone still stands. A hypothesis, not a survey:
+// the plan follows the walls measured by laser, the heights of the church come from old prints, the arcades from the west
+// gallery, the west range from its torn stumps, a plan of 1978 and a print of 1843, the rest is supposed. The page says so
+// whenever it is shown. It is added to the coloured scene, in the same coordinates, and a mask hides the ruins it stands on.
 import * as THREE from 'three';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
 import { CHURCH_FRAGMENT, CHURCH_VERTEX, DEPTH_ONLY } from './color-shaders.js';
@@ -18,8 +18,20 @@ const FRONT = -22.6;
 // And the walls between the rooms, from south to north.
 const REFECTORY_NORTH = -5.4;
 const CHURCH_SOUTH = 29.45;
+// Above this, in metres, one is over the roofs, or in the bell tower.
+const ROOF = 9;
 // Told and shown one at a time, except from the drone. The number each has in the shaders is its rank, from 1.
 const PARTS = ['church', 'galleries', 'refectory', 'west'];
+// The pieces of the model that stand with each: the bell and its frame, the corner of the galleries. The higher roof of the
+// monks' room is only there with everything.
+const PIECES = { church: ['church', 'belfry'], galleries: ['galleries', 'corner'], refectory: ['refectory'], west: ['west'] };
+// The rooms of the west range, from the plan of the parts pulled down, and the corner of the galleries: from and to along the
+// abbey's axes. Below their ceiling.
+const CEILING = 1.4;
+const WEST_ROOMS = [['store', -30.2, 9, -22.1, 28.4], ['guests', -29.6, -0.3, -21.8, 8.7], ['way', -30.3, -5.2, -21.4, -0.3], ['kitchen', -29.6, -13.8, -21.2, -5.2]];
+// The bell chamber, at the top of the tower.
+const BELFRY = { u: 16.8, v: 35.6, reach: 4.6, floor: 20.4, top: 25.5 };
+const CORNER = ['corner', -21.5, 22.9, -15, 29.4];
 
 async function read(name, as) {
   const response = await fetch(FILES[`./color/${name}`]);
@@ -48,8 +60,8 @@ export class Church {
       made.frustumCulled = false;
       return made;
     };
-    this.drawn = mesh(material(CHURCH_VERTEX, CHURCH_FRAGMENT, { ...box, enduit: { value: plaster }, granit: { value: granite } }));
-    // An array: the walls of all the buildings are then drawn one after the other, without the windows in between.
+    // Arrays: only the pieces chosen are drawn, one after the other.
+    this.drawn = mesh([material(CHURCH_VERTEX, CHURCH_FRAGMENT, { ...box, enduit: { value: plaster }, granit: { value: granite } })]);
     this.caster = mesh([material(CHURCH_VERTEX, DEPTH_ONLY, box)]);
     this.parts = plan.parts;
 
@@ -81,24 +93,33 @@ export class Church {
   // Shows one building alone, by its name, or 'all' of them. The windows of each come last, and cast no shadow: they let
   // the sun through. Returns its number for the shaders.
   choose(part) {
-    const shown = part === 'all' ? PARTS : [part];
+    const shown = part === 'all' ? Object.keys(this.parts) : PIECES[part];
     this.caster.geometry.clearGroups();
-    for (const name of shown) this.caster.geometry.addGroup(this.parts[name][0], this.parts[name][2], 0);
-    if (part === 'all') this.drawn.geometry.setDrawRange(0, Infinity);
-    else this.drawn.geometry.setDrawRange(...this.parts[part].slice(0, 2));
+    this.drawn.geometry.clearGroups();
+    for (const [from, count, opaque] of shown.map((name) => this.parts[name])) {
+      this.caster.geometry.addGroup(from, opaque, 0);
+      this.drawn.geometry.addGroup(from, count, 0);
+    }
     this.part = part;
     return part === 'all' ? PARTS.length + 1 : PARTS.indexOf(part) + 1;
   }
 
   // Which room of the building shown a point is over, and how far it is from west to east, in metres; null elsewhere.
-  roomAt({ x, y }) {
+  roomAt({ x, y, z }) {
     const u = x * Math.cos(ABBEY_TURN) + y * Math.sin(ABBEY_TURN);
     const v = -x * Math.sin(ABBEY_TURN) + y * Math.cos(ABBEY_TURN);
+    const all = this.part === 'all';
+    const inside = ([, west, south, east, north]) => u > west && u < east && v > south && v < north;
+    if (z > BELFRY.floor && z < BELFRY.top && (all || this.part === 'church') && Math.hypot(u - BELFRY.u, v - BELFRY.v) < BELFRY.reach) return { name: 'belfry', u };
+    if (z > ROOF) return null;
+    const drawn = z > CEILING ? null : (all || this.part === 'west') && WEST_ROOMS.find(inside);
+    if (drawn) return { name: drawn[0], u };
+    if (z < CEILING && (all || this.part === 'galleries') && inside(CORNER)) return { name: CORNER[0], u };
     const i = Math.floor((u - this.corner[0]) / GRID.step);
     const j = Math.floor((v - this.corner[1]) / GRID.step);
     if (u < FRONT || i < 0 || j < 0 || i >= GRID.width || j >= GRID.depth) return null;
     if (!this.floor[j * GRID.width + i]) return null;
     const name = v < REFECTORY_NORTH ? 'refectory' : v < CHURCH_SOUTH && (u < 11.2 || v < 20) ? 'galleries' : 'church';
-    return name === this.part || this.part === 'all' ? { name, u } : null;
+    return name === this.part || all ? { name, u } : null;
   }
 }

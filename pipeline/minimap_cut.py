@@ -30,7 +30,8 @@ def main(folder, out):
         ImageDraw.Draw(site).polygon([spot(x, y, GROUND) for x, y in SITE], fill=255)
         # The buildings rise above the edge of the site; the plants beyond it are left out.
         walls = np.array(Image.open(folder / f'{state}-walls.png').convert('RGBA')).astype(int)
-        stone = (walls[..., 3] > 0) & (walls[..., 0] >= walls[..., 1])
+        # Grey stone may be slightly greener than red, but never far from blue as leaves are.
+        stone = (walls[..., 3] > 0) & ((walls[..., 0] >= walls[..., 1]) | (walls[..., 1] - walls[..., 2] < 24) & (walls[..., 1] - walls[..., 0] < 10) & (walls[..., 1] > 50))
         labels, _ = ndimage.label(ndimage.binary_opening(stone, iterations=2))
         sizes = np.bincount(labels.ravel())
         built = np.isin(labels, np.flatnonzero(sizes > 4000)[1:])

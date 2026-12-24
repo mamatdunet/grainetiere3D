@@ -108,8 +108,10 @@ PACES = {
 
 # Where the voice leaves the place it is in: other views of the abbey, cut in like in a film. For each, the first words
 # it is shown on, then where the camera starts and ends, and what it looks at when it starts and ends.
-# None gives the picture back to the walk. CHURCH, GALLERIES and REFECTORY raise what is lost as it may have stood
+# None gives the picture back to the walk. With HOLD, the camera arrives early and stays still for that many seconds; words may
+# come with a number, for a view shown that many seconds after they start. CHURCH, GALLERIES and REFECTORY raise what is lost as it may have stood
 # (see church.js), around the walk or in the view that follows: only while the voice describes it, after it has said that it is a hypothesis.
+HOLD = 2.2
 CHURCH, GALLERIES, REFECTORY = REBUILT = ("church", "galleries", "refectory")
 VIEWS = {
     "cloitre": [
@@ -148,7 +150,9 @@ VIEWS = {
         ("Levez les yeux", CHURCH, (19.5, 30.9, 1.3), (21.5, 30.2, 1.3), (28.5, 27.8, 10), (28, 28, 15)),
         ("Elle soutenait", CHURCH, (46, 52, 13), (38, 57, 15), (27.5, 28, 14), (27, 28.5, 15)),
         ("La corde", CHURCH, (21.5, 30.2, 1.3), (22.5, 29.9, 1.3), (28, 28, 12), (29, 27.6, 7)),
-        ("Et pour monter", CHURCH, (4, 56, 9), (12, 58, 11), (24, 33, 9), (24, 33, 11)),
+        ("Et pour monter", CHURCH, (4, 56, 9), (9, 57.2, 10.3), (24, 33, 9), (24, 33, 10.2)),
+        # Up there, by the bell, then two seconds at the window over the cloister.
+        (("Et pour monter", 5), CHURCH, (25.55, 27.21, 22.5), (23.77, 26.35, 22.65), (10.57, 19.95, 15), (4.56, 13.24, 3), HOLD),
         ("Au sol", None),
     ],
 }
@@ -231,8 +235,10 @@ def aim(keys, places, times):
 def views(place, times):
     """The other views of a place: from which second of it, and one key per second like the walk."""
     length = place["to"] - place["from"]
-    cues = [(next(t for t, text in times[place["id"]] if text.startswith(words)), shot)
-            for words, *shot in VIEWS.get(place["id"], [])]
+    cues = []
+    for words, *shot in VIEWS.get(place["id"], []):
+        words, late = words if isinstance(words, tuple) else (words, 0)
+        cues.append((late + next(t for t, text in times[place["id"]] if text.startswith(words)), shot))
     shown = []
     for (begin, shot), end in zip(cues, [*(t for t, _ in cues[1:]), length]):
         church = {"church": shot[0]} if shot[0] in REBUILT else {}
@@ -241,8 +247,10 @@ def views(place, times):
             shown.append({"from": round(begin - CUT_EARLY, 2), **church})
             continue
         begin, end = begin - CUT_EARLY, end - CUT_EARLY
-        start, stop, look, last = map(np.array, shot)
-        share = (np.arange(int(np.ceil(end - begin)) + 2) / (end - begin))[:, None]
+        hold = shot[4] if len(shot) > 4 else 0
+        start, stop, look, last = map(np.array, shot[:4])
+        share = (np.arange(int(np.ceil(end - begin)) + 2) / (end - begin - hold))[:, None]
+        share = np.minimum(share, 1) if hold else share
         spot, away = start + (stop - start) * share, look + (last - look) * share
         away = away - spot
         keys = np.column_stack([spot, np.unwrap(np.arctan2(away[:, 1], away[:, 0])), np.arctan2(away[:, 2], np.hypot(away[:, 0], away[:, 1]))])

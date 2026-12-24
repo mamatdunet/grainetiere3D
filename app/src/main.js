@@ -628,10 +628,15 @@ const REBUILT = [
   { id: 'tout', label: 'L’abbaye entière, à explorer librement', part: 'all', place: 'abords', from: [-52, -28, 24], to: [2, 14, 2] },
   { id: 'eglise', label: 'L’église abbatiale, vue du dehors', part: 'church', place: 'nef', from: [-26.8, 56.5, 16.8], to: [6, 36, 5] },
   { id: 'eglise-interieur', label: 'L’église abbatiale, à l’intérieur', part: 'church', place: 'nef', from: [-5.9, 39.7, 1.3], to: [37, 25, 5] },
+  { id: 'clocher', label: 'La chambre des cloches, en haut du clocher', part: 'all', place: 'croisee', from: [23.9, 26.4, 22.6], to: [6.2, 14.8, 2] },
   { id: 'galeries', label: 'Les galeries du cloître', part: 'galleries', place: 'cloitre', from: [-10.2, 6.5, 0.2], to: [11.9, 19.2, 0.9] },
   { id: 'refectoire', label: 'Le grand réfectoire', part: 'refectory', place: 'grand_refectoire', from: [-20.0, -3.3, -0.2], to: [-5.1, -8.6, 1.4] },
-  { id: 'aile-ouest', label: 'L’aile ouest : cellier, hôtellerie, entrée', part: 'west', place: 'mur_ouest', from: [-23.3, 46.1, 2], to: [-20.9, 28.4, 2.2] },
-  { id: 'cuisine', label: 'L’ancienne cuisine, au-dessus du passe-plat', part: 'west', place: 'mur_ouest', from: [-27.4, -21.2, 0.6], to: [-28.9, -5.4, 1.6] },
+  { id: 'aile-ouest', label: 'L’aile ouest, vue du dehors', part: 'west', place: 'mur_ouest', from: [-44.8, 11.2, 3], to: [-23.5, 20.8, 1.5] },
+  { id: 'cellier', label: 'L’aile ouest : le cellier', part: 'west', place: 'mur_ouest', from: [-14.0, 33.2, -0.3], to: [-21.4, 22.2, -0.6] },
+  { id: 'hotellerie', label: 'L’aile ouest : l’hôtellerie', part: 'west', place: 'mur_ouest', from: [-26.7, 10.2, -0.3], to: [-19.9, 12.8, -0.6] },
+  { id: 'entree', label: 'L’aile ouest : l’entrée', part: 'west', place: 'mur_ouest', from: [-28.7, 6.8, -0.5], to: [-19.8, 4.1, -0.5] },
+  { id: 'cuisine-interieur', label: 'L’aile ouest : l’ancienne cuisine', part: 'west', place: 'mur_ouest', from: [-23.5, 1.1, -0.6], to: [-30.1, -1.3, -1] },
+  { id: 'cuisine', label: 'L’ancienne cuisine, vue du passe-plat', part: 'west', place: 'mur_ouest', from: [-27.4, -21.2, 0.6], to: [-28.9, -5.4, 1.6] },
 ];
 // The one chosen, outside the tour.
 let rebuilt = null;
@@ -2361,7 +2366,7 @@ const churchNote = document.getElementById('church-note');
 const REBUILT_NOTES = {
   church: ['Église reconstituée : une interprétation', 'Ce n’est pas la vraie église. Voûtes, toits, façade, vitraux et mobilier sont supposés.'],
   galleries: ['Galeries reconstituées : interprétation', 'Ce ne sont pas les vraies galeries. Elles sont imaginées d’après celle de l’ouest.'],
-  west: ['Aile ouest reconstituée : interprétation', 'Ce n’est pas la vraie aile ouest. Façades, étage et toit sont supposés, d’après le relevé laser, un plan de 1978 et une gravure de 1843.'],
+  west: ['Aile ouest reconstituée : interprétation', 'Ce n’est pas la vraie aile ouest. Les pièces suivent le plan des parties détruites ; hauteurs, toit et meubles sont supposés.'],
   all: ['Abbaye reconstituée : interprétation', 'Ce n’est pas la vraie abbaye. Église, galeries, réfectoire et aile ouest sont en grande partie supposés.'],
   refectory: ['Réfectoire reconstitué : interprétation', 'Ce n’est pas le vrai réfectoire. Voûtes, toit, vitraux et mobilier sont supposés.'],
 };

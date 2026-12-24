@@ -53,34 +53,46 @@ ROUTES = {
               (-15.8, -4.4, -0.7), (-14.5, -1, 0.5), (-8, 0, 6), (-6, -10, 12), (-13, -26, 11), (-22, -31, 8), (-26.9, -25.7, 7),
               (-29.2, -20.1, 6.9), (-30.2, -17.8, 6.9), (-31.4, -14.6, 6.8), (-33.2, -15.4, 6.8), (-32.6, -17.4, 6.8),
               (-30.4, -17.4, 6.9), (-29.2, -20.1, 6.9), (-26.9, -25.7, 7), (-20, -42, 14), (-24, -61, 23), HOME],
-    # The refectory and the four galleries have no other way out than the church: back by it, and around the whole abbey.
-    # It starts over the roof of the west range, that fills the place the other lap comes in by.
-    "rebuilt": [HOME, (-28, -16, 16), (-26, 0, 12.6), (-26.4, 14, 11.8), (-29.5, 25, 10.6), (-34.5, 33.5, 6), (-32.5, 36.2, 3), (-29, 35.8, 1.8), (-23.4, 35.8, 1.2), (-6, 35.8, 5), (12, 35.8, 7), (24, 35.8, 4.5), (17, 27, 2), (11.9, 27.8, 0.8), (9.7, 20, -0.6),
+    # Along the front of the west range, the church, the garth's galleries, the refectory, the rooms of the west range, the
+    # north gallery by the corner, back through the church; then around it, and into the bell chamber by its east window:
+    # a stop at the one over the cloister, and out by it.
+    "rebuilt": [HOME, (-41, -22, 11), (-39, -4, 3.5), (-37.8, 10, 1.8), (-36.5, 24, 2.4), (-33.5, 33.5, 2.8), (-29, 35.8, 1.8), (-23.4, 35.8, 1.2), (-6, 35.8, 5), (12, 35.8, 7), (24, 35.8, 4.5), (17, 27, 2), (11.9, 27.8, 0.8), (9.7, 20, -0.6),
                 (9.9, 6, -0.6), (4, -2, -0.6), (-14, -2, -0.6), (-16.3, -4.9, -1.3), (-14, -9.5, 0.5), (-2, -9.5, 2),
-                (1, -7.8, 2), (-13, -8.5, 0), (-16.3, -4.9, -1.3), (-18.6, -1.5, -0.6), (-19.4, 9, -0.5), (-19.2, 21, -0.5),
-                (-12.5, 20.8, 0.2), (-8.4, 22.8, -0.5),
-                (-8.4, 25.6, -0.6), (-6.2, 27.2, -0.5), (4, 27.2, -0.4), (11.9, 27.8, 0.8), (16.5, 32, 3), (10, 35.8, 4.5), (-8, 35.8, 3.5), (-23.4, 35.8, 1.2),
-                (-30, 37, 2.5), (-34, 48, 11), (-16, 62, 20), (12, 64, 24), (42, 44, 25), (50, 6, 25), (36, -36, 23),
-                (6, -58, 22), (-24, -61, 23), HOME],
+                (1, -7.8, 2), (-13, -8.5, 0), (-16.3, -4.9, -1.3), (-18.4, -2.6, -0.8), (-21.5, -2.5, -0.85), (-24.6, -2.5, -0.7), (-26.2, -1.6, -0.8), (-26.2, -0.4, -0.9),
+                (-26.6, 1.8, -0.3), (-27.4, 4.4, 0), (-25.6, 6, 0), (-24.2, 3.4, -0.1), (-25.8, 0.8, -0.5), (-26.2, -0.4, -0.9), (-25, -2.3, -0.8), (-21.5, -2.5, -0.85), (-19.2, -0.5, -0.6),
+                (-19.4, 9, -0.5), (-19.9, 18.6, -0.6), (-21.8, 20.5, -0.75), (-23.6, 20.2, -0.5), (-24.4, 16, -0.2), (-26.4, 12.6, -0.1), (-28.3, 16, -0.2), (-28, 22, -0.2), (-25.2, 22.8, -0.3), (-23.6, 20.8, -0.5), (-21.8, 20.5, -0.75), (-19.8, 22.4, -0.6),
+                (-18.6, 26, -0.6), (-15.6, 27.4, -0.5), (-6.2, 27.2, -0.5), (4, 27.2, -0.4), (11.9, 27.8, 0.8), (16.5, 32, 3), (10, 35.8, 4.5), (-8, 35.8, 3.5), (-23.4, 35.8, 1.2),
+                (-30, 37, 2.5), (-34, 48, 11), (-16, 62, 20), (14, 64, 25), (40, 52, 26.5), (43, 38, 25), (30, 35.7, 23.2), (22.4, 35.6, 22.8), (20.4, 35, 22.7),
+                (18, 32.8, 22.6), (15.9, 33.1, 22.6), (14, 32.8, 22.65), (12.6, 31.4, 22.5), (4, 20, 17), (-3, 0, 15.5), (-12, -34, 19),
+                (-24, -61, 23), HOME],
 }
 # Real openings that the grid is too coarse for, or that the survey left half closed: from, to, and half the width cleared.
 OPENINGS = {
     # The east door of the passage, the door of the shop, the window of the tower.
     "today": [((23.9, 2.0, -0.1), (25.6, 2.3, 0.3), 0.4), ((-15.8, -4.0, -0.7), (-15.8, -6.4, -0.6), 0.6),
               ((-28.7, -21.4, 6.9), (-30.0, -18.3, 6.9), 0.5)],
-    # An arch of the north gallery.
-    "rebuilt": [((-8.4, 24.4, -0.6), (-8.4, 26.2, -0.6), 0.4)],
+    # Two windows of the bell chamber; the doors of the west range: to the cloister, to the guest house, of the store-room.
+    "rebuilt": [((20.3, 35.6, 22.8), (22.6, 35.6, 22.8), 0.35), ((14.3, 33.1, 22.65), (12.7, 31.5, 22.6), 0.35),
+                ((-22.6, -2.5, -0.9), (-20.2, -2.5, -0.9), 0.45), ((-26.2, -1, -0.9), (-26.2, 0.2, -0.9), 0.4), ((-23, 20.5, -0.8), (-20.8, 20.5, -0.8), 0.45)],
 }
 # What the screen says there, where the nearest stop of the tour would not be the right one: from, to.
 NAMES = {
     "today": [("La galerie ouest", (-21.6, -1.8, -3), (-16.9, 22.6, 2)), ("La boutique", (-20, -14.5, -3), (-13, -5, 4)),
               ("Le dernier étage de la tour de l’abbé", (-35.5, -20.4, 5), (-26.5, -11.5, 8))],
-    "rebuilt": [("La galerie ouest", (-21.6, -1.8, -3), (-16.9, 22.6, 2)), ("Le grand réfectoire", (-17.5, -15, -3), (5, -5.2, 9)),
-                ("La galerie nord", (-15, 25.6, -3), (8.4, 29.2, 2)), ("La galerie sud", (-15.5, -4.5, -3), (8, -0.4, 2)),
+    "rebuilt": [("La chambre des cloches, au sommet du clocher", (11.8, 30.6, 20.4), (21.8, 40.6, 25.5)), ("L’hôtellerie de l’aile ouest", (-30, -0.4, -3), (-22, 8.6, 1.5)),
+                ("Le cellier de l’aile ouest", (-31, 9, -3), (-22.2, 28.5, 1.5)), ("L’entrée de l’abbaye", (-31, -5.2, -3), (-21, -0.4, 1.5)),
+                ("La galerie ouest", (-21.6, -1.8, -3), (-16.9, 25.6, 2)), ("Le grand réfectoire", (-17.5, -15, -3), (5, -5.2, 9)),
+                ("La galerie nord", (-21, 25.6, -3), (8.4, 29.2, 2)), ("La galerie sud", (-15.5, -4.5, -3), (8, -0.4, 2)),
                 ("La galerie est", (8, -4.5, -3), (13, 25.6, 2)), ("Le jardin du cloître", (-16.9, -0.4, -3), (8, 25.6, 4))],
 }
-# Slower in the shop and at the top of the tower, to have the time to look around: from, to.
-CALM, CALM_SPEED, CALM_SPIN = [((-20, -14.5, -3), (-13, -5, 4)), ((-35, -20, 5), (-27, -12, 8))], 2.3, 1.3
+# Slower in the shop, at the top of the tower, in the bell chamber and in the rooms of the west range, to have the time to
+# look around: from, to.
+CALM, CALM_SPEED, CALM_SPIN = [((-20, -14.5, -3), (-13, -5, 4)), ((-35, -20, 5), (-27, -12, 8)), ((11.8, 30.6, 20.4), (21.8, 40.6, 25.5)), ((-30, -0.4, -3), (-22, 8.6, 1.5)), ((-31, 9, -3), (-22.2, 28.5, 1.5))], 2.3, 1.3
+# Almost still at the window of the bell chamber: from, to, and the speed.
+STILL, STILL_SPEED = ((13.5, 32.3, 21), (14.35, 33.15, 24)), 0.42
+# There the camera looks where the drone goes, although it is high up: from the east into the bell chamber, then away
+# over the garth: turning back towards the abbey would make one dizzy: from, to.
+AHEAD = [((14.9, 30.6, 20), (42, 41, 27)), ((-20, -70, 8), (34, 31.8, 27))]
 # The shop has a model of its own, shown alone (see color.js): when the flight is in it, below its ceiling.
 SHOP = {"place": "boutique", "low": (-20, -14.5, -3), "high": (-13, -5.0, 4)}
 
@@ -147,10 +159,26 @@ class Model:
         mask[on] = self.mask[j[on], i[on]]
         rubble = (z > 1.5) & (u > -21.4) & (u < 4.3) & (v > -20) & (v < -15)
         lean = 0.0235 * v
-        east = np.where(v > 28, -24.8, np.where(v > -2.4, -22.09 - lean, -21.39 - lean))
+        east = np.where(v > 28.4, -24.8, np.where(v > -2.4, -22.09 - lean, -21.39 - lean))
         west = np.where((v > -6) & (v < 0), -32.4, -30.86 - lean)
         range_ = (z > -2.6) & (v > -15) & (v < 29.35) & (u < east) & (u > west) & (np.hypot(u + 31.4, v + 16.5) > np.where(z > 7.2, 6.6, 4.95)) & ~((u < -28.6) & (v < -10.7))
-        return (mask[:, 0] > 0.24) | ((mask[:, 1] > 0.5) & (z < 1.6)) | rubble | range_
+        return (mask[:, 0] > 0.24) | ((mask[:, 1] > 0.5) & (z < 1.6)) | rubble | range_ | self.corner(u, v, z) | self.roofs(u, v, z)
+
+    @staticmethod
+    def corner(u, v, z):
+        """Where the kitchen built between the west and the north galleries stands."""
+        inside = (v > 22.95) & (v < 29.9) & (u > -21.47) & (u < -14.4) & (z > -2.6)
+        roof = (z > 3.9) & (v > 22.33) & (v < 31.5) & (u > -23.4) & (u < -14)
+        stub = (v > 22.3) & (v < 29.9) & (u > -15.9) & (u < -14.4) & (z > -1.75)
+        foot = (v > 25) & (v < 31.2) & (u > -21.4) & (u < 11.3) & (z > -2.6)
+        return inside | roof | stub | foot
+
+    @staticmethod
+    def roofs(u, v, z):
+        """Today's lower roof over the monks' room, and the slope it meets."""
+        own = (z > np.where((v < -13.87) & (u < 12.1), 4.5, 4.85)) & (u > 3) & (u < 13.1) & (v > -15) & (v < -2.6)
+        slope = (u >= 13.1) & (u < 17.66) & ((v > -13.6) | (u < 15.4)) & (v > -14.8) & (v < -2.65) & (z > 0.4178 * u + 0.029 * v - 0.4) & (z < 7.75)
+        return own | slope
 
     def solids(self):
         grids = {name: np.zeros(CELLS, bool) for name in ROUTES}
@@ -165,7 +193,12 @@ class Model:
         for part in self.parts:
             for points in self.surface(part):
                 both(points)
-        both(self.leaves())
+        leaves = self.leaves()
+        put("today", leaves)
+        # The big trees that hide the west range grow further when it stands (recule, in color-shaders.js).
+        u, v, z = leaves.T
+        leaves[(u < np.where(z > 2, -25.5, -27.2)) & (u > -58) & (v > np.where(u < -39, -22, np.where(u < -36.5, -13, -7))) & (v < 37), 0] -= 38
+        put("rebuilt", leaves[~self.gone(leaves)])
         both(self.ground())
         for points in self.surface("church"):
             put("rebuilt", points)
@@ -319,6 +352,12 @@ def pace(space, way):
         for i in order:
             speed[i] = min(speed[i], np.sqrt(speed[i - order.step] ** 2 + 2 * 5.0 * 0.1))
     speed = gaussian_filter1d(speed, 15, mode="nearest")
+    still = ((spot > STILL[0]) & (spot < STILL[1])).all(1)
+    if still.any():
+        speed[still] = STILL_SPEED
+        for order in (range(1, len(speed)), range(len(speed) - 2, -1, -1)):
+            for i in order:
+                speed[i] = min(speed[i], np.sqrt(speed[i - order.step] ** 2 + 2 * 2.5 * 0.1))
     clock = np.concatenate([[0], np.cumsum(0.1 * size[1:] / speed[1:])])
     return clock, spot, room
 
@@ -338,7 +377,10 @@ def film(clock, spot):
     aim = p[ahead] - p
     aim[-int(0.45 * fps):] = speed[-int(0.45 * fps):]
     # High up, it turns towards the abbey, as when filming around it.
-    high = OVER_SHARE * np.clip((p[:, 2] - 8) / 8, 0, 1)[:, None]
+    high = OVER_SHARE * np.clip((p[:, 2] - 8) / 8, 0, 1)
+    for low, up in AHEAD:
+        high = np.where(((p > low) & (p < up)).all(1), 0, high)
+    high = gaussian_filter1d(high, 0.5 * fps, mode="nearest")[:, None]
     abbey = np.array(ABBEY) - p
     aim = aim / np.linalg.norm(aim, axis=1)[:, None] * (1 - high) + abbey / np.linalg.norm(abbey, axis=1)[:, None] * high
     yaw = np.unwrap(np.arctan2(aim[:, 1], aim[:, 0]))
