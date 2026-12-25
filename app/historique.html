@@ -20,7 +20,7 @@
     <main>
       <section class="opening">
         <h1>Comment l’abbaye en 3D a grandi</h1>
-        <p class="lead">Au départ, des milliards de points gris mesurés au laser. Aujourd’hui, une visite racontée, en couleurs, où l’on peut aussi se promener dans l’abbaye telle qu’elle a pu être. Voici les étapes, date après date.</p>
+        <p class="lead">Au départ, des milliards de points gris mesurés au laser. Aujourd’hui, une visite racontée, en couleurs, où l’on peut aussi se promener dans l’abbaye telle qu’elle a pu être. Voici les étapes, date après date, puis <a href="#atelier">comment l’IA transforme une photo en pièce à visiter</a>.</p>
         <figure class="wide">
           <video src="/src/history/evolution.mp4" poster="/src/history/ciel-points.webp" width="960" height="540" muted loop playsinline aria-label="La même vue du ciel : en points gris, puis en couleurs, puis avec l’abbaye reconstruite"></video>
           <figcaption>La même vue, à trois moments : le relevé laser, la version en couleurs, l’abbaye reconstruite. Cette dernière est une interprétation.</figcaption>
@@ -158,10 +158,109 @@
         </div>
       </section>
 
+      <section class="day" id="atelier">
+        <h2><span class="stick">Dans l’atelier de l’IA</span></h2>
+        <div class="steps">
+          <article>
+            <h3>D’une photo à une pièce en 3D</h3>
+            <p>Le laser donne la forme, au centimètre, mais sans couleur. La photo donne la couleur, mais à plat. Tout le travail consiste à poser l’une sur l’autre. Voici comment, au premier étage de la tour de l’abbé, avec les images que l’IA a regardées pour travailler.</p>
+          </article>
+          <article>
+            <h3>1. Reconnaître les mêmes endroits</h3>
+            <p>L’IA regarde le modèle, encore vide, et une photo à 360° de la pièce. Elle repère à l’œil 17 points communs : les coins de la fenêtre, d’une niche, de la cheminée, le pied d’une poutre. Ils suffisent à calculer où se tenait l’appareil photo.</p>
+            <figure class="stack">
+              <img src="/src/history/atelier-reperes-modele.webp" width="1400" height="638" alt="Le modèle vide de la pièce, avec 17 points numérotés sur les portes, la fenêtre et la cheminée" loading="lazy" />
+              <img src="/src/history/atelier-reperes-photo.webp" width="1400" height="638" alt="La photo à 360° de la même pièce, avec les mêmes 17 points" loading="lazy" />
+              <figcaption>Le même numéro désigne le même endroit. Les pastilles ont été dessinées pour cette page, aux positions relevées par l’IA.</figcaption>
+            </figure>
+          </article>
+          <article>
+            <h3>2. Poser le modèle sur la photo</h3>
+            <p>Les contours du modèle sont dessinés sur la photo, comme un calque. En rouge, les arêtes mesurées. En jaune, les pierres et les carreaux que l’IA avait imaginés avant d’avoir la photo : ils ne tombent pas juste, la photo va les remplacer.</p>
+            <figure>
+              <img src="/src/history/atelier-lignes.webp" width="1400" height="700" alt="La photo de la pièce, couverte de lignes rouges et jaunes" loading="lazy" />
+              <figcaption>Le premier essai. Le calage a ensuite été affiné.</figcaption>
+            </figure>
+          </article>
+          <article>
+            <h3>3. Vérifier avec le laser</h3>
+            <p>Les points du laser sont dessinés depuis l’endroit exact de la photo. Si tout est juste, les deux images se superposent. Faites glisser le curseur.</p>
+            <figure class="compare">
+              <div class="pair">
+                <img src="/src/history/atelier-photo.webp" width="1200" height="600" alt="La pièce en photo" loading="lazy" />
+                <img class="before" src="/src/history/atelier-laser.webp" width="1200" height="600" alt="La même pièce, dessinée par les points du laser" loading="lazy" />
+              </div>
+              <input type="range" min="0" max="100" value="50" aria-label="Comparer le laser et la photo" />
+              <figcaption><span>Le laser</span><span>La photo, prise en 2019</span></figcaption>
+            </figure>
+            <p class="note">Quelques meubles ont bougé entre la photo et le relevé. Les personnes captées par le laser ont été effacées de cette image.</p>
+          </article>
+          <article>
+            <h3>4. Séparer les meubles des murs</h3>
+            <p>Un lit photographié ne doit pas se retrouver peint sur le mur derrière lui. L’IA entoure donc chaque objet sur la photo. Ce qui est en rouge n’est pas collé sur les murs : le mur caché est complété d’après ce qui l’entoure.</p>
+            <figure>
+              <img src="/src/history/atelier-masque.webp" width="1400" height="700" alt="La photo de la pièce, avec les lits, les armoires, les chaises et le tapis couverts de rouge" loading="lazy" />
+              <figcaption>Les objets reconnus et entourés un par un.</figcaption>
+            </figure>
+          </article>
+          <article>
+            <h3>5. Remettre chaque meuble à sa place</h3>
+            <p>Vue du dessus, la pièce livre la place et la hauteur de chaque meuble. À gauche, le laser : plus la couleur est chaude, plus c’est haut. À droite, la photo étalée sur le sol. Les lits, les chaises et l’armoire sont ensuite reconstruits en volume, un par un.</p>
+            <figure>
+              <img src="/src/history/atelier-plan.webp" width="1400" height="840" alt="Deux plans de la pièce côte à côte, l’un tiré du laser, l’autre de la photo, sur la même grille" loading="lazy" />
+              <figcaption>Un carreau de la grille mesure 50 centimètres.</figcaption>
+            </figure>
+          </article>
+          <article>
+            <h3>6. Entrer dans la pièce</h3>
+            <p>Les murs portent la photo, les meubles ont leur volume. On peut maintenant s’y promener, et se placer là où personne n’a pris de photo.</p>
+            <figure>
+              <img src="/src/history/atelier-resultat.webp" width="960" height="540" alt="La pièce terminée dans la visite : deux lits verts, une fenêtre, des tapis et une lampe" loading="lazy" />
+              <figcaption><a href="/?lieu=tour_abbe&amp;visite=libre">Visiter cette pièce</a></figcaption>
+            </figure>
+          </article>
+          <article>
+            <h3>Quand il faut démonter un décor</h3>
+            <p>La boutique est pleine d’objets. Le relief du laser montre ce qui avance et ce qui recule : l’escalier, l’armoire, la porte en arc, la vitrine. L’IA détoure chaque élément sur la photo, puis imagine le mur resté caché derrière.</p>
+            <figure class="duo">
+              <img src="/src/history/atelier-boutique-relief.webp" width="600" height="540" alt="Le mur d’entrée de la boutique en relief, coloré selon la profondeur" loading="lazy" />
+              <img src="/src/history/atelier-boutique-photo.webp" width="800" height="721" alt="Le même mur en photo, avec l’escalier, l’armoire verte et la porte" loading="lazy" />
+              <img class="all" src="/src/history/atelier-boutique-detail.webp" width="1200" height="600" alt="À gauche le mur seul, à droite les objets détourés" loading="lazy" />
+              <figcaption>En haut, le relief et la photo. En bas, le mur complété et les objets mis de côté. Les zones floues sont celles que la photo ne montrait pas.</figcaption>
+            </figure>
+          </article>
+          <article>
+            <h3>Lire une façade sans photo</h3>
+            <p>Dehors, chaque façade est aplatie comme un dessin d’architecte. En gris, le mur bien droit, à 8 centimètres près. En bleu puis violet, ce qui avance. En vert, jaune puis rouge, ce qui recule. En noir, aucun point. Portes et fenêtres se lisent alors toutes seules, et l’IA relève leurs mesures.</p>
+            <figure class="narrow">
+              <img src="/src/history/atelier-pignon.webp" width="694" height="1062" alt="Un pignon de l’abbaye vu par le laser : fenêtre à croisée en haut, porte et deux petites fenêtres en bas" loading="lazy" />
+              <figcaption>Un pignon de l’aile sud. La grille est en mètres.</figcaption>
+            </figure>
+          </article>
+          <article>
+            <h3>Quand l’IA se trompe</h3>
+            <p>Dans la salle des gardes, sans photo, l’IA avait dessiné trois grandes fenêtres. Le responsable du projet connaît les lieux : il n’y a que de petites meurtrières. En relisant les points de près, elles étaient bien là : une fente, une petite croix, un trou rond.</p>
+            <figure>
+              <img class="card" src="/src/history/atelier-meurtriere.webp" width="900" height="970" alt="Une niche de la salle des gardes vue par le laser : en bas une meurtrière, en haut une petite ouverture" loading="lazy" />
+              <figcaption>La meurtrière dans les points. Aucun point au milieu : le laser est sorti par le trou.</figcaption>
+            </figure>
+            <figure class="compare card">
+              <div class="pair">
+                <img src="/src/history/gardes-apres.webp" width="640" height="480" alt="La salle des gardes corrigée, avec ses meurtrières" loading="lazy" />
+                <img class="before" src="/src/history/gardes-avant.webp" width="640" height="480" alt="La salle des gardes avec les fenêtres inventées" loading="lazy" />
+              </div>
+              <input type="range" min="0" max="100" value="50" aria-label="Comparer la salle avant et après la correction" />
+              <figcaption><span>Avant, inventé</span><span>Après, mesuré</span></figcaption>
+            </figure>
+          </article>
+        </div>
+      </section>
+
       <section class="closing">
         <h2>Et qui a fait tout cela ?</h2>
-        <p>Les mesures sont d’Art Graphique &amp; Patrimoine. Le site a été écrit par une intelligence artificielle, guidée pas à pas par le responsable du projet, qui décrit ce qu’il veut, regarde le résultat et décide de chaque mise en ligne. Les images de cette page ont été prises dans le site tel qu’il était à chaque date.</p>
+        <p>Les mesures sont d’Art Graphique &amp; Patrimoine. Le site a été écrit par une intelligence artificielle, guidée pas à pas par le responsable du projet, qui décrit ce qu’il veut, regarde le résultat et décide de chaque mise en ligne. Les images des étapes ont été prises dans le site tel qu’il était à chaque date. Celles de l’atelier sont ses images de travail.</p>
         <p><a href="https://github.com/mamatdunet/grainetiere3D/blob/main/docs/07-journal-de-l-ia.md" target="_blank" rel="noopener">Le récit technique, pour les curieux et les développeurs</a></p>
+        <p><a href="https://github.com/mamatdunet/grainetiere3D/blob/main/docs/08-demandes.md" target="_blank" rel="noopener">Toutes les demandes faites à l’IA, mot pour mot</a></p>
         <p><a class="go" href="/">Commencer la visite</a></p>
       </section>
     </main>

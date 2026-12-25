@@ -1,0 +1,338 @@
+# 8. Les demandes faites à l’IA
+
+Toutes les consignes écrites par le responsable du projet, dans l’ordre et mot pour mot, fautes de frappe comprises. Elles montrent comment on guide une IA sur un projet long : en montrant ce qui cloche plutôt qu’en décrivant du code. Ce que l’IA en a fait est dans [le journal](07-journal-de-l-ia.md).
+
+**Ce qui a été retiré ou remplacé :**
+
+- les liens vers des dossiers, des photos et un autre projet sont remplacés par une mention entre crochets, car certains donnent accès à des fichiers ;
+- un message sur l’accès privé au site ;
+- les messages vides et les notifications automatiques.
+
+Aucun mot de passe ni aucune clé ne figurait dans ces messages. Le recueil commence le 22 décembre 2026 : les demandes précédentes ont été faites dans d’autres conversations et n’y sont pas.
+
+Il y a 48 demandes et 24 feux verts. L’IA ne met rien en ligne sans feu vert.
+
+## 22 décembre 2026
+
+### 1
+
+> Avec mon compte ElevenLabs, tu devrais proposer la voix off de Claire Estelle avec la dernière version du modèle et proposer à chaque étape des explications assez longues pour tenir la durée de l'étape,  tirées du fichier de la visite guidée que je t'ai données.
+
+- Feu vert : « Oui vas y »
+
+- Feu vert : « Fusionne »
+
+- Feu vert : « Oui, mets en production »
+
+### 2
+
+> J'ai un projet à côté de modelisation de l'abbaye en couleur : [lien vers l’autre projet]
+>
+> Tu crois qu'on pourrait le reprendre pour proposer l'option d'une visite en couleurs plutôt qu'uniquement proposer une visite en niveaux de gris ?
+
+### 3
+
+> Pars sur cette version mixte
+
+### 4
+
+> Je ne peux pas te donner scene.bin pour l'instant. Trouve un moyen de le recuperer .
+
+- Feu vert : « Fusionne et mets en production »
+
+### 5
+
+> Dans mon autre projet de modélisation, la salle saint Benoit et la boutique ont hérité de photo il y a moins d'une heure pour être modélisées en 3D. Pourquoi ne retrouve-t-on pas leur visualisation en couleur dans la visite guidée ?
+
+### 6
+
+> Regarde si les fichiers e57 dans le dossier [lien vers un dossier Drive]  qui correspondent à des salles intérieures ne pourraient pas contenir des photos de repérage pour chaque salle pouvant servir à les mettre en couleur
+
+### 7
+
+> Voilà la mise à jour de l'artefact qui pourrait t'aider à ajouter de la couleur [lien vers l’autre projet]
+
+- Feu vert : « J'ai les accords. Pousse en prod »
+
+### 8
+
+> Quand on prend la main pendant la visite guidée, il ne faudrait pas couper la voix off.
+> Après, si ça fait sens de suivre le mouvement de caméra au moment où la voix dit quelque chose, ça peut valoir le coup de rajouter un petit bouton "reprendre la visite" quand on a pris la main librement.
+>
+> Vérifie d'ailleurs que les mouvement de caméra sont pertinents vis à vis de la narration et qu'on montre au bon moment ce qu'on est en train d'annoncer.
+>
+> Par ailleurs, propose par défaut la visite guidée en couleur et sans musique. Considère que l'utilisateur utilisera les boutons dans les réglages s'il veut faire autre chose.
+>
+> Ce serait bien aussi que la visite guidée commence par une vue d'ensemble comme une vue  par drone de l'abbaye.
+
+### 9
+
+> Quand j'ai fait la grainetière 3D avec la version nuage de points, il me semble que j'ai fait du ménage manuellement notamment pour éliminer des points en trop. Or j'ai l'impression que pas mal de ces points sont réapparus avec le mode couleur. Tu pourrais veiller à les supprimer ?
+
+- Feu vert : « Fusionne et Pousse en prod »
+
+### 10
+
+> Quand tu parles de sujets qui mériteraient une illustration (quatre corbeaux, maison de paysan...), ça serait bien que tu affiches des photos en surimpression.
+>
+> Pareil : quand tu cites des chiffres, les faire apparaître un peu comme si c'était un Motion design
+>
+> Pour l'étape 3, tu restes hyper longtemps dans la cour du cloître alors que tu parles de plein de choses pas spécifiques à la cour
+>
+> Aussi, ajoute une bouton pause facile d'accès sur le menu principal.
+>
+> Aussi ajoute une option d'affichage des sous titres en direct synchronisés avec la voix off.
+>
+> En parlant de la voix off, tu cuttes souvent un tout petit peu trop tôt ou trop tard les phrases. C'est perturbant.
+
+### 11
+
+> Pour la visite, propose par défaut une météo avantageuse avec l'abbaye bien illuminée comme si on était en été à midi ou équivalent si tu as mieux.
+
+## 23 décembre 2026
+
+### 12
+
+> Utilise les toutes
+
+- Feu vert : « Fusionne et pousse en prod »
+
+### 13
+
+> Tu devrais intégrer dans la visite guidée l'église abbatiale reconstruite que tu retrouveras ici : [lien vers l’autre projet] (en précisant bien que ce n'est qu'une interprétation - pas la vraie église)
+
+- Feu vert : « Fusionne et pousse en prod »
+
+### 14
+
+> Lors d'une étape, le player ne doit afficher que la durée de l'étape en question pour qu'on puisse avancer / reculer simplement.
+>
+> Concernant l'encart à l'ouverture cf. pj, affiche une  croix pour montrer qu'on peut le fermer. Et ferme le automatiquement au bout de quelques secondes.
+
+*Joint : 1 capture.*
+
+- Feu vert : « Fusionne et mets en prod »
+
+### 15
+
+> Dans cet artefact [lien vers l’autre projet] j'ai demandé d'imaginer le réfectoire détruit et les galeries est nord et sud du cloître reconstruites également. Possible de les ajouter à la narration et de les montrer quand on les évoque ? (En précisant aussi que ce sont des interprétations)
+
+### 16
+
+> C'est fait. Ok pour elevenlabs
+
+- Feu vert : « Fusionne et pousse en prod »
+
+### 17
+
+> Quand tu élèves le réfectoire, n'élève que lui. Idem pour les galeries. Quand tu élèves l'église abbatiale en même temps, ça nous perturbe.
+
+- Feu vert : « Fusionne et mets en prod »
+
+### 18
+
+> J'ai souvent un glitch qui me ramène à l page d'accueil en plein milieu de la visite d'une étape. Trop de de data chargée en même temps ?
+>
+> Dans l'étape de l'église abbatiale par exemple, à l'instant - je viens de tester - au moment où elle dit "pour le reste il faut un peu d'imagination"
+
+### 19
+
+> Profites-en pour passer dans l'URL l'étape du lieu visité en cours afin que je puisse la partager à un proche en direct.
+>
+> Puis Fusionne et pousse en prod.
+
+### 20
+
+> Quand on fait "se rendre à", on ne peut pas sélectionner les parties reconstruites en 3D. Il faudrait pouvoir le faire (et les valoriser par un code couleur différent)
+
+- Feu vert : « Fusionne et pousse en prod »
+
+### 21
+
+> Est-ce que tu peux faire une fausse version de simulation de parcours à travers l'abbaye en drone fpv ? Ça peut être d'abord dans la version actuelle puis dans la version reconstruite par exemple.
+
+- Feu vert : « Fusionne et mets en prod »
+
+### 22
+
+> Je trouve que ne pas passer dans la galerie ouest est dommage notamment dans la visite avant reconstruction.
+>
+> Passer dans la boutique, le passage aux champs et le denier étage de la tour de l'abbé serait chouette aussi
+
+- Feu vert : « Fusionne et met en prod »
+
+### 23
+
+> Super. Je trouve que quand le faux drone tourne, il semble un peu trop tanguer. Tu peux corriger cela ?
+>
+> Aussi, est-ce que tu pourrais faire une version vidéo de ces deux exports de manière la plus réaliste possible niveau rendu ? Tu peux sans doute te référer à l'autre projet que je t'ai partagé à ce propos.
+
+- Feu vert : « Fusionne et mets en prod le vol adouci »
+
+### 24
+
+> J'ai pas mal de photos qui pourraient améliorer les intérieurs notamment de la salle capitulaire ou encore de la tour de l'abbé. Trouve les et améliore la vue 3D : [lien vers un dossier Drive]
+
+### 25
+
+> Pour la tour de LABBE, fouille dans mon drive, je suis sûre que tu trouveras d'autres images, notamment peut-être des images à 360°
+
+- Feu vert : « J'ai tous les accord. Fusionne et mets en prod »
+
+### 26
+
+> J'ai mis des images à 360 degrés de la salle capitulaire, la boutique et la tour de l'abbé sur Google Maps en mai 2019. En voici une de la boutique mais je n'arrive pas à la télécharger pour te la donner [lien Google Maps]
+
+### 27
+
+> Le premier étage de la tour de l'abbé (pas le Rez de chaussée) : [lien Google Maps]
+>
+> Le dernier étage de la tour de l'abbé : [lien Google Maps]
+>
+> La salle capitulaire : [lien Google Maps]
+
+### 28
+
+> Pourquoi tu n'ajoute pas les objets dans les pièces ? Ça me semblerait cool au contraire
+
+### 29
+
+> Continue
+
+- Feu vert : « Fusionne et met en prod »
+
+### 30
+
+> Du côté des vidéos c'est pas mal. Mais je pense qu'on pâtit sur le modèle 3D couleurs de pas mal de manques et d'erreurs :
+> 1 - par exemple, cf capture en PJ le haut de la galerie est, est paré de briques, alors que dans la réalité, c'est des pierres comme sur le reste de l'abbaye (voir photos).
+>
+> 2 - Par ailleurs, le chemin aux champs qui est censé représenter une sorte de couloir en fait un genre d'amas plein de trous alors qu'en vrai, le nuage de points représente plutôt bien un couloir rempli de cadres & peintures accrochés au mur.
+>
+> 3 - de façon générale, il y a souvent des vides dans les murs qui laissent transparaître l'autre côté : il faudrait limiter cela au max en s'assurant qu'une texture vide soit complétée si le nuage de points derrière montre qu'il y a bien de la matière.
+>
+> 4 - également, dans le cloître, il faudrait veiller à ce que le chemin en diagonale soit complet cf capture où il ne l'est pas, et que sous toute la longueur de la galerie est, il y ait bien un chemin également plutôt que de l'herbe.
+>
+> Bref, il me semblerait opportun de faire un travail de rapprochement dans le détails de la version 3D couleurs avec d'une part, le nuage de points laser et d'autres part, l'ensemble des photos de l'abbaye sur le site web, sur mon drive, sur ce dossier [lien vers un dossier Dropbox] et sur sa page Google business : [lien Google]
+>
+> 5 - Fais aussi un travail de rapprochement de l'architecture notamment celle reconstruite avec les écrits en PJ pour t'assurer que c'est cohérent. S'il manque des bâtiments ou si des choses dans les docs semblent contredire des points actuels, dis-moi. Je pense par exemple à la partie démolie au-dessus du passe-plat près de la tour de l'abbé - il faudrait la reconstruire j'imagine.
+
+*Joint : 5 documents Word, 4 captures.*
+
+### 31
+
+> Ces fichiers devraient aussi t'intéresser : [lien vers un dossier Dropbox]
+
+### 32
+
+> et pas besoin de mettre le barnum blanc et le mobilier en dessous installé dans la cour du cloître : c'est quelque chose qui n'est là que l'été de façon temporaire
+
+## 24 décembre 2026
+
+- Feu vert : « Fusionne et mets en prod »
+
+### 33
+
+> 1 - Veille à ce que toutes les toitures soient propres cf. contre exemples en PJ
+> 2 - Propose un mode de visualisation libre sur l'abbaye reconstruite au complet via un bouton dédié
+
+*Joint : 4 captures.*
+
+### 34
+
+> j'ai souvent un glitch / bug comme en PJ. Trouve comment le supprimer
+
+### 35
+
+> Remodélise proprement les ouvertures avec des portes (ouvertes) et des vitres assez discrètes. C'est assez critique pour la salle capitulaire, la salle saint benoit, le couloir d'entrée, la porte de la boutique, les portes côté loggia, le portail principal.
+
+*Joint : 5 captures.*
+
+### 36
+
+> Et y'a un truc que je comprends pas : le nuage de point est plutôt lisse mais les murs ont tendance à sembler boursouflés en couleur. Pourquoi ?
+
+*Joint : 2 captures.*
+
+### 37
+
+> j'ai vu que tu as mis des genres de petites barres de bois ou métal dans les vitres de la salle capitulaire et la salle saint benoit. Ces barres ne doivent pas exister.
+
+### 38
+
+> rend le verre un peu visible quand même
+
+- Feu vert : « Fusionne et mets en prod »
+
+### 39
+
+> 1 - Pour le mode drone, propose un curseur pour aller en avant ou revenir en arrière
+>
+> 2 - Propose un bouton pour revenir au menu principal
+>
+> 3 - Supprime au max les zones vides de la version couleur qui ne sont pas existantes en vrai - dans le nuage de points non plus normalement cf capture
+
+*Joint : 9 captures.*
+
+### 40
+
+> je te laisse avancer en autonomie, je vais me coucher. Quand tu auras fini, fais une belle modélisation 3D vidéo de la vue drone avec ces améliorations
+
+### 41
+
+> pour le drone, sur la vidéo, pas de display des indicateurs visuels du drone. D'ailleurs, ne les affiche pas par défaut sur la vue web.
+
+- Feu vert : « Fusionne et mets en prod »
+
+### 42
+
+> Pour l'exploration libre, ce serait bien qu'on puisse facilement passer de lieu en lieu. Je suggère au moins en mode desktop de pouvoir afficher la mini carte de l'abbaye soit en mode actuel, soit en mode reconstruite avec un curseur et qu'au clic sur un lieu spécifique de la mini carte, on soit emmené dans cette pièce. Il faudrait que tu mettes en surbrillance le lieu sélectionné dans le mini plan avec son intitulé avant clic pour qu'on s'assure qu'on s'apprête à aller là où l'on veut
+
+### 43
+
+> pour le mode couleur, la qualité est sélectionnable ? On pourrait l'améliorer éventuellement ?
+
+- Feu vert : « Fusionne et mets en prod »
+
+### 44
+
+> À mon avis, en mode abbaye reconstruite, ce serait bien que
+>
+> 1 - La visite guidée et la visite via drone passent par l'intérieur du haut du clocher et que la vue s'arrête une seconde ou deux sur la vue sur le cloître par exemple, cf capture.
+>
+> 2 - Les arbres à gauche de la partie extérieure reconstruite de la galerie ouest soient supprimés ou décalés de 30 ou 40 mètres pour permettre de mieux voir la galerie cf capture
+>
+> 3 - Le bâtiment de la salle saint benoit devrait avoir le toit aussi haut que celui du réfectoire, cf capture
+>
+> 4 - Que la salle qui sert de cuisine et de buanderie à l'heure actuelle à la jonction entre la galerie nord & la galerie ouest devrait être supprimée pour que la jonction soit propre comme c'est le cas entre la galerie est et la galerie nord.
+>
+> 5 - tu confirmes que la petite tour à côté du transept nord cf capture a bien sa place ici (compare ça aux gravures d'époque pour t'en assurer).
+>
+> 6 - que la galerie ouest aie des pièces reconstruites en 3D sur la base des plans dont ont dispose (celui qui référence les parties détruites ou non)
+
+*Joint : 5 captures.*
+
+### 45
+
+> Après, est-ce que tu peux faire une page pout documenter le projet techniquement sur Github pour permettre à un dev et à quelqu'un d'expérimenté de comprendre comme l'IA a travaillé depuis le début du projet & créer aussi une page dédiée sur le site web pour expliciter aux gens "normaux" l'historique des évolutions de l'appli date après date - captures d'écran et/ou gif animés à la clé ?
+
+- Feu vert : « Fusionne et mets en prod »
+
+### 46
+
+> J'aimerais partager un lien direct vers l'hôtellerie en mode exploration libre ou le cellier mais aujourd'hui, ça ne fonctionne pas, ça me renvoie vers la sélection du menu. C'est embêtant.
+
+- Feu vert : « Fusionne et mets en prod »
+
+### 47
+
+> Pour  La tour de l’abbé, salle des garde : tu as trop interprété les imagescar il y a de nombreuses fenêtres sur la version couleur alors qu'en réalité, il y a uniquement 3 ou 4 petites meurtrières
+
+- Feu vert : « Fusionne et mets en prod »
+
+## 25 décembre 2026
+
+### 48
+
+> Sur la page de documentation publique de l'abbaye, je trouverais sympa que tu montres un peu plus le process technique de l'IA pour reconstituer le modèle 3D à partir de photos. Intègre une partie des photos que j'ai vu défiler dans cette conversation lors des différentes phases de raisonnement (photos où on voit que tu as identifié visuellement des éléments...).
+>
+> Sur la partie technique, je trouverais intéressant que tu compiles mes prompts (s'ils ne contiennent pas de données confidentielles type mot de passe ou clé api )
