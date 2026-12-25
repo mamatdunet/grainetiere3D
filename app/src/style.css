@@ -361,8 +361,9 @@ select option:not(.rebuilt), select optgroup:not(.rebuilt) { color: var(--ink); 
 .map-caption { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 34px; font-size: 12px; line-height: 1.35; color: var(--muted); }
 .map-caption strong { display: block; font-weight: 700; color: var(--ink); }
 .map-caption strong:empty { display: none; }
-#map-go { flex: none; color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
-#map-go[hidden] { display: none; }
+#map-go { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
+.map-confirm { flex: none; display: flex; gap: 6px; }
+.map-confirm[hidden] { display: none; }
 .map-dialog { max-width: none; max-height: none; padding: 0; color: var(--ink); background: var(--panel-solid); border: 1px solid var(--line); }
 .map-dialog::backdrop { background: rgba(20, 17, 14, 0.6); }
 .map-dialog .minimap { position: static; width: min(1100px, calc(100vw - 32px), calc((100dvh - 150px) * 1.375)); padding: 12px; background: none; border: 0; }
@@ -370,7 +371,7 @@ select option:not(.rebuilt), select optgroup:not(.rebuilt) { color: var(--ink); 
 .map-dialog .map-switch { font-size: 15px; min-height: 40px; }
 .map-dialog .map-caption { min-height: 44px; font-size: 14px; }
 .map-dialog .map-caption strong { font-size: 16px; }
-.map-dialog #map-go { min-height: 44px; padding: 0 20px; }
+.map-dialog .map-confirm button { min-height: 44px; padding: 0 16px; }
 .goto-row { display: flex; gap: 6px; }
 #map-open { display: none; }
 .color-quality { display: none; gap: 6px; font-size: 12px; color: var(--muted); }

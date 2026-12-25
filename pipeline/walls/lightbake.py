@@ -1,5 +1,5 @@
-# The light of the sky on what west.py and links.py draw, and what the walls send back of it, in two bounces, for the rooms
-# not to be black. Writes newp/{v.bin,i.bin,n.json} for add_rebuilt.mjs.  python3 lightbake.py west corner south belfry
+# The light of the sky on what west.py, links.py and heights.py draw, and what the walls send back of it, in two bounces, for the rooms
+# not to be black. Writes newp/{v.bin,i.bin,n.json} for add_rebuilt.mjs.  python3 lightbake.py west corner south belfry heights
 import sys;sys.path.insert(0,'stub');sys.path.insert(0,sys.argv.pop(1)) # the folder of fly_drone.py
 import numpy as np,open3d as o3d,json,os
 from sc import *
@@ -14,7 +14,7 @@ for name in names:
     key=np.concatenate([np.round(q.reshape(-1,3)*1000),np.round(np.repeat(n,4,0)*127),np.repeat(m,4)[:,None]],1).astype('i4');_,ix,inv=np.unique(key,axis=0,return_index=True,return_inverse=True);inv=inv.ravel()
     a=q.reshape(-1,3)[ix];c=np.zeros_like(a);k=np.zeros(len(a));np.add.at(c,inv,np.repeat(q.mean(1),4,0));np.add.at(k,inv,1);c/=k[:,None];nx=np.repeat(n,4,0)[ix]
     I=inv.reshape(-1,4);t=np.concatenate([I[:,[0,1,2]],I[:,[0,2,3]]],1).reshape(-1,3);op=int((m!=14).sum())*6
-    p.append(a);p2.append(a+(c-a)*.08+nx*.03);nn.append(nx);mm.append(np.repeat(m,4)[ix]);T.append(t+nv);parts[name]=[ni,t.size,op];nv+=len(a);ni+=t.size
+    p.append(a);p2.append(a+(c-a)*.08+nx*.045);nn.append(nx);mm.append(np.repeat(m,4)[ix]);T.append(t+nv);parts[name]=[ni,t.size,op];nv+=len(a);ni+=t.size
 p,nn,mm,T,p2=map(np.concatenate,(p,nn,mm,T,p2))
 # around : today's abbey less what gives way to the rebuilt one, and the rest of the rebuilt one
 V,F,D,K=merged(U);mod=Model(Path(U));c=V[F].mean(1);F=F[~mod.gone(c)];BV=(D['b']/255.)**2*2;AV=(D['a']/255.)**2

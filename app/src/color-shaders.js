@@ -20,10 +20,13 @@ bool ouest(vec2 q,float z){return z>-2.6&&q.y>-15.&&q.y<29.35&&q.x<(q.y>28.4?-24
 // the foot of the church, the lower roof over the monks' room and the slope it meets. The same in pipeline/fly_drone.py.
 bool angle(vec2 q,float z){return q.y>22.3&&q.y<31.5&&((q.y>22.95&&q.y<29.9&&q.x>-21.47&&q.x<-14.4&&z>-2.6)||(z>3.9&&q.y>22.33&&q.x>-23.4&&q.x<-14.)||(q.x>-15.9&&q.x<-14.4&&q.y<29.9&&z>-1.75)||(restit>4.5&&q.y>25.&&q.y<31.2&&q.x>-21.4&&q.x<11.3&&z>-2.6));}
 bool combles(vec2 q,float z){return q.x>3.&&q.y<-2.6&&(q.x<13.1?q.y>-15.&&z>4.85:(q.y>-13.6||q.x<15.4)&&q.x<17.66&&q.y>-14.8&&q.y<-2.65&&z>.4178*q.x+.029*q.y-.4&&z<7.75);}
-vec2 masq2(vec3 p){if(restit<.5||p.z<-3.)return vec2(0.);vec2 q=enUV(p.xy);if((restit==2.||restit>4.5)&&angle(q,p.z))return vec2(q.x>-16.6&&q.y<25.?.6:1.,0.);if(restit>4.5&&combles(q,p.z))return vec2(1.,0.);
+// All standing, what gives way to the pointed roofs of the two towers and to the higher east range (pipeline/walls/heights.py).
+bool haut(vec2 q,float z){if(z>4.72&&q.x>12.&&q.x<15.4&&q.y>-15.&&q.y<-13.5)return true;float a=length(q-vec2(-31.4,-16.5));return (a<6.4&&z>(a>4.3?7.3:8.2))||(z>4.35&&(q.x>22.4||q.y<-13.1)&&length(q-vec2(25.6,-13.3))<5.)||(z>4.4&&((q.x>-21.4&&q.x<12.5&&q.y>-3.95&&q.y<-1.5)||(q.x>9.5&&q.x<13.&&q.y>-3.95&&q.y<20.4)))||(q.x>10.9&&q.x<26.4&&q.y>-15.&&q.y<20.4&&z>max(4.4,min(.4178*q.x+.029*q.y+.2424,7.97-.44*(q.x-18.3))-.35));}
+vec2 masq2(vec3 p){if(restit<.5||p.z<-3.)return vec2(0.);vec2 q=enUV(p.xy);if((restit==2.||restit>4.5)&&angle(q,p.z))return vec2(q.x>-16.6&&q.y<25.?.6:1.,0.);if(restit>4.5&&(combles(q,p.z)||haut(q,p.z)))return vec2(1.,0.);
  if(restit>3.5&&ouest(q,p.z))return vec2(q.x>-30.05-.0235*(q.y+11.)?1.:.5,0.);vec2 du=restit>4.5?vec2(1.):vec2(bat(q,.4)==restit,bat(q,0.)==restit);vec2 t=(q-vec2(-27.5,-16.5))/vec2(63.,70.);return t.x>0.&&t.y>0.&&t.x<1.&&t.y<1.?textureLod(masque,t,0.).rg*du:vec2(0.);}
 // The big trees hide the front of the west range: when it stands, they grow 38 m further west.
-vec3 recule(vec3 p){vec2 q=enUV(p.xy);return restit>3.5&&q.x<(p.z>2.?-25.5:-27.2)&&q.x>-58.&&q.y>(q.x<-39.?-22.:q.x<-36.5?-13.:-7.)&&q.y<37.?p+vec3(-35.93,12.37,0.):p;}
+// Those before the refectory go underground when everything stands.
+vec3 recule(vec3 p){vec2 q=enUV(p.xy);if(restit>4.5&&q.x>-25.&&q.x<6.&&q.y<-20.&&q.y>-50.&&p.z>1.)return p-vec3(0.,0.,90.);return restit>3.5&&q.x<(p.z>2.?-25.5:-27.2)&&q.x>-58.&&q.y>(q.x<-39.?-22.:q.x<-36.5?-13.:-7.)&&q.y<37.?p+vec3(-35.93,12.37,0.):p;}
 float masq(vec3 p){return masq2(p).r;}
 bool debris(vec3 p){vec2 q=enUV(p.xy);return (restit==3.||restit>4.5)&&p.z>1.5&&q.x>-21.4&&q.x<4.3&&q.y>-20.&&q.y<-15.;}
 bool vide(vec3 p){for(int i=0;i<creuxN;i++){vec4 q=creux[i]*vec4(p,1.);if(abs(q.z)<1.&&(q.w>.5?dot(q.xy,q.xy)<1.:max(abs(q.x),abs(q.y))<1.))return true;}return false;}

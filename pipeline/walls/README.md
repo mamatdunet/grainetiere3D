@@ -31,9 +31,19 @@ Scripts de travail de décembre 2026, gardés tels quels : réglages écrits dan
 `links.py` les bâtit, avec la même suite d'étapes.
 
 - **Angle nord-ouest du cloître :** les deux galeries se rejoignent à la place de la cuisine actuelle, moderne d'après le plan. Les arcades reprennent les mesures des travées encore debout.
-- **Salle Saint-Benoît :** son toit prolonge celui du réfectoire, à la même hauteur. Supposé.
+- **Salle Saint-Benoît :** son toit prolonge celui du réfectoire, à la même hauteur, jusqu'aux noues de l'aile est. Supposé.
 - **Chambre des cloches :** plancher, charpente et cloche, supposés. Sa fenêtre sud-ouest donne sur le cloître.
 - **Tourelle du transept nord :** déjà dans l'église. Sa place est attestée par un escalier en vis trouvé en fouille et par une gravure des années 1830 ; son plan carré, sa hauteur et son toit sont supposés.
+
+## Tours pointues et aile est haute
+
+`heights.py` les bâtit, avec la même suite d'étapes. Tout y est supposé : ces formes viennent d'un dessin de restitution fait par un proche du projet, qui n'est pas publié ici. Elles ne se voient qu'avec l'abbaye entière.
+
+- **Deux tours rondes :** les murs mesurés restent. Au-dessus, un couronnement sur corbeaux et un toit conique avec son épi. Hauteurs estimées à l'œil sur le dessin : 19 m et 15 m au-dessus du zéro du modèle.
+- **Aile est :** un étage de plus, avec une rangée de petites fenêtres de chaque côté, et une cheminée au pignon sud. Les murs du bas sont ceux d'aujourd'hui.
+- **Aile ouest** (`west.py`) : murs et faîtage plus hauts, pignon et cheminée au sud à la place de la croupe.
+- **Croix et arceau du puits :** sur le clocher et le pignon de l'église (`links.py`), au-dessus du puits du cloître.
+- **Ce qui disparaît sous ces toits :** `haut`, dans `app/src/color-shaders.js`, et la même règle dans `pipeline/fly_drone.py`. Les grands arbres devant le réfectoire sont aussi masqués.
 
 ## Toits, façades, portes et vitres
 

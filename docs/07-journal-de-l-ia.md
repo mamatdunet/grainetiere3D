@@ -1,6 +1,6 @@
 # 7. Comment l'IA a travaillé
 
-Ce projet a été écrit par un assistant de code, Claude Code (Anthropic), dirigé en langage courant par le responsable du projet. Cette page dit comment : les étapes, les méthodes, les erreurs, et ce qu'un développeur doit savoir avant de reprendre le dépôt. Pour le grand public, le site a une page [« Historique »](../app/historique.html), avec des images de chaque version.
+Ce projet a été écrit par un assistant de code, Claude Code (Anthropic), dirigé en langage courant par le responsable du projet. Cette page dit comment : les étapes, les méthodes, les erreurs, et ce qu'un développeur doit savoir avant de reprendre le dépôt. Pour le grand public, le site a une page [« Historique »](../app/historique.html), avec des images de chaque version. Les consignes reçues sont dans [Les demandes faites à l'IA](08-demandes.md).
 
 ## Ce que cette page sait, et ne sait pas
 
@@ -45,6 +45,7 @@ Le point décisif est l'étape des images. L'IA ne voit pas la page qu'elle écr
 | 23 décembre | Sous-titres, photos, chiffres animés ; église, galeries et réfectoire relevés ; drone ; salle capitulaire et tour de l'abbé | `4d78cf8` à `8221e27` | La mémoire du navigateur, qui fermait la page en pleine visite |
 | 24 décembre | Murs, chemins, toits, portes et ruines refaits d'après le laser ; aile ouest ; abbaye reconstruite en entier ; plan cliquable | `41b6ed3` à `566ffd3` | Ne plus inventer : remplacer un relief supposé par le relief mesuré |
 | 24 décembre, ensuite | Chambre des cloches, angle des galeries, pièces de l'aile ouest | voir `git log` | Raccorder des bâtiments supposés à des murs mesurés |
+| 25 décembre | Tours pointues, aile est plus haute, pignons et croix de l'abbaye reconstruite ; plan au doigt | voir `git log` | Suivre un dessin sans déplacer les murs que le laser a mesurés |
 
 ## Les choix qui structurent le code
 
@@ -78,6 +79,19 @@ Le dépôt n'a pas de tests automatiques. Les contrôles sont des scripts écrit
 - après la mise en ligne : chaque fichier du site comparé à celui construit localement, et `/admin` toujours fermé.
 
 **Limites :** ces images viennent d'un navigateur sans carte graphique. Elles prouvent ce qui est dessiné, pas la fluidité. Aucun téléphone réel ni casque n'a été utilisé par l'IA.
+
+## D'une photo à une pièce en 3D
+
+La page « Historique » montre ces étapes en images, dans sa section [« Dans l'atelier de l'IA »](https://grainetiere3d.vercel.app/historique#atelier). En termes techniques, pour une photo 360° :
+
+1. **Repères.** L'IA regarde le modèle dessiné en projection équirectangulaire et la photo, et note les pixels de points communs (17 pour le premier étage de la tour de l'abbé).
+2. **Pose.** Les points du modèle ont une position 3D connue. Un moindre carré robuste (`least_squares`, perte `soft_l1`) en tire la position et l'orientation de l'appareil, soit 6 inconnues, avec plusieurs départs pour éviter un minimum local.
+3. **Contrôle.** Arêtes du modèle dessinées sur la photo, puis image d'intensité du laser calculée depuis la même pose. L'écart se voit à l'œil. Un photographe qui assemble un 360° à la main ne reste pas immobile : le calage est ensuite affiné localement.
+4. **Masques.** Les meubles et les objets sont entourés par des polygones écrits à la main par l'IA, en regardant la photo. Ils sont exclus de la projection sur les murs, et les trous sont complétés à partir du voisinage : ces zones sont inventées.
+5. **Meubles.** Un plan des points entre 6 cm et 2,30 m du sol donne l'emprise et la hauteur de chacun. Ils sont modélisés un par un, avec les couleurs de la photo.
+6. **Cuisson.** Couleurs et ombres sont écrites dans l'atlas de la pièce. Voir [`pipeline/rooms/README.md`](../pipeline/rooms/README.md).
+
+Sans photo, il reste le relief : une façade aplatie en image de profondeur suffit à relever ses ouvertures. C'est aussi là que l'IA se trompe le plus, faute de couleur pour trancher (voir la salle des gardes, dans les erreurs).
 
 ## Reprendre le projet
 
