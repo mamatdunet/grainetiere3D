@@ -162,7 +162,7 @@ class Model:
         east = np.where(v > 28.4, -24.8, np.where(v > -2.4, -22.09 - lean, -21.39 - lean))
         west = np.where((v > -6) & (v < 0), -32.4, -30.86 - lean)
         range_ = (z > -2.6) & (v > -15) & (v < 29.35) & (u < east) & (u > west) & (np.hypot(u + 31.4, v + 16.5) > np.where(z > 7.2, 6.6, 4.95)) & ~((u < -28.6) & (v < -10.7))
-        return (mask[:, 0] > 0.24) | ((mask[:, 1] > 0.5) & (z < 1.6)) | rubble | range_ | self.corner(u, v, z) | self.roofs(u, v, z)
+        return (mask[:, 0] > 0.24) | ((mask[:, 1] > 0.5) & (z < 1.6)) | rubble | range_ | self.corner(u, v, z) | self.roofs(u, v, z) | self.heights(u, v, z)
 
     @staticmethod
     def corner(u, v, z):
@@ -179,6 +179,17 @@ class Model:
         own = (z > np.where((v < -13.87) & (u < 12.1), 4.5, 4.85)) & (u > 3) & (u < 13.1) & (v > -15) & (v < -2.6)
         slope = (u >= 13.1) & (u < 17.66) & ((v > -13.6) | (u < 15.4)) & (v > -14.8) & (v < -2.65) & (z > 0.4178 * u + 0.029 * v - 0.4) & (z < 7.75)
         return own | slope
+
+    @staticmethod
+    def heights(u, v, z):
+        """Today's roofs under those of the two towers and of the higher east range."""
+        round_ = np.hypot(u + 31.4, v + 16.5)
+        west = (round_ < 6.4) & (z > np.where(round_ > 4.3, 7.3, 8.2))
+        east = (z > 4.35) & ((u > 22.4) | (v < -13.1)) & (np.hypot(u - 25.6, v + 13.3) < 5)
+        slopes = np.minimum(0.4178 * u + 0.029 * v + 0.2424, 7.97 - 0.44 * (u - 18.3)) - 0.35
+        eaves = (z > 4.4) & (v > -3.95) & (((u > -21.4) & (u < 12.5) & (v < -1.5)) | ((u > 9.5) & (u < 13) & (v < 20.4)))
+        gable = (z > 4.72) & (u > 12) & (u < 15.4) & (v > -15) & (v < -13.5)
+        return west | east | eaves | gable | ((u > 10.9) & (u < 26.4) & (v > -15) & (v < 20.4) & (z > np.maximum(4.4, slopes)))
 
     def solids(self):
         grids = {name: np.zeros(CELLS, bool) for name in ROUTES}
@@ -198,6 +209,8 @@ class Model:
         # The big trees that hide the west range grow further when it stands (recule, in color-shaders.js).
         u, v, z = leaves.T
         leaves[(u < np.where(z > 2, -25.5, -27.2)) & (u > -58) & (v > np.where(u < -39, -22, np.where(u < -36.5, -13, -7))) & (v < 37), 0] -= 38
+        before = (u > -25) & (u < 6) & (v < -20) & (v > -50) & (z > 1)
+        leaves = leaves[~before]
         put("rebuilt", leaves[~self.gone(leaves)])
         both(self.ground())
         for points in self.surface("church"):

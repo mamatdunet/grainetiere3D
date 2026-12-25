@@ -71,5 +71,8 @@ def turn(c,prof,mat,axis=(0,0,1),k=14,div=.6): # a turned piece : prof is a list
 def splay(w,x0,x1,z0,z1,h,d0,d1,mat):         # an embrasure, from a wide hole on the face w (at depth d0) to the narrow one h=(x0,x1,z0,z1) at depth d1
     a=[(x0,z0),(x1,z0),(x1,z1),(x0,z1)];b=[(h[0],h[2]),(h[1],h[2]),(h[1],h[3]),(h[0],h[3])]
     for i in range(4): j=(i+1)%4;quad([w.P(*a[i],-d0),w.P(*a[j],-d0),w.P(*b[j],-d1),w.P(*b[i],-d1)],mat,.4)
+def slab(P,e=.1,m=3,div=.45):                 # a roof : four corners anticlockwise from above, its boards underneath
+    P=[np.array(p,'f8') for p in P];d=np.array([0,0,-e]);quad(P,m,div);quad([p+d for p in P[::-1]],15,div)
+    for p,q in zip(P,P[1:]+P[:1]): quad([p+d,q+d,q,p],m,div)
 def save(name,cull=None):
     q,n,m=np.concatenate(V),np.concatenate(N),np.concatenate(M);k=cull(q,q.mean(1)) if cull else slice(None);np.savez(name,q=q[k],n=n[k],m=m[k]);print(name,'quads',len(q[k]));V.clear();N.clear();M.clear()

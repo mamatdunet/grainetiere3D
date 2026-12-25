@@ -1,7 +1,7 @@
 # The west range of the abbey, pulled down in the 19th century, as it may have stood : axes u (east), v (north), z up.
 # Outside, its front ; inside, on the ground floor, the four rooms of the plan of the parts pulled down : store-room, guest house, way in, kitchen.
 from kit import *
-t=.0235;G=-2.75;EA=6.55;RI=8.5
+t=.0235;G=-2.75;EA=7.5;RI=10.3
 uw=lambda v:-30.0-t*(v+11);ue=lambda v:-22.0-t*(v+1.5) if v>-2.4 else -21.25-t*(v+4)
 vn,vs=29.2,-14.9;W0=lambda v:(uw(v),v)
 # west front, from north (left) to south
@@ -15,7 +15,7 @@ win(w,X(-8.5),-.8,.7,1.1,mull=(1,2),frame=.2);win(w,X(-8.5),2.3,.95,1.55,mull=(2
 w.build();w.quoins(False,EA)
 # buttresses, where the plan of 1978 has them : one between the bays, two on either side of the gate
 for v in(28.2,21.9,15.8,8.8,-.55,-5.45):
-    x,b,D,h=X(v),.85,1.15,4.3;x=max(x,b)
+    x,b,D,h=X(v),.85,1.15,5.2;x=max(x,b)
     f=Wall(w.P(x-b,0,D)[:2],w.P(x+b,0,D)[:2],G,h-.75);f.build();f.quoins(False,h-.8);f.quoins(True,h-.8)
     for sg in(-1,1):
         p=[w.P(x+sg*b,G,0),w.P(x+sg*b,G,D),w.P(x+sg*b,h-.75,D),w.P(x+sg*b,h,0)];quad(p if sg<0 else p[::-1],11)
@@ -37,8 +37,11 @@ e0=(ue(vn)-.6,vn);n=np.subtract(W0(vn),e0);ln=np.hypot(*n);mid=ln/2
 gn=Wall(e0,W0(vn),G,lambda x:RI-(RI-EA)*abs(x-mid)/mid,depth=.5);win(gn,mid+.35,1.15,1.05,1.9,mull=(2,2),frame=.24,hood=True);win(gn,mid+.15,4.35,.95,1.15,mull=(2,1),frame=.2);win(gn,mid-1.6,-.7,.2,1.0,frame=.18)
 gn.build();gn.quoins(True,EA)
 # south wall, over the hatch where bread was handed out
-a=(-27.3,vs);b=(-21.2,vs);so=Wall(a,b,G,EA-.02,depth=.5)
-so.hole(1.45,1.9,-1.95,-1.2,kind='shut',frame=.24);win(so,3.7,-.35,.32,1.1,frame=.2);win(so,2.9,2.4,.95,1.5,mull=(2,2),frame=.22);so.build()
+r=lambda v:(uw(v)+ue(v))/2;PI=lambda u:RI-(RI-EA)*abs(u-r(vs))/((ue(vs)-uw(vs))/2)
+a=(-27.3,vs);b=(-21.05,vs);so=Wall(a,b,G,lambda x:PI(-27.3+x)-.02,depth=.5)
+so.hole(1.45,1.9,-1.95,-1.2,kind='shut',frame=.24);win(so,3.7,-.35,.32,1.1,frame=.2);win(so,2.9,2.4,.95,1.5,mull=(2,2),frame=.22);win(so,1.75,7.0,.6,.95,mull=(1,2),frame=.18);so.build();so.quoins(True,EA)
+for i in range(8): u0,u1=-29.6+i*.2875,-29.6+(i+1)*.2875;quad([[u0,vs,5.6],[u1,vs,5.6],[u1,vs,PI(u1)-.02],[u0,vs,PI(u0)-.02]],11,.4)   # the gable behind the tower
+box([-24.35,vs-.12,8.2],[1.35,0,0],[0,.95,0],3.0,11);box([-24.43,vs-.2,11.2],[1.51,0,0],[0,1.11,0],.16,12);box([-24.2,vs+.05,11.36],[1.05,0,0],[0,.6,0],.28,12)
 # ---- The ground floor, from the plan : walls, doors and hearth are where it has them ; heights, floors and furniture are supposed.
 zc=1.45;T=.95;vp,vq=-.75,-5.0                  # ceiling ; how thick the front is ; the two walls of the way in
 wi=lambda v:uw(v)+T;ei=lambda v:(ue(v) if v<-5.01 else -22.0-t*(v+1.5))-.14
@@ -130,20 +133,20 @@ turn([-28.2,-6.3,z],[(.3,0),(.36,.35),(.33,.75),(.3,.75),(.3,.7),(0,.7)],15,k=12
 # above today's wall on the cloister's side, and its chimney
 for v0,v1 in((vn,-2.4),(-2.4,vs)):
     A,B=(ue(v1+.001 if v1<-3 else v1+.001),v1),(ue(v0-.001),v0);quad([[*A,5.9],[*B,5.9],[*B,EA],[*A,EA]],11)
-box([-22.75,3.9,6.3],[.95,0,0],[0,1.75,0],3.1,11);box([-22.83,3.82,9.4],[1.11,0,0],[0,1.91,0],.16,12);box([-22.6,4.05,9.56],[.65,0,0],[0,1.45,0],.3,12)
-# roof : two slopes, a gable to the north, a hip to the south
-ov=.42;ex=.14;r=lambda v:(uw(v)+ue(v))/2;sl=(RI-EA)/((ue(0)-uw(0))/2);lo=EA-ov*sl+.1;R=RI+.1;hip=vs+3.6
+box([-22.75,3.9,6.3],[.95,0,0],[0,1.75,0],4.6,11);box([-22.83,3.82,10.9],[1.11,0,0],[0,1.91,0],.16,12);box([-22.6,4.05,11.06],[.65,0,0],[0,1.45,0],.3,12)
+# roof : two slopes, a gable at each end, as on a drawing made for this project
+ov=.42;ex=.14;r=lambda v:(uw(v)+ue(v))/2;sl=(RI-EA)/((ue(0)-uw(0))/2);lo=EA-ov*sl+.1;R=RI+.1;hip=vs-ov
 Wn,Ws=[uw(vn)-ov,vn+ex,lo],[uw(vs)-ov,vs-ov,lo];En,Es=[ue(vn)+.1,vn+ex,EA+.06],[ue(vs)+.1,vs-ov,lo+.12];Rn,Rs=[r(vn),vn+ex,R],[r(hip),hip,R]
 def slope(p,q,p2,q2,k=60,m=6):                # strips, for the tower to be cut out neatly
     p,q,p2,q2=[np.array(x,'f8') for x in(p,q,p2,q2)]
     for i in range(k):
         s0,s1=i/k,(i+1)/k;quad([p+(q-p)*s0,p+(q-p)*s1,p2+(q2-p2)*s1,p2+(q2-p2)*s0],3,.45)
-slope(Wn,Ws,Rn,Rs,70);slope(Es,En,Rs,Rn,70);slope(Ws,Es,Rs,Rs,18)
+slope(Wn,Ws,Rn,Rs,70);slope(Es,En,Rs,Rn,70)
 D=np.array([0,0,-.09])
-for p,q in((Wn,Ws),(Ws,Es),(En,Rn),(Rn,Wn)): p,q=np.array(p),np.array(q);quad([p+D,q+D,q,p],3)
-for p,q in((Wn,Ws),(Ws,Es)):                  # rafters' ends and the underside
+for p,q in((Wn,Ws),(Ws,Rs),(Rs,Es),(En,Rn),(Rn,Wn)): p,q=np.array(p),np.array(q);quad([p+D,q+D,q,p],3)
+for p,q in((Wn,Ws),):                         # rafters' ends and the underside
     p,q=np.array(p),np.array(q);i=np.array([ov+.05,0,sl*ov]) if p is not q and abs(p[1]-q[1])>9 else np.array([0,ov+.05,sl*ov]);quad([q+D,p+D,p+D+i,q+D+i],15)
-for a,b in((Rn,Rs),(Ws,Rs),(Es,Rs)):          # ridge tiles
+for a,b in((Rn,Rs),):          # ridge tiles
     a,b=np.array(a),np.array(b);d=b-a;s=np.cross(d,[0,0,1]);s*=.13/np.linalg.norm(s);u=np.array([0,0,.1])
     quad([a+s-u*.3,b+s-u*.3,b+u,a+u],3,.45);quad([b-s-u*.3,a-s-u*.3,a+u,b+u],3,.45)
 # less the abbot's tower, and what is left of its stairs

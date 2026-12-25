@@ -1,7 +1,8 @@
 // What the abbey has lost, as it may have stood: the church, pulled down after 1806, three galleries of the cloister and
 // the great refectory; and the west range with its rooms, whose inner wall alone still stands. A hypothesis, not a survey:
 // the plan follows the walls measured by laser, the heights of the church come from old prints, the arcades from the west
-// gallery, the west range from its torn stumps, a plan of 1978 and a print of 1843, the rest is supposed. The page says so
+// gallery, the west range from its torn stumps, a plan of 1978 and a print of 1843, the rest is supposed.
+// The pointed roofs of the two round towers and the higher east range follow an artist's drawing of 2026. The page says so
 // whenever it is shown. It is added to the coloured scene, in the same coordinates, and a mask hides the ruins it stands on.
 import * as THREE from 'three';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
@@ -23,7 +24,7 @@ const ROOF = 9;
 // Told and shown one at a time, except from the drone. The number each has in the shaders is its rank, from 1.
 const PARTS = ['church', 'galleries', 'refectory', 'west'];
 // The pieces of the model that stand with each: the bell and its frame, the corner of the galleries. The higher roof of the
-// monks' room is only there with everything.
+// monks' room, the pointed roofs of the towers and the higher east range are only there with everything.
 const PIECES = { church: ['church', 'belfry'], galleries: ['galleries', 'corner'], refectory: ['refectory'], west: ['west'] };
 // The rooms of the west range, from the plan of the parts pulled down, and the corner of the galleries: from and to along the
 // abbey's axes. Below their ceiling.

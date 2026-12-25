@@ -10,7 +10,7 @@ Toutes les consignes écrites par le responsable du projet, dans l’ordre et mo
 
 Aucun mot de passe ni aucune clé ne figurait dans ces messages. Le recueil commence le 22 décembre 2026 : les demandes précédentes ont été faites dans d’autres conversations et n’y sont pas.
 
-Il y a 48 demandes et 24 feux verts. L’IA ne met rien en ligne sans feu vert.
+Il y a 50 demandes et 24 feux verts. L’IA ne met rien en ligne sans feu vert.
 
 ## 22 décembre 2026
 
@@ -336,3 +336,11 @@ Il y a 48 demandes et 24 feux verts. L’IA ne met rien en ligne sans feu vert.
 > Sur la page de documentation publique de l'abbaye, je trouverais sympa que tu montres un peu plus le process technique de l'IA pour reconstituer le modèle 3D à partir de photos. Intègre une partie des photos que j'ai vu défiler dans cette conversation lors des différentes phases de raisonnement (photos où on voit que tu as identifié visuellement des éléments...).
 >
 > Sur la partie technique, je trouverais intéressant que tu compiles mes prompts (s'ils ne contiennent pas de données confidentielles type mot de passe ou clé api )
+
+### 49
+
+> En  mode mobile/tactile, quand on active le plan miniature, tu devrais permettre de sélectionner un lieu puis d'afficher son intitulé et enfin d'afficher un bouton pour valider le fait d'y aller ou non. Actuellement, au clic, ça nous emmène direct vers le lieu.
+
+### 50
+
+> Pour la version de l'abbaye reconstruite, un proche m'a envoyé le dessin suivant et son interprétation par IA suivante. Sans tout refaire de 0, est-ce que tu peux me lister les grandes différences et remodéliser la version reconstruite uniquement, en prenant en compte les grandes modifications de cette version reconstruite (Tours pointues notamment)

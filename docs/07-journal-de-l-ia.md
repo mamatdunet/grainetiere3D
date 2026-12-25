@@ -45,6 +45,7 @@ Le point décisif est l'étape des images. L'IA ne voit pas la page qu'elle écr
 | 23 décembre | Sous-titres, photos, chiffres animés ; église, galeries et réfectoire relevés ; drone ; salle capitulaire et tour de l'abbé | `4d78cf8` à `8221e27` | La mémoire du navigateur, qui fermait la page en pleine visite |
 | 24 décembre | Murs, chemins, toits, portes et ruines refaits d'après le laser ; aile ouest ; abbaye reconstruite en entier ; plan cliquable | `41b6ed3` à `566ffd3` | Ne plus inventer : remplacer un relief supposé par le relief mesuré |
 | 24 décembre, ensuite | Chambre des cloches, angle des galeries, pièces de l'aile ouest | voir `git log` | Raccorder des bâtiments supposés à des murs mesurés |
+| 25 décembre | Tours pointues, aile est plus haute, pignons et croix de l'abbaye reconstruite ; plan au doigt | voir `git log` | Suivre un dessin sans déplacer les murs que le laser a mesurés |
 
 ## Les choix qui structurent le code
 

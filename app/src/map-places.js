@@ -44,6 +44,12 @@ const today = [
 const POINTS_ONLY = new Set(['sacristie', 'refectoire_moines', 'tour_defense']);
 // Rebuilt, some places are higher, or longer.
 const TALLER = {
+  sacristie: [[11.5, 14.9, 25, 20.6, -1, 8]],
+  salle_capitulaire: [[11.5, 4, 25, 14.9, -1, 8]],
+  passage_champs: [[11.9, 0.6, 25, 4, -1, 8]],
+  refectoire_moines: [[13.6, -13.8, 21, -6.4, -1, 8]],
+  tour_defense: [tower(25.6, -13.3, 4, -2, 10)],
+  tour_sommet: [tower(...WEST_TOWER, 5.4, 13)],
   salle_saint_benoit: [[3.2, -13.8, 13.1, -3.4, -1.2, 8]],
   galerie_ouest: [[-21.8, 0, -15.9, 29.4, -1, 2.6]],
   galerie_etage: [[-21.8, -4, -15.9, 29.4, 2.6, 6]],
