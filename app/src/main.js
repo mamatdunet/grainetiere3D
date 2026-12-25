@@ -1990,6 +1990,7 @@ const mapMarker = document.getElementById('map-marker');
 const mapLook = document.getElementById('map-look');
 const mapTag = document.getElementById('map-tag');
 const mapGo = document.getElementById('map-go');
+const mapConfirm = document.getElementById('map-confirm');
 const mapSwitch = document.getElementById('map-rebuilt');
 const mapDialog = document.getElementById('map-dialog');
 let mapDrawnAt = 0;
@@ -2024,7 +2025,7 @@ function chooseOnMap(drawing) {
   mapChosen = drawing;
   drawing?.element.classList.add('chosen');
   mapTag.hidden = !drawing;
-  mapGo.hidden = true;
+  mapConfirm.hidden = true;
   if (drawing) {
     mapTag.textContent = nameOnMap(drawing.place);
     // Kept inside the picture, by its sides and by its top.
@@ -2040,7 +2041,7 @@ function tellOnMap() {
   const place = mapChosen?.place;
   const elsewhere = place?.asToday ? 'Dans l’abbaye d’aujourd’hui. ' : '';
   setText(document.getElementById('map-name'), place ? nameOnMap(place) : '');
-  setText(document.getElementById('map-hint'), place ? `${elsewhere}${mapGo.hidden ? 'Cliquez pour y aller.' : ''}`
+  setText(document.getElementById('map-hint'), place ? `${elsewhere}${mapConfirm.hidden ? 'Cliquez pour y aller.' : ''}`
     : tour ? 'Pendant la visite guidée, le parcours s’y dessine.'
       : isTouch ? 'Touchez un lieu pour voir son nom.' : 'Survolez un lieu, puis cliquez pour y aller.');
 }
@@ -2068,21 +2069,25 @@ function setupMap() {
   mapSwitch.addEventListener('change', () => showMapOf(mapSwitch.checked ? 'rebuilt' : 'today'));
 
   const under = (event) => (mapReady ? mapDrawings.find(({ element }) => element === event.target) ?? null : null);
+  // Safari does not say what a click was made with: the press before it does.
+  let pressedWith = isTouch ? 'touch' : 'mouse';
+  svg.addEventListener('pointerdown', (event) => { pressedWith = event.pointerType; });
   svg.addEventListener('pointermove', (event) => { if (event.pointerType !== 'touch') chooseOnMap(under(event)); });
   svg.addEventListener('pointerleave', (event) => { if (event.pointerType !== 'touch') chooseOnMap(null); });
   svg.addEventListener('click', (event) => {
     const drawing = under(event);
     chooseOnMap(drawing);
     if (!drawing) return;
-    if (event.pointerType !== 'touch') {
+    if (pressedWith === 'mouse') {
       goToChosen();
       return;
     }
     // A finger hides what it points at: the name first, then a button.
-    mapGo.hidden = false;
+    mapConfirm.hidden = false;
     tellOnMap();
   });
   mapGo.addEventListener('click', goToChosen);
+  document.getElementById('map-cancel').addEventListener('click', () => chooseOnMap(null));
 
   // Larger, over the page; then back where it was.
   const home = document.createComment('minimap');
