@@ -9,6 +9,7 @@ import {
   SURFACE_FRAGMENT, SURFACE_VERTEX, TREE_FRAGMENT, TREE_VERTEX,
 } from './color-shaders.js';
 import { Church } from './church.js';
+import { Lens } from './lens.js';
 import { COLOR_ROOMS, FILES } from './color-files.js';
 import { forgetPlaces, sendIndex, sendPicture, sendVertices, UNIT_SPHERE, unpackIndex, unpackVertices } from './gpu.js';
 
@@ -54,6 +55,8 @@ const JUMP = 3;
 const NEAR = 0.12;
 const FAR = 4000;
 const QUALITY = { min: 0.5, step: 0.8, slow: 30, sample: 45, fast: 19, patience: 5, hopeless: 90, idle: 0.6 };
+// Below this sharpness, no more soft shade nor sunbeams.
+const SHADED_ABOVE = 0.6;
 // What the visitor may ask for. sharp: pixels drawn for each of the screen's, across; most: the limit, in all.
 const DETAILS = {
   fluide: { sharp: 0.7 },
@@ -66,10 +69,12 @@ const GRASS = { light: [26_000, 11], usual: [95_000, 17], fine: [230_000, 23] };
 const pause = () => new Promise((resolve) => { setTimeout(resolve, 0); });
 
 export class ColorScene {
-  constructor(renderer, { sun, light = false, frugal = false, onChange = () => {} }) {
+  // sun: towards it. lowSun: the same for the rebuilt abbey, lower, so that it comes in by the great windows.
+  constructor(renderer, { sun, lowSun = sun, light = false, frugal = false, onChange = () => {} }) {
     this.renderer = renderer;
-    // Towards the sun, once and for all: its shadows are computed a single time.
-    this.sun = sun;
+    // Its shadows are only computed when it moves, or when something big rises.
+    this.suns = [sun.clone(), lowSun.clone()];
+    this.sun = sun.clone();
     // light: for a phone, which holds what is close and what is asked for, no more. frugal: the page has already been
     // closed for want of memory, so even less.
     this.light = light;
@@ -109,7 +114,9 @@ export class ColorScene {
     this.shadows = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera();
     // Several samples per pixel: the page's own canvas has none, the points having no use for them.
-    this.target = new THREE.WebGLRenderTarget(1, 1, { samples: 4 });
+    // How far everything is, for what the lens adds (see lens.js); a phone does without.
+    this.target = new THREE.WebGLRenderTarget(1, 1, { samples: 4, ...(light ? {} : { depthTexture: new THREE.DepthTexture(1, 1, THREE.UnsignedIntType) }) });
+    this.lens = null;
     this.copy = new THREE.ShaderMaterial({
       depthTest: false,
       depthWrite: false,
@@ -222,9 +229,13 @@ export class ColorScene {
     });
     const sunCamera = new THREE.OrthographicCamera(-75, 75, 75, -75, 1, 320);
     sunCamera.up.set(0, 0, 1);
-    sunCamera.position.set(0, 10, 0).addScaledVector(sun, 160);
-    sunCamera.lookAt(0, 10, 0);
-    sunCamera.updateMatrixWorld();
+    const sunView = new THREE.Matrix4();
+    const aimSun = () => {
+      sunCamera.position.set(0, 10, 0).addScaledVector(sun, 160);
+      sunCamera.lookAt(0, 10, 0);
+      sunCamera.updateMatrixWorld();
+      sunView.multiplyMatrices(sunCamera.projectionMatrix, sunCamera.matrixWorldInverse);
+    };
     const noMask = new THREE.DataTexture(new Uint8Array(4), 1, 1);
     noMask.needsUpdate = true;
     this.uniforms = {
@@ -232,7 +243,7 @@ export class ColorScene {
       restit: { value: 0 },
       L: { value: sun },
       ombre: { value: shadow.depthTexture },
-      matO: { value: new THREE.Matrix4().multiplyMatrices(sunCamera.projectionMatrix, sunCamera.matrixWorldInverse) },
+      matO: { value: sunView },
       pas: { value: 1 / size },
       expo: { value: this.exposure },
       cam: { value: this.camera.position },
@@ -311,6 +322,7 @@ export class ColorScene {
 
     await this.renderer.compileAsync(this.scene, this.camera);
     this.castShadows = () => {
+      aimSun();
       const before = this.renderer.getRenderTarget();
       this.renderer.setRenderTarget(shadow);
       this.renderer.clear();
@@ -337,6 +349,8 @@ export class ColorScene {
     // Made ready now, so that nothing stops when it rises.
     await this.renderer.compileAsync(church.drawn, this.camera, this.scene);
     this.uniforms.masque.value = church.mask;
+    this.lens = new Lens(this.renderer, this.uniforms, !this.light);
+    this.lens.compile();
     this.church = church;
     this.onChange();
     if (!this.light) this.loadPeople().catch((error) => console.error('habitants', error));
@@ -359,6 +373,7 @@ export class ColorScene {
   raiseChurch(standing) {
     if (standing === this.standing || !this.church) return;
     this.standing = standing;
+    this.sun.copy(this.suns[Number(standing === 'all')]);
     this.uniforms.restit.value = standing ? this.church.choose(standing) : 0;
     for (const [scene, mesh] of [[this.scene, this.church.drawn], [this.shadows, this.church.caster]]) {
       if (standing) scene.add(mesh);
@@ -759,7 +774,9 @@ export class ColorScene {
     const shop = this.openRooms.get('boutique');
     if (shop) shop.group.visible = this.standing !== 'refectory' && this.standing !== 'all';
     uniforms.pas0.value = (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)) / h;
-    const wanted = this.wantedExposure(camera.position);
+    // Under the lower sun, that strikes the walls full in the face, a little less light outside.
+    const seen = this.wantedExposure(camera.position);
+    const wanted = this.standing === 'all' && seen < 1.5 ? seen * 0.8 : seen;
     const elapsed = Math.min((now - this.lastDraw) / 1000, 0.1);
     this.lastDraw = now;
     this.exposure = arrived ? wanted : this.exposure + (wanted - this.exposure) * (1 - Math.exp(-elapsed * this.adapting));
@@ -768,7 +785,10 @@ export class ColorScene {
     this.renderer.setRenderTarget(this.target);
     this.renderer.clear();
     this.renderer.render(this.scene, camera);
-    copyToPage(this.copy);
+    if (this.standing) {
+      // What costs most goes first when the machine cannot keep up.
+      copyToPage(this.lens.apply(this.target, camera, this.exposure, !this.light && this.detail !== 'fluide' && this.quality > SHADED_ABOVE));
+    } else copyToPage(this.copy);
     return Math.abs(wanted - this.exposure) > 0.005;
   }
 

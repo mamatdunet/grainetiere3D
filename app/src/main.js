@@ -695,8 +695,11 @@ const REBUILT = [
 let rebuilt = null;
 // The sky over the abbey at a given moment: the sun's real course, and colours chosen by its height above the
 // horizon in degrees. Scanned surfaces take the light too; they cast no shadows, having none to compute from.
-const ABBEY_LATITUDE = THREE.MathUtils.degToRad(46.84);
-const ABBEY_LONGITUDE = THREE.MathUtils.degToRad(-1.03);
+const ABBEY_LATITUDE = THREE.MathUtils.degToRad(46.8303);
+const ABBEY_LONGITUDE = THREE.MathUtils.degToRad(-1.0592);
+// The survey was not laid out on true north: its walls stand 19° from it, against 13.5° on the plan and on the aerial
+// photograph of the IGN. The sun is turned as much, clockwise, to strike the walls as it really does.
+const SURVEY_NORTH = THREE.MathUtils.degToRad(5.5);
 const SKY_REFRESH = 60_000;
 const SKY_STAGES = [
   { height: -18, horizon: [0.03, 0.04, 0.08], zenith: [0.012, 0.018, 0.045], glow: [0, 0, 0], ambient: [0.72, 0.76, 0.9], key: [0, 0, 0], disc: 0, night: 1 },
@@ -726,12 +729,15 @@ function sunDirection(date) {
     -Math.cos(declination) * Math.sin(hourAngle),
     cosLat * Math.sin(declination) - sinLat * Math.cos(declination) * Math.cos(hourAngle),
     sinLat * Math.sin(declination) + cosLat * Math.cos(declination) * Math.cos(hourAngle),
-  );
+  ).applyAxisAngle(new THREE.Vector3(0, 0, 1), -SURVEY_NORTH);
 }
 
 // The light the visit opens with: a clear day at the start of summer, a little before noon on the clocks. The sun is
 // high enough to reach into the cloister, and still low enough from the side to bring out the stones.
 const SUMMER_HOUR = 12.5;
+// The rebuilt abbey is seen on an afternoon of late September: a lower sun, right in front of the south windows, that
+// comes in through the thickness of the walls.
+const AUTUMN_LIGHT = new Date(Date.UTC(2026, 8, 28, 13));
 const summerDay = (hour) => new Date(Date.UTC(2026, 5, 21) + (hour - 2) * 3_600_000);
 
 // The hour on the clocks at the abbey, whatever the visitor's time zone.
@@ -2611,7 +2617,7 @@ async function setColor(wanted) {
   if (!wanted || colorScene?.ready) return;
   try {
     const { ColorScene } = await import('./color.js');
-    colorScene ??= new ColorScene(renderer, { sun: sunDirection(summerDay(SUMMER_HOUR)), light: isTouch || Boolean(cutShort), frugal: colourTrouble > 0, onChange: () => {
+    colorScene ??= new ColorScene(renderer, { sun: sunDirection(summerDay(SUMMER_HOUR)), lowSun: sunDirection(AUTUMN_LIGHT), light: isTouch || Boolean(cutShort), frugal: colourTrouble > 0, onChange: () => {
       showColorButton();
       if (colorScene?.ready) dirty = true;
     } });
