@@ -233,4 +233,93 @@ hurdle((25.5,-1.5),(29.7,-1.5));hurdle((29.7,-1.5),(29.7,-8.4));hurdle((29.7,-8.
 # A haystack, and the fold to the west, between the front and the road.
 u,v=-34.7,14.9;z=gz(u,v);turn([u,v,z-.1],[(1.25,0),(1.5,.7),(1.4,1.5),(.9,2.3),(.25,2.85),(0,2.95)],20,k=20,div=.7);rod([u,v,z+2.6],[u,v,z+3.4],.04,15);rod([u+1.7,v-.4,z],[u+1.35,v-.3,z+1.6],.018,15)
 hurdle((-35.4,22.9),(-30.4,22.9));hurdle((-30.4,22.9),(-30.4,28.2));hurdle((-35.4,22.9),(-35.4,28.2));bx(-33,27.6,gz(-33,27.6),1.8,.45,.3,15);bx(-33,27.6,gz(-33,27.6)+.3,1.6,.36,.18,20)
+# ---- the nave, where the faithful stand : pews, side altars, the font, a tomb. Its middle stays clear, for walkers and for the drone
+Q=np.random.default_rng(31);j_=lambda a:float(Q.uniform(-a,a));Z=-.22;NS,NN=31.0,40.2                    # the inner faces of its walls
+def pew(u,v,l,back=True):                     # faces the choir, its back to the west
+    a=j_(.012);e,f=rot(a);c=np.array([u,v,Z]);g=lambda x,y:(c+e*x+f*y)[:2]
+    bx(*g(0,0),Z+.405,.36,l,.05,15,a);bx(*g(.12,0),Z+.29,.03,l-.08,.115,15,a)
+    for s in(-1,1):
+        q=g(-.02,s*(l/2-.03));bx(*q,Z,.44,.065,.62 if back else .405,15,a)
+        if back: q=g(-.2,s*(l/2-.03));bx(*q,Z+.62,.09,.065,.4,15,a);turn([*q,Z+1.02],[(.035,0),(.05,.03),(.05,.07),(.025,.11),(0,.12)],15,k=8)
+    if back:
+        for h,w in((.52,.11),(.7,.11),(.87,.09)): bx(*g(-.21,0),Z+h,.03,l-.1,w,15,a)
+        bx(*g(-.21,0),Z+.95,.09,l-.02,.035,15,a)
+for i in range(9):                            # nine rows on each side : backs in front, plain benches behind
+    u=.2-1.22*i
+    if abs(u+11.4)<.6: continue
+    for v,l in((32.95,2.35),(38.3,2.3)):
+        pew(u+j_(.03),v+j_(.04),l,i<6)
+        for y in np.arange(-l/2+.35,l/2-.2,.5):
+            t=Q.uniform()
+            if i<8 and t<.2: bx(u+.5+j_(.04),v+y,Z,.3,.4,.03,20,j_(.15))                               # straw mats to kneel on
+            elif t<.27: book(u+.02,v+y,Z+.455,j_(.6),False,.55,(30,19,27)[int(t*999)%3])
+            elif t<.33: bx(u,v+y,Z+.455,.3,.34,.05,(28,27,19)[int(t*999)%3],j_(.2))
+bx(.1,38.95,Z+.455,.3,.42,.035,28,.2);basket(-6.0,31.75,Z,.17,.2,29,7);turn([-3.4,39.55,Z],[(.0,0),(.17,.01),(.18,.03),(.09,.05),(.085,.14),(0,.17)],20,k=14)             # a hat left by the wall
+def altar(u,v,s,front,l=1.7):                 # against a side wall, s : towards the nave ; its step, its cloth, two candles
+    w=NN if s<0 else NS;y=lambda d:w+s*d;b=lambda d,p,z,L,D,h,m:bx(u+p,y(d+D/2),z,L,D,h,m)
+    b(0,0,Z,l+.9,1.35,.14,12);z=Z+.14;b(.02,0,z,l-.12,.66,.82,12);b(0,0,z+.82,l+.06,.76,.12,12);b(-.0,0,z+.94,l+.1,.8,.012,18)
+    p,q=[u-l/2-.05,y(.805),z+.945],[u+l/2+.05,y(.805),z+.945];cloth(*((p,q) if s>0 else (q,p)),.008,.2,18,9,.008);cloth(*((p,q) if s>0 else (q,p)),.0,.9,front,9,.006)
+    for x in(-.62,.62): stick(u+x,y(.3),z+.952,.3)
+    return z+.952,y
+def lady(u,v,z,s,h=1.15):                     # Our Lady and the child, in painted wood : a robe, a mantle, a veil, no face
+    k=h/1.15;turn([u,v,z],[(.2*k,0),(.19*k,.05*k),(.135*k,.45*k),(.12*k,.68*k),(.15*k,.82*k),(.13*k,.9*k),(.05*k,.95*k)],27,k=16);turn([u,v-s*.02*k,z+.55*k],[(.17*k,-.42*k),(.165*k,0),(.165*k,.28*k),(.06*k,.4*k)],19,k=16)
+    ball(u,v,z+.94*k,.075*k,10,1.15,12);turn([u,v-s*.022*k,z+.9*k],[(.13*k,0),(.098*k,.1*k),(.09*k,.18*k),(.0,.245*k)],18,k=14);turn([u,v-s*.01*k,z+1.1*k],[(.075*k,0),(.09*k,.07*k),(.08*k,.07*k),(.07*k,.02*k)],26,k=10)
+    turn([u+.11*k,v+s*.09*k,z+.6*k],[(.05*k,0),(.062*k,.1*k),(.04*k,.2*k)],24,(.2,s*.2,1),10);ball(u+.135*k,v+s*.13*k,z+.79*k,.045*k,10,1.1,10);rod([u-.1*k,v+s*.1*k,z+.66*k],[u-.13*k,v+s*.17*k,z+.72*k],.026*k,27);ball(u-.13*k,v+s*.17*k,z+.7*k,.03*k,26)
+T_,y=altar(-14.0,0,-1,27);lady(-14.0,y(.2),Z+1.75,-1)                                              # to the north, Our Lady on her bracket
+bx(-14.0,y(.2),Z+1.62,.56,.4,.13,12);bx(-14.0,y(.16),Z+1.5,.4,.32,.12,12);bx(-14.0,y(.03),Z+1.5,1.1,.05,1.75,27);[bx(-14.0+x,y(.05),Z+1.5,.07,.09,1.75,15) for x in(-.57,.57)];quad([[-14.68,y(.02),Z+3.25],[-13.32,y(.02),Z+3.25],[-13.32,y(.5),Z+3.25],[-14.68,y(.5),Z+3.25]][::-1],15);bx(-14.0,y(.25),Z+3.25,1.36,.5,.07,15);[bx(-14.0+x,y(.25),Z+3.32,.5,.5,.05,15) for x in(0,)]
+for x in(-.33,.35): turn([-14.0+x,y(.5),T_],[(.03,0),(.05,.05),(.03,.12),(.04,.15),(0,.13)],13,k=10);plant(-14.0+x,y(.5),T_+.13,.11,.12,7)
+lights(-12.35,39.55,Z);bx(-14.0,38.35,Z,.75,.42,.14,15);bx(-14.0,38.35,Z+.14,.7,.38,.04,19)
+T_,y=altar(-14.6,0,1,19,1.5)                  # to the south, a painted panel : a cross on red, a saint's blue and gold on each side
+bx(-14.6,y(.05),T_+.02,1.5,.06,.95,15);bx(-14.6,y(.09),T_+.08,.5,.02,.83,19);[bx(-14.6+x,y(.09),T_+.08,.42,.02,.83,27) for x in(-.49,.49)];bx(-14.6,y(.105),T_+.16,.05,.015,.66,26);bx(-14.6,y(.105),T_+.52,.34,.015,.05,26)
+for x in(-.49,.49): turn([-14.6+x,y(.102),T_+.7],[(0,0),(.1,.004),(.1,.012),(0,.012)],26,(0,1,0),14);turn([-14.6+x,y(.108),T_+.7],[(0,0),(.055,.004),(.055,.014),(0,.014)],10,(0,1,0),12);quad([[-14.6+x+a,y(.112),T_+b] for a,b in((.16,.14),(-.16,.14),(-.08,.62),(.08,.62))],19 if x<0 else 18)
+bx(-14.6,32.95,Z,.7,.4,.14,15)
+def loft(c,a,rows,mat,k=8):                   # a lying shape : (how far along, half width, height) over c, rounded above
+    e,f=rot(a);P=lambda r,i:np.array(c)+e*r[0]+f*r[1]*np.cos(np.pi*i/k)+np.array([0,0,r[2]*np.sin(np.pi*i/k)**.75])
+    for r0,r1 in zip(rows[:-1],rows[1:]):
+        for i in range(k): quad([P(r0,i),P(r0,i+1),P(r1,i+1),P(r1,i)][::-1],mat,9)
+def lying(c,a,k=1.):                          # a knight's effigy : cushion, head, shoulders, tunic, feet on a small beast
+    e,f=rot(a);c=np.array(c,'f8');bx(*(c+e*.86*k)[:2],c[2],.3*k,.44*k,.09*k,12,a);loft(c+[0,0,.05*k],a,[(.98*k,.0,.0),(.96*k,.07*k,.13*k),(.86*k,.095*k,.2*k),(.76*k,.075*k,.17*k),(.7*k,.06*k,.1*k)],12)
+    loft(c,a,[(.72*k,.06*k,.12*k),(.68*k,.21*k,.18*k),(.5*k,.23*k,.23*k),(.22*k,.18*k,.2*k),(0,.2*k,.19*k),(-.45*k,.2*k,.16*k),(-.72*k,.22*k,.14*k),(-.74*k,.2*k,.0)],12)
+    for s in(-1,1): loft(c+f*s*.08*k,a,[(-.7*k,.05*k,.1*k),(-.86*k,.055*k,.13*k),(-.93*k,.04*k,.19*k),(-.96*k,.0,.0)],12);q=c+f*s*.17*k+[0,0,.16*k];rod(q+e*.55*k,c+e*.36*k+f*s*.03*k+[0,0,.27*k],.042*k,12)
+    q=c+f*.2*k+e*.12*k+[0,0,.1*k];bx(*q[:2],q[2],.5*k,.07*k,.13*k,12,a);loft(c-e*1.06*k,a,[(.12*k,.0,.0),(.08*k,.17*k,.16*k),(-.04*k,.18*k,.17*k),(-.1*k,.0,.0)],12)
+# The tomb of a lord and his son, whom the west gallery still keeps : its place in the church is supposed
+u,v=-18.2,31.72;bx(u,v,Z,2.9,1.38,.14,12);bx(u,v,Z+.14,2.5,1.02,.6,12);bx(u,v,Z+.74,2.68,1.18,.1,12)
+for i in range(6):
+    x=u-1.02+.408*i;bx(x,v+.53,Z+.2,.3,.05,.34,12)
+    for t0,t1 in zip(np.linspace(0,np.pi,7)[:-1],np.linspace(0,np.pi,7)[1:]): quad([[x+.15*np.cos(t0),v+.555,Z+.54],[x+.15*np.cos(t1),v+.555,Z+.54],[x+.15*np.cos(t1),v+.555,Z+.54+.13*np.sin(t1)],[x+.15*np.cos(t0),v+.555,Z+.54+.13*np.sin(t0)]],12,9)
+    if i: bx(x-.204,v+.54,Z+.14,.07,.09,.6,12)
+lying([u+.12,v+.18,Z+.84],np.pi,.98);lying([u+.3,v-.29,Z+.84],np.pi,.62)
+for x in(-1.62,1.62): stick(u+x,32.35,Z,1.0)
+# The font on its two steps, its wooden lid : today's stands in the galleries, and the abbey thinks it came from the church
+u,v=-18.4,38.25
+for r,h,z in((1.05,.13,0),(.74,.13,.13)): turn([u,v,Z+z],[(r,0),(r,h),(0,h)],12,k=8)
+turn([u,v,Z+.26],[(.34,0),(.34,.07),(.2,.13),(.18,.4),(.27,.48),(.47,.58),(.5,.86),(.5,.92),(.42,.92)],12,k=16);turn([u,v,Z+1.18],[(.49,0),(.49,.05),(.38,.12),(.1,.42),(.05,.46),(.07,.52),(0,.58)],15,k=8)
+turn([u,v,Z+1.0],[(.503,0),(.515,.02),(.503,.04)],16,k=16);jug(u+.55,v-.62,Z+.13,1.05,26);bx(-19.9,39.85,Z,.9,.42,.46,15);bx(-19.9,39.85,Z+.46,.34,.3,.09,18,.1);bowl(-19.6,39.85,Z+.46,.13,26)
+# By the door : the chest for the alms and its straps, staffs and a scrip against the wall, a stand for the processions
+u,v=-21.75,38.15;bx(u,v,Z,.5,.95,.62,15);bx(u,v,Z+.62,.54,.99,.07,15);[bx(u,v+y,Z+.0,.515,.05,.7,16) for y in(-.34,0,.34)];bx(u+.26,v,Z+.45,.03,.12,.14,16);bx(u,v+.15,Z+.691,.03,.12,.002,16)
+for i,x in enumerate((0,.16,.36)): rod([-21.9+.05*i,33.75-x,Z],[-22.32,33.7-x-.05*i,Z+1.62],.016,15);turn([-22.32+.0,33.7-x-.05*i,Z+1.6],[(.0,0),(.03,.02),(.0,.06)],15,k=7)
+sack(-22.05,32.9,Z,.7,.6);turn([-21.75,33.35,Z],[(.0,0),(.17,.01),(.18,.03),(.09,.05),(.085,.14),(0,.17)],20,k=14)
+bx(-22.05,39.55,Z,.24,.8,.09,15);bx(-22.05,39.55,Z+.9,.12,.8,.08,15);[bx(-22.05,39.55+y,Z,.08,.06,.98,15) for y in(-.37,.37)]
+for y,m in((-.22,None),(.02,19),(.26,27)):
+    rod([-22.05,39.55+y,Z+.05],[-22.05,39.55+y,Z+2.7],.018,26 if m is None else 15)
+    if m is None: rod([-22.05,39.55+y-.2,Z+2.45],[-22.05,39.55+y+.2,Z+2.45],.016,26);ball(-22.05,39.55+y,Z+2.12,.045,26)
+    else: cloth([-22.02,39.55+y-.2,Z+2.66],[-22.02,39.55+y+.2,Z+2.66],.01,.95,m,2,.02);rod([-22.03,39.55+y-.22,Z+2.67],[-22.03,39.55+y+.22,Z+2.67],.01,15,5)
+# The sacristan's table, where the candles are made ready ; his ladder against the pier, his bucket
+table(-10.95,32.05,Z,1.3,.6,0.);T=Z+.75;basket(-11.35,32.05,T,.16,.1);[candle(-11.35+.02*i-.06,32.0+.03*(i%3),T+.06,.22,False) for i in range(7)];[rod([-11.0+.035*i,31.9,T+.014],[-11.0+.035*i,32.18,T+.014],.012,24,6) for i in range(9)];bowl(-10.55,32.15,T,.1,16);stick(-10.5,31.88,T,.14);bx(-10.95,32.05,Z+.12,1.1,.44,.03,15);crate(-10.8,32.05,Z+.15,.5,.34,.22,0.,24)
+for x in(0,.42): rod([-12.75+x,31.95,Z],[-12.75+x,31.1,Z+4.2],.026,15)
+[rod([-12.75,31.95-.85*h/4.2,Z+h],[-12.33,31.95-.85*h/4.2,Z+h],.016,15) for h in np.arange(.3,4.1,.3)]
+bucket(-13.15,31.6,Z)
+def crown(u,v,z):                             # a wheel of candles, hung from the vault
+    turn([u,v,z],[(.5,0),(.53,0),(.53,.09),(.5,.09),(.5,0)],16,k=20);[rod([u+.5*np.cos(t),v+.5*np.sin(t),z+.045],[u-.5*np.cos(t),v-.5*np.sin(t),z+.045],.014,16,5) for t in(0,np.pi/2)]
+    for t in np.arange(8)*np.pi/4+.2: q=[u+.515*np.cos(t),v+.515*np.sin(t),z+.09];turn(q,[(.01,0),(.05,.025),(.045,.03),(0,.02)],16,k=8);candle(*q[:2],z+.115,.12)
+    for t in np.arange(4)*np.pi/2: rod([u+.51*np.cos(t),v+.51*np.sin(t),z+.09],[u,v,z+.95],.006,16,4)
+    rod([u,v,z+.95],[u,v,14.75],.012,20,5)
+for u in(-4.4,-17.6):
+    for v in(33.1,38.3): crown(u,v,3.6)
+for u,v,s,m in((-8.4,NN,-1,19),(-2.6,NN,-1,27),(-8.4,NS,1,27),(-2.6,NS,1,19)):                      # painted cloths between the piers, a cross on each
+    y=v+s*.06;p,q=[u-.8,y,4.3],[u+.8,y,4.3];cloth(*((p,q) if s>0 else (q,p)),.0,2.5,m,5,.012);rod([u-.92,y,4.31],[u+.92,y,4.31],.022,15);[turn([u+x,y,4.31],[(0,-.05),(.04,0),(0,.05)],26,(1,0,0),8) for x in(-.93,.93)]
+    bx(u,v+s*.115,2.35,.09,.012,1.5,26);bx(u,v+s*.115,3.2,.75,.012,.09,26);bx(u,v+s*.1,1.8,1.6,.02,.07,26)
+for u in(-10.95,.35):                         # a bracket and its candle on each pier
+    for v,s in((31.42,1),(39.78,-1)): rod([u,v,1.75],[u,v+s*.3,1.75],.014,16);rod([u,v,1.5],[u,v+s*.28,1.74],.01,16);turn([u,v+s*.3,1.75],[(.02,0),(.07,.03),(.065,.035),(0,.025)],16,k=9);candle(u,v+s*.3,1.775,.2,r=.018)
+lutrin(1.75,33.95,Z,np.pi/2,1.05)             # where the gospel is read to them
 save('life.npz')

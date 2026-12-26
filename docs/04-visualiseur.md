@@ -371,7 +371,7 @@ Un second modèle, en triangles, remplace les points par défaut. Le bouton « E
 
 ### Ses habitants : `people.js`
 
-98 figures, visibles seulement avec l'abbaye reconstituée entière : moines, convers, voyageurs, villageois, moutons, âne et poules. Elles prient, chantent, lisent, écrivent, cuisinent, jardinent, marchent ou se reposent.
+106 figures, visibles seulement avec l'abbaye reconstituée entière : moines, convers, voyageurs, villageois, moutons, âne et poules. Elles prient, chantent, lisent, écrivent, cuisinent, jardinent, marchent ou se reposent.
 
 - **Visages et mains :** 12 visages tirés au hasard dans les formes du corps humain MakeHuman (CC0), avec leur peau. Les yeux ont un iris, une pupille et un reflet.
 - **Cheveux et barbes :** la même surface dessinée plusieurs fois, un peu plus loin à chaque fois et avec moins de mèches (`COATS`, 16 couches de près, 9 sur téléphone).
@@ -382,16 +382,17 @@ Un second modèle, en triangles, remplace les points par défaut. Le bouton « E
 
 ### Dans la peau d'un moine : `monk.js`
 
-Une marche à hauteur d'homme (1,60 m) dans l'abbaye reconstituée. Le module et sa carte (`marche.bin`, 236 Ko) ne se chargent qu'avec ce mode.
+Une marche à hauteur d'homme (1,60 m) dans l'abbaye reconstituée. Le module et sa carte (`marche.bin`, 400 Ko) ne se chargent qu'avec ce mode.
 
 - **Marcher :** Z, Q, S, D ou ↑ ↓, Maj pour presser le pas, ← → pour tourner. Un clic dans l'image capture la souris pour tourner la tête, Échap la libère. Sur écran tactile, un rond à gauche pour marcher et un doigt pour regarder.
 - **Obstacles :** `Floor` donne la hauteur du sol tous les 10 cm, et rien là où se dresse un mur, une table ou une haie. Le moine glisse le long des obstacles et contourne les gens. Les marcheurs s'arrêtent devant lui. Les pièces privées d'aujourd'hui sont fermées.
-- **Parler :** à moins de 2,70 m d'une personne en vue, un bouton « Parler à… » apparaît (touche E). Huit personnages répondent de vive voix à trois questions ou affirmations écrites, au choix (touches 1 à 4). Leur réponse s'affiche aussi. Les autres répondent d'un signe, décrit par une phrase : le silence est de règle.
-- **« Qui rencontrer ? » :** la liste des huit personnages. Un clic mène auprès d'eux.
+- **Bruit des pas (`steps.js`) :** sept sols, chacun avec six bruits qui ne se répètent jamais deux fois de suite : dalles, carreaux, bois, gravier, herbe, terre du potager, paille. S'y ajoute le frottement de la coule. Le lieu répond : rien dehors, un peu dans les pièces, davantage sous les galeries et au réfectoire, longuement dans l'église. La carte donne la matière et la résonance sous chaque pas (`Floor.underfoot`). L'écho est calculé, pas mesuré sur place.
+- **Parler :** à moins de 2,70 m d'une personne en vue, un bouton « Parler à… » apparaît (touche E). 76 personnages sur 91 répondent à deux ou trois questions ou affirmations écrites, au choix (touches 1 à 4). Huit parlent de vive voix ; les autres, par écrit, tant que leurs voix ne sont pas enregistrées. Au réfectoire, on chuchote. Quinze se taisent et répondent d'un signe, décrit par une phrase : le chœur pendant l'office, le lecteur et quatre moines à table, celui qui prie devant l'autel.
+- **« Qui rencontrer ? » :** la liste des 76 personnages, rangée par lieu, ouverte au lieu où l'on est. Un clic mène auprès d'eux.
 - **Corps :** en baissant les yeux, on voit la coule du moine et son ombre (`people.embody`).
-- **Textes :** `dialogues.json`. `who` est le rang du personnage dans `cast.py` ; `from`, l'endroit où se placer quand un objet le cacherait. Les personnages et leurs paroles sont inventés. Les faits viennent des textes des lieux et de la Règle de saint Benoît.
+- **Textes :** `dialogues.json`. Ce qui est entre parenthèses au début d'une réplique est un geste, écrit mais jamais enregistré. `voice` est la voix prévue. `who` est le rang du personnage dans `cast.py` ; `from`, l'endroit où se placer quand un objet le cacherait. Les personnages et leurs paroles sont inventés. Les faits viennent des textes des lieux et de la Règle de saint Benoît.
 
-**Attention :** ajouter ou retirer quelqu'un au milieu de `cast.py` décale les rangs `who`. Changer une réplique demande un nouvel enregistrement, facturé.
+**Attention :** ajouter ou retirer quelqu'un au milieu de `cast.py` décale les rangs `who`. Changer une réplique demande un nouvel enregistrement, facturé. Les 68 personnages sans voix demandent environ 15 100 caractères ElevenLabs (`make_dialogues.py` les compte sans rien enregistrer).
 
 ### L'abbaye reconstituée : `church.js`
 

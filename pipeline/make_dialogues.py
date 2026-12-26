@@ -7,6 +7,7 @@ Each recording is billed by the character: the raw ones are kept, and never aske
 """
 import json
 import os
+import re
 import subprocess
 import sys
 import urllib.request
@@ -14,7 +15,7 @@ from pathlib import Path
 
 APP = Path(__file__).resolve().parent.parent / 'app/src'
 MODEL = 'eleven_v4'
-# Those of the account made for this model: two of the monks, who never meet, share one.
+# Those of the account made for this model, shared by several people who do not stand together: two of the monks, who never meet, share one.
 VOICES = {
     'Peter': 'JdwJ7jL68CWmQZuo7KgG', 'Maxime': '5Qfm4RqcAer0xoyWtoHC', 'Nicolas': 'WUAdt1wuIPYQ1XruI5dW',
     'Guillaume': 'ohItIVrXTBI80RrUECOD', 'Emilie': 'd3AXX0BlgJHYFCuH9X88', 'Maevys': 'x10MLxaAmShMYt7vs7pl',
@@ -27,7 +28,10 @@ def lines():
     for one in plan['people']:
         said = [one['greeting'], *(answer for _, answer in one['choices']), one.get('farewell', plan['farewell'])]
         for rank, text in enumerate(said):
-            yield f"{one['id']}-{rank}", VOICES[one['voice']], text
+            # What is done and not said stands between brackets.
+            text = re.sub(r'\(.+?\) ?', '', text)
+            if text:
+                yield f"{one['id']}-{rank}", VOICES[one['voice']], text
 
 
 def record(voice, text):
@@ -49,6 +53,8 @@ if '--record' in sys.argv:
         print(name, flush=True)
     (APP / 'dialogues').mkdir(exist_ok=True)
     for name, *_ in lines():
+        if not (raw / f'{name}.mp3').exists():
+            continue
         # Silences cut at both ends, the same loudness for all, one channel.
         trim = 'silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.05'
         subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', raw / f'{name}.mp3', '-af',

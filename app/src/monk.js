@@ -7,6 +7,7 @@ import { MeshoptDecoder } from 'meshoptimizer/decoder';
 import { FILES } from './color-files.js';
 import dialogues from './dialogues.json';
 import { fromAxes, mapTurn } from './map-places.js';
+import { Steps } from './steps.js';
 
 const SOUNDS = import.meta.glob('./dialogues/*.mp3', { eager: true, query: '?url', import: 'default' });
 export const PEOPLE = dialogues.people;
@@ -15,7 +16,8 @@ const EYE = 1.6;
 const PACE = 1.5;
 const HURRY = 2.9;
 const TURNING = 1.7;
-const STEP_LENGTH = 1.15;
+// How far two steps take him.
+const STRIDE = { walking: 1.4, hurrying: 2.1 };
 const REACH = 2.7;
 const APART = 0.55;
 const MAKES_WAY = 1.3;
@@ -66,19 +68,30 @@ class Floor {
       return response[as]();
     };
     const [plan, packed] = await Promise.all([read('marche.json', 'json'), read('marche.bin', 'arrayBuffer'), MeshoptDecoder.ready]);
-    const cells = new Uint8Array(plan.wide * plan.deep);
-    MeshoptDecoder.decodeVertexBuffer(cells, cells.length / 4, 4, new Uint8Array(packed));
-    return new Floor(plan, cells);
+    let from = 0;
+    const [cells, under] = plan.packed.map((length) => {
+      const map = new Uint8Array(plan.wide * plan.deep);
+      MeshoptDecoder.decodeVertexBuffer(map, map.length / 4, 4, new Uint8Array(packed, from, length));
+      from += length;
+      return map;
+    });
+    return new Floor(plan, cells, under);
   }
 
-  constructor(plan, cells) {
-    Object.assign(this, plan, { cells });
+  constructor(plan, cells, under) {
+    Object.assign(this, plan, { cells, under });
   }
 
-  at(u, v) {
+  at(u, v, map = this.cells) {
     const i = Math.floor((u - this.west) / this.step);
     const j = Math.floor((v - this.south) / this.step);
-    return i < 0 || j < 0 || i >= this.wide || j >= this.deep ? 0 : this.cells[j * this.wide + i];
+    return i < 0 || j < 0 || i >= this.wide || j >= this.deep ? 0 : map[j * this.wide + i];
+  }
+
+  // What a step falls on, and how much the place rings: the ranks of steps.js.
+  underfoot(u, v) {
+    const found = Math.max(this.at(u, v, this.under) - 1, 0);
+    return { surface: found % 8, ring: found >> 3 };
   }
 
   free(u, v) {
@@ -99,38 +112,10 @@ class Floor {
   }
 }
 
-// Soft steps: a short breath of noise, duller on grass.
-class Steps {
-  constructor() {
-    const Context = window.AudioContext || window.webkitAudioContext;
-    this.ctx = new Context();
-    const { sampleRate } = this.ctx;
-    this.noise = this.ctx.createBuffer(1, sampleRate / 4, sampleRate);
-    this.noise.getChannelData(0).forEach((_, i, samples) => { samples[i] = (Math.random() * 2 - 1) * Math.exp(-i / sampleRate / 0.035); });
-  }
-
-  play(onStone) {
-    if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
-    const source = this.ctx.createBufferSource();
-    source.buffer = this.noise;
-    source.playbackRate.value = 0.85 + Math.random() * 0.3;
-    const filter = this.ctx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.value = onStone ? 900 : 380;
-    const gain = this.ctx.createGain();
-    gain.gain.value = onStone ? 0.16 : 0.11;
-    source.connect(filter).connect(gain).connect(this.ctx.destination);
-    source.start();
-  }
-
-  close() {
-    this.ctx.close().catch(() => {});
-  }
-}
-
 const part = (id) => document.getElementById(`monk-${id}`);
 // Kept from one walk to the next, for the list of those still to be met.
 const met = new Set();
+const LINES = new Map(PEOPLE.map((lines) => [lines.who, lines]));
 
 export class Monk {
   constructor({ camera, look, applyLook, crowd, steady, onSpeaking, isTouch }) {
@@ -140,7 +125,7 @@ export class Monk {
     this.keys = new Set();
     this.stick = { x: 0, y: 0 };
     this.going = 0;
-    this.walked = 0;
+    this.strides = 0; // two steps each
     this.pace = [0, 0];
     this.sound = true;
     this.facing = 0;
@@ -192,7 +177,7 @@ export class Monk {
     const [x, y] = fromAxes(this.u, this.v);
     const back = 0.14;
     people.embodied = {
-      x: x - Math.cos(this.facing) * back, y: y - Math.sin(this.facing) * back, z: this.z, facing: this.facing, moving: this.going, phase: (this.walked / STEP_LENGTH) * 2 * Math.PI,
+      x: x - Math.cos(this.facing) * back, y: y - Math.sin(this.facing) * back, z: this.z, facing: this.facing, moving: this.going, phase: this.strides * 2 * Math.PI,
     };
   }
 
@@ -297,28 +282,23 @@ export class Monk {
     this.pace[1] += ((strength ? Math.sin(way) * pace : 0) - this.pace[1]) * eased;
     const speed = Math.hypot(...this.pace);
     const moved = speed > 0.02 ? this.move(this.pace[0] * dt, this.pace[1] * dt) : 0;
-    const before = this.walked;
-    this.walked += moved;
+    const before = this.strides;
+    const haste = THREE.MathUtils.clamp((moved / Math.max(dt, 1e-3) - PACE) / (HURRY - PACE), 0, 1);
+    this.strides += moved / (STRIDE.walking + (STRIDE.hurrying - STRIDE.walking) * haste);
     const steady = this.steady();
     this.going += (Math.min(moved / Math.max(dt, 1e-3) / PACE, 1) - this.going) * (1 - Math.exp(-dt * 8));
     if (this.going < 0.01) this.going = 0;
-    const half = STEP_LENGTH / 2;
-    if (this.sound && Math.floor(before / half) !== Math.floor(this.walked / half)) this.steps?.play(!this.onGrass());
     const floor = this.floor.height(this.u, this.v);
     const rise = floor - this.z;
+    if (this.sound && Math.floor(before * 2) !== Math.floor(this.strides * 2)) this.steps?.play(this.floor.underfoot(this.u, this.v), haste, Math.abs(rise) > 0.05);
     this.z = Math.abs(rise) < 0.004 ? floor : this.z + rise * (1 - Math.exp(-dt * 11));
     // The body follows the eyes, and the steps at once.
     const lag = between(look.yaw, this.facing);
     this.facing += lag * (1 - Math.exp(-dt * (moved ? 9 : 4)));
     const busy = moved > 0 || turning !== 0 || this.going > 0 || Math.abs(rise) > 0.004 || Math.abs(lag) > 0.01;
-    if (busy) this.place(steady ? 0 : this.going * 0.022 * Math.cos((this.walked / half) * 2 * Math.PI));
+    if (busy) this.place(steady ? 0 : this.going * 0.022 * Math.cos(this.strides * 4 * Math.PI));
     this.wear();
     return this.mingle(dt) || busy;
-  }
-
-  onGrass() {
-    const inside = (a, b, c, d) => this.u > a && this.u < c && this.v > b && this.v < d;
-    return inside(-15.5, 0.8, 8.3, 26) || !(inside(-30.6, -14.5, 25, 29.8) || inside(-25.6, 29.6, 32, 50));
   }
 
   // Straight on, or along what stands in the way. Returns how far.
@@ -375,7 +355,7 @@ export class Monk {
       const off = Math.abs(between(Math.atan2(y - ey, x - ex), this.look.yaw));
       if (away > REACH || !level || off > 0.75) continue;
       if (!this.floor.seen(one.rank, away, Math.atan2(ey - y, ex - x) - mapTurn)) continue;
-      const score = away * (1 + off * 1.5) * (this.lines(one) ? 0.6 : 1);
+      const score = away * (1 + off * 1.5) * (this.lines(one) ? 0.4 : 1);
       if (!best || score < best.score) best = { one, score };
     }
     this.showNear(this.talk ? null : best?.one ?? null);
@@ -401,7 +381,7 @@ export class Monk {
   }
 
   lines(one) {
-    return PEOPLE.find(({ who }) => who === one.rank);
+    return LINES.get(one.rank);
   }
 
   showNear(one) {
@@ -465,7 +445,9 @@ export class Monk {
   answer(rank) {
     const { lines } = this.talk;
     const text = rank === 0 ? lines.greeting : lines.choices[rank - 1]?.[1] ?? lines.farewell ?? dialogues.farewell;
-    part('line').textContent = `« ${text} »`;
+    // What he does comes before what he says.
+    const [, aside, words] = /^(?:\((.+?)\) ?)?(.*)$/.exec(text);
+    part('line').textContent = [aside, words && `« ${words} »`].filter(Boolean).join(' ');
     const source = SOUNDS[`./dialogues/${lines.id}-${rank}.mp3`];
     this.audio.pause();
     this.silent = !source || !this.sound;
@@ -526,18 +508,38 @@ export class Monk {
     part('meet').setAttribute('aria-expanded', String(wanted));
     if (!wanted) return;
     this.endTalk();
-    part('people-list').replaceChildren(...PEOPLE.map((lines) => {
-      const button = document.createElement('button');
-      const name = Object.assign(document.createElement('strong'), { textContent: lines.name });
-      const role = Object.assign(document.createElement('span'), { textContent: met.has(lines.id) ? `${lines.role} · rencontré${/^Frère/.test(lines.name) ? '' : 'e'}` : lines.role });
-      button.append(name, role);
-      button.addEventListener('click', () => {
-        this.showPeople(false);
-        this.goTo(lines);
-      });
-      return button;
+    const everyone = this.crowd()?.everyone ?? [];
+    const away = ({ who }) => {
+      if (!everyone[who]) return Infinity;
+      const { x, y } = everyone[who].shared.lieu.value;
+      const [u, v] = toAxes(x, y);
+      return Math.hypot(u - this.u, v - this.v);
+    };
+    const nearest = PEOPLE.reduce((best, lines) => (away(lines) < away(best) ? lines : best)).place;
+    part('people-list').replaceChildren(...Object.entries(dialogues.places).map(([place, title]) => {
+      const here = PEOPLE.filter((lines) => lines.place === place);
+      const group = document.createElement('details');
+      group.name = 'monk-people';
+      group.open = place === nearest;
+      const summary = document.createElement('summary');
+      summary.append(title, Object.assign(document.createElement('span'), { textContent: here.length }));
+      const choices = document.createElement('div');
+      choices.append(...here.map((lines) => {
+        const button = document.createElement('button');
+        const name = Object.assign(document.createElement('strong'), { textContent: lines.name });
+        const known = met.has(lines.id) ? ` · rencontré${HER.has(everyone[lines.who]?.b) ? 'e' : ''}` : '';
+        const role = Object.assign(document.createElement('span'), { textContent: lines.role + (SOUNDS[`./dialogues/${lines.id}-0.mp3`] ? ' · de vive voix' : '') + known });
+        button.append(name, role);
+        button.addEventListener('click', () => {
+          this.showPeople(false);
+          this.goTo(lines);
+        });
+        return button;
+      }));
+      group.append(summary, choices);
+      return group;
     }));
-    part('people-list').firstElementChild.focus({ preventScroll: true });
+    part('people-list').querySelector('[open] > summary').focus({ preventScroll: true });
   }
 
   // Within talking distance, in front of them as much as the place allows.

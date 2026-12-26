@@ -47,6 +47,7 @@ Le point décisif est l'étape des images. L'IA ne voit pas la page qu'elle écr
 | 24 décembre, ensuite | Chambre des cloches, angle des galeries, pièces de l'aile ouest | voir `git log` | Raccorder des bâtiments supposés à des murs mesurés |
 | 25 décembre | Tours pointues, aile est plus haute, pignons et croix de l'abbaye reconstruite ; plan au doigt | voir `git log` | Suivre un dessin sans déplacer les murs que le laser a mesurés |
 | 26 décembre | Abbaye reconstruite habitée : mobilier, 98 figures animées, puis de vrais visages et de vraies mains ; même pierre partout | voir `git log` | Sculpter des visages à la formule donnait des poupées : partir d'un corps humain libre de droits ; comprendre que le bleu d'un mur venait de sa lumière autant que de sa pierre |
+| 26 décembre | Nef meublée, 76 habitants qui répondent, pas différents selon le sol et le lieu | voir `git log` | Faire dire au modèle lui-même la matière sous chaque pas, plutôt que dessiner des zones à la main : une seule carte sert aux pieds et aux oreilles |
 
 ## Les choix qui structurent le code
 

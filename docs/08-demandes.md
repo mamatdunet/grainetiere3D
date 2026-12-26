@@ -10,7 +10,7 @@ Toutes les consignes écrites par le responsable du projet, dans l’ordre et mo
 
 Aucun mot de passe ni aucune clé ne figurait dans ces messages. Le recueil commence le 22 décembre 2026 : les demandes précédentes ont été faites dans d’autres conversations et n’y sont pas.
 
-Il y a 59 demandes et 32 feux verts. L’IA ne met rien en ligne sans feu vert.
+Il y a 60 demandes et 32 feux verts. L’IA ne met rien en ligne sans feu vert.
 
 ## 22 décembre 2026
 
@@ -400,3 +400,11 @@ Il y a 59 demandes et 32 feux verts. L’IA ne met rien en ligne sans feu vert.
 > Retravaille le menu au global pour qu'il soit facile à utiliser et bien ergonomique sur ordi comme sur mobile. En multipliant les fonctionnalités, on s'est un peu complexifiés je crois.
 
 - Feu vert : « Oui »
+
+### 60
+
+> Améliore le bruit des pas en mode exploration par moine quand il marche selon la surface sous ses pieds.
+>
+> Et crée plus de dialogues avec les différents personnages présents pour qu'il y ait qu'une petite partie des personnages qui ne parlent pas.
+>
+> Également, peuple plus le fond de l'église d'objets et mobilier (bancs...)

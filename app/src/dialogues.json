@@ -1,64 +1,1048 @@
 {
-  "farewell": "Va en paix.",
-  "people": [
-    { "id": "aubin", "who": 54, "name": "Frère Aubin", "role": "moine, près du puits du cloître", "voice": "Peter",
-      "greeting": "Paix à toi, mon frère. Parle bas : ici, le silence est de règle.",
-      "choices": [
-        ["D’où vient l’eau du puits ?", "D’une veine d’eau qui passe sous le cloître. Elle court jusque sous l’aile ouest."],
-        ["Je cherche la salle du chapitre.", "Dans la galerie est, la grande porte. C’est là que chacun donne son avis devant l’abbé."],
-        ["Qui a fondé cette maison ?", "Des moines venus de Fontdouce, en Saintonge. Il n’y avait alors ici que des bois."]
-      ] },
-    { "id": "thibaud", "who": 44, "name": "Frère Thibaud", "role": "copiste, dans la galerie nord", "voice": "Maxime",
-      "greeting": "Approche, mais gare à l’encre, elle est fraîche !",
-      "choices": [
-        ["Que copies-tu ?", "Un psautier. Une page par jour, quand le froid ne gèle pas l’encre."],
-        ["Pourquoi écrire dans la galerie ?", "Pour la lumière du jour. Une chandelle près des livres, c’est un malheur assuré."],
-        ["Ta main est belle, mon frère.", "Flatteur ! Garde tes louanges pour Dieu, et prête-moi plutôt ton canif."]
-      ] },
-    { "id": "guerin", "who": 60, "name": "Frère Guérin", "role": "convers, à l’hôtellerie", "voice": "Nicolas",
-      "greeting": "Bienvenue à l’hôtellerie. Cherches-tu un voyageur ?",
-      "choices": [
-        ["Qui accueilles-tu ici ?", "Pèlerins, marchands, mendiants. La Règle le dit : tout hôte est reçu comme le Christ."],
-        ["Où dorment les convers ?", "Juste au-dessus de nos têtes. Et l’abbé peut y venir tout droit depuis sa tour."],
-        ["Quelle belle cheminée !", "Du granit ! Les soirs de pluie, personne ne veut plus la quitter."]
-      ] },
-    { "id": "colin", "who": 67, "from": [-23.2, -9.9], "name": "Frère Colin", "role": "convers, à la cuisine", "voice": "Guillaume",
-      "greeting": "Ah, des bras ! Non ? Alors ne reste pas devant le feu.",
-      "choices": [
-        ["Qu’y a-t-il à manger ?", "Fèves, pain et poisson du vivier. Pas de viande : la Règle la garde aux malades."],
-        ["À quoi servent les deux passe-plats ?", "L’un donne sur le réfectoire, l’autre dehors : par là, nous nourrissons les pauvres."],
-        ["Cela sent bien bon.", "Dis-le au lecteur : il mange après tout le monde, le malheureux !"]
-      ] },
-    { "id": "josselin", "who": 83, "name": "Frère Josselin", "role": "convers, au jardin", "voice": "Peter",
-      "greeting": "Dieu te garde ! Attention, tu marches sur mes poireaux.",
-      "choices": [
-        ["Que fais-tu pousser ?", "Choux, fèves, poireaux, et la sauge pour les malades. La terre est bonne, près de l’étang."],
-        ["À quoi sert l’étang ?", "C’est notre vivier. Le ruisseau le remplit, et le carême le vide !"],
-        ["Repose-toi un peu, mon frère.", "Quand la cloche sonnera. Prier et travailler, voilà toute notre vie."]
-      ] },
-    { "id": "perrine", "who": 81, "name": "Perrine", "role": "au passe-plat des pauvres", "voice": "Emilie",
-      "greeting": "Bonjour, mon frère. J’attends le pain, comme tous les jours.",
-      "choices": [
-        ["Viens-tu de loin ?", "D’Ardelay, à pied. Avec deux petits au logis, on ne compte pas ses pas."],
-        ["Que te donne-t-on ?", "Du pain, parfois de la soupe. Par ce trou dans le mur, sans jamais voir qui donne."],
-        ["Que Dieu te garde.", "Qu’il vous garde aussi. Sans les moines, l’hiver serait bien long."]
-      ],
-      "farewell": "Allez en paix." },
-    { "id": "jeanne", "who": 87, "from": [-21.2, -18.6], "name": "Jeanne", "role": "lavandière, au sud de l’abbaye", "voice": "Maevys",
-      "greeting": "Reculez, mon frère, ça éclabousse !",
-      "choices": [
-        ["Que laves-tu là ?", "Les draps des voyageurs. De la cendre, de l’eau, et du courage !"],
-        ["Entres-tu parfois dans le cloître ?", "Jamais de la vie ! La clôture, c’est pour les moines. Moi, je reste dehors."],
-        ["Ton travail est rude.", "Moins que de se lever la nuit pour chanter ! Moi, je dors, à matines."]
-      ],
-      "farewell": "Allez en paix." },
-    { "id": "mahaut", "who": 15, "name": "Mahaut", "role": "fidèle, dans la nef de l’église", "voice": "Miss Radio",
-      "greeting": "Chut… Les moines vont chanter.",
-      "choices": [
-        ["Pour qui pries-tu ?", "Pour mon mari, qui est parti sur les routes. J’ai confié son nom à Notre-Dame."],
-        ["Cette église est immense.", "Trop grande pour nous autres ! Mais c’est pour la gloire de Dieu, dit l’abbé."],
-        ["Pourquoi cette grille ?", "Au-delà, c’est le chœur des moines. Nous autres, nous restons dans la nef."]
-      ],
-      "farewell": "Allez en paix." }
-  ]
+ "farewell": "Va en paix.",
+ "places": {"eglise": "L’église", "refectoire": "Le réfectoire", "cloitre": "Le cloître et ses galeries", "ouest": "L’aile ouest", "dehors": "Dehors"},
+ "people": [
+  {
+   "id": "mahaut",
+   "who": 15,
+   "place": "eglise",
+   "name": "Mahaut",
+   "role": "fidèle, dans la nef de l’église",
+   "voice": "Miss Radio",
+   "greeting": "Chut… Les moines vont chanter.",
+   "choices": [
+    ["Pour qui pries-tu ?", "Pour mon mari, qui est parti sur les routes. J’ai confié son nom à Notre-Dame."],
+    ["Cette église est immense.", "Trop grande pour nous autres ! Mais c’est pour la gloire de Dieu, dit l’abbé."],
+    ["Pourquoi cette grille ?", "Au-delà, c’est le chœur des moines. Nous autres, nous restons dans la nef."]
+   ],
+   "farewell": "Allez en paix."
+  },
+  {
+   "id": "maur",
+   "who": 10,
+   "place": "eglise",
+   "name": "Frère Maur",
+   "role": "moine, assis dans les stalles",
+   "voice": "Guillaume",
+   "greeting": "Doucement, mon frère. Je cherche la page avant que le chantre ne la trouve sans moi.",
+   "choices": [
+    ["Que lis-tu ?", "Le psaume du jour. En une semaine, nous les disons tous, les cent cinquante."],
+    ["Chacun a-t-il sa place ici ?", "Oui, sa stalle pour la vie. La mienne grince, tout le chœur le sait."],
+    ["Es-tu fatigué ?", "Un peu. Nous étions déjà là au milieu de la nuit, pour matines."]
+   ]
+  },
+  {
+   "id": "anselme",
+   "who": 11,
+   "place": "eglise",
+   "name": "Frère Anselme",
+   "role": "chantre, près du lutrin",
+   "voice": "Peter",
+   "greeting": "Tu tombes bien, il me manque une voix. Sais-tu chanter ?",
+   "choices": [
+    ["Hélas, je chante faux.", "Alors chante bas ! Dieu entend tout, mais tes voisins aussi."],
+    ["Pourquoi ce grand livre ?", "Un seul pour tout le chœur : on écrit gros, et chacun lit de sa place."],
+    ["Où est la corde des cloches ?", "Au milieu de la croisée. Le clocher est juste au-dessus de nos têtes."]
+   ]
+  },
+  {
+   "id": "gildas",
+   "who": 12,
+   "place": "eglise",
+   "name": "Frère Gildas",
+   "role": "convers, en prière dans la nef",
+   "voice": "Maxime",
+   "greeting": "Un instant, mon frère, je finis mon Notre Père.",
+   "choices": [
+    ["Ne vas-tu pas au chœur ?", "Non, je suis convers. Nous prions ici, avec les mots que nous savons par cœur."],
+    ["Quel est ton travail ?", "Les bœufs et la charrue. La prière vient entre deux sillons."]
+   ]
+  },
+  {
+   "id": "savin",
+   "who": 13,
+   "place": "eglise",
+   "name": "Frère Savin",
+   "role": "convers, à genoux dans la nef",
+   "voice": "Nicolas",
+   "greeting": "Que la paix soit avec toi. Prends un banc, il en reste.",
+   "choices": [
+    ["Tu pries pour quelqu’un ?", "Pour un frère malade. On l’a porté à l’infirmerie hier."],
+    ["Tes genoux ne souffrent pas ?", "Si. Mais ils ne se plaignent qu’en silence, eux aussi suivent la Règle."]
+   ]
+  },
+  {
+   "id": "hilaire",
+   "who": 14,
+   "place": "eglise",
+   "name": "Frère Hilaire",
+   "role": "convers, assis dans la nef",
+   "voice": "Guillaume",
+   "greeting": "Assieds-toi un moment. Ici, au moins, personne ne me donne d’ouvrage.",
+   "choices": [
+    ["Tu te reposes ?", "Je me recueille ! Bon… disons que je fais les deux."],
+    ["D’où te vient ton nom ?", "De saint Hilaire, l’évêque de Poitiers. Ma mère l’aimait beaucoup."],
+    ["Que vois-tu d’ici ?", "La lumière qui tourne. Quand elle touche l’autel, il est temps d’y retourner."]
+   ]
+  },
+  {
+   "id": "foulques",
+   "who": 16,
+   "place": "eglise",
+   "name": "Frère Foulques",
+   "role": "moine, il marche dans la nef",
+   "voice": "Peter",
+   "greeting": "Marche avec moi si tu veux, mais sans hâte.",
+   "choices": [
+    ["Que fais-tu là ?", "Je médite. Une phrase le matin, et je la retourne toute la journée."],
+    ["Quelle est sa longueur ?", "Près de cent soixante-dix pieds, dit-on. Moi, je compte en psaumes."],
+    ["Les pas résonnent, ici.", "Oui. On sait toujours qui arrive en retard."]
+   ]
+  },
+  {
+   "id": "mathurin",
+   "who": 17,
+   "place": "eglise",
+   "name": "Frère Mathurin",
+   "role": "convers, au balai",
+   "voice": "Maxime",
+   "greeting": "Attention à la poussière ! J’ai presque fini, comme hier, et comme demain.",
+   "choices": [
+    ["D’où vient toute cette terre ?", "Des sabots. Je balaie le village entier, un dimanche après l’autre."],
+    ["Le sol est beau.", "Des petits carreaux de terre cuite. Il y en a des milliers, je les connais tous."]
+   ]
+  },
+  {
+   "id": "barthelemy",
+   "who": 18,
+   "place": "eglise",
+   "name": "Frère Barthélemy",
+   "role": "moine, au transept nord",
+   "voice": "Nicolas",
+   "greeting": "Parle bas. Je veille sur la petite chapelle.",
+   "choices": [
+    ["À qui est-elle dédiée ?", "À saint Senoch, un ermite né à Tiffauges, tout près d’ici."],
+    ["Et cette porte ?", "La porte des morts. Elle mène au cimetière. Nous la passerons tous, un jour."]
+   ]
+  },
+  {
+   "id": "guyot",
+   "who": 98,
+   "place": "eglise",
+   "name": "Guyot",
+   "role": "laboureur, près de la cuve baptismale",
+   "voice": "Guillaume",
+   "greeting": "Bonjour, mon frère. Dites, on baptise encore ce dimanche ?",
+   "choices": [
+    ["Qui veux-tu baptiser ?", "Mon troisième ! Il crie si fort que le curé l’entendra du village."],
+    ["Que regardes-tu ?", "Le couvercle. Il faut bien deux hommes pour le lever, je crois."]
+   ],
+   "farewell": "Priez pour nous, mon frère."
+  },
+  {
+   "id": "mace",
+   "who": 99,
+   "place": "eglise",
+   "name": "Macé",
+   "role": "sabotier, assis au premier rang",
+   "voice": "Peter",
+   "greeting": "Je suis venu tôt, pour avoir un banc avec un dossier.",
+   "choices": [
+    ["Sont-ils si rares ?", "Avant, on restait debout ! Mon grand-père dit que nous sommes des paresseux."],
+    ["Que fais-tu de tes journées ?", "Des sabots, en aulne ou en hêtre. Les vôtres, mon frère, ont bien vécu."]
+   ],
+   "farewell": "Dieu vous garde, mon frère."
+  },
+  {
+   "id": "gervais",
+   "who": 100,
+   "place": "eglise",
+   "name": "Gervais",
+   "role": "marchand de sel, de passage",
+   "voice": "Maxime",
+   "greeting": "Chut… Je compte. Non, pas mes péchés : mes sacs de sel.",
+   "choices": [
+    ["D’où vient ton sel ?", "Des marais, du côté de la mer. Deux jours de route, avec mon mulet."],
+    ["L’abbaye t’en achète ?", "Oui, pour les poissons et le lard des malades. Le cellérier paie bien, mais il recompte."]
+   ],
+   "farewell": "Priez pour nous, mon frère."
+  },
+  {
+   "id": "bertrand",
+   "who": 101,
+   "place": "eglise",
+   "name": "Maître Bertrand",
+   "role": "notaire, il lit sur un banc",
+   "voice": "Nicolas",
+   "greeting": "Je relis un acte. Donner une terre à Dieu, cela demande tout de même une bonne plume.",
+   "choices": [
+    ["Qui donne une terre ?", "Un chevalier de la paroisse. Il veut que les moines prient pour les siens."],
+    ["Tout s’écrit donc ?", "Tout ce que l’on craint d’oublier. Le reste, on le jure devant témoins."]
+   ],
+   "farewell": "Dieu vous garde, mon frère."
+  },
+  {
+   "id": "colas",
+   "who": 102,
+   "place": "eglise",
+   "name": "Colas",
+   "role": "bûcheron, sur un banc du fond",
+   "voice": "Guillaume",
+   "greeting": "Je reste derrière, mon frère. Mes souliers ont vu la forêt.",
+   "choices": [
+    ["Tu travailles pour l’abbaye ?", "Je coupe son bois, au sud. Ces charpentes, ce sont nos chênes."],
+    ["Avance donc un peu.", "Oh non. D’ici, si je m’endors, seul le bon Dieu le remarque."]
+   ],
+   "farewell": "Priez pour nous, mon frère."
+  },
+  {
+   "id": "alix",
+   "who": 103,
+   "place": "eglise",
+   "name": "Alix",
+   "role": "devant l’autel de Notre-Dame",
+   "voice": "Emilie",
+   "greeting": "Bonjour, mon frère. J’apporte quelques œufs, et une prière.",
+   "choices": [
+    ["Que demandes-tu à Notre-Dame ?", "Un hiver doux. Et que ma fille guérisse de sa toux."],
+    ["Va voir le jardinier.", "Pour la sauge ? J’y vais ensuite. La prière d’abord, la tisane après."]
+   ],
+   "farewell": "Dieu vous garde, mon frère."
+  },
+  {
+   "id": "amaury",
+   "who": 104,
+   "place": "eglise",
+   "name": "Amaury",
+   "role": "pèlerin, près du tombeau",
+   "voice": "Peter",
+   "greeting": "Regardez : un seigneur et son petit garçon, côte à côte dans la pierre.",
+   "choices": [
+    ["Qui sont-ils ?", "On dit un baron de Mouchamps et son fils, tombés à la même bataille."],
+    ["Pourquoi reposer ici ?", "Il avait beaucoup donné aux moines. Il voulait dormir près de leurs chants."],
+    ["Où vas-tu ainsi ?", "À Saint-Jacques, si mes pieds le veulent. L’un des deux est d’accord."]
+   ],
+   "farewell": "Priez pour nous, mon frère."
+  },
+  {
+   "id": "perrot",
+   "who": 105,
+   "place": "eglise",
+   "name": "Perrot",
+   "role": "maçon, en prière",
+   "voice": "Maxime",
+   "greeting": "Pardon, mon frère, je suis plein de chaux. Mais je n’ai que ce moment-là.",
+   "choices": [
+    ["Que répares-tu ?", "Les joints, là-haut. L’échelle est à moi, ne passez pas dessous !"],
+    ["De quelle pierre est fait ce mur ?", "Du schiste tiré sur place, et du granit pour les beaux morceaux. Il vient de plus loin."]
+   ],
+   "farewell": "Dieu vous garde, mon frère."
+  },
+  {
+   "id": "remi",
+   "who": 19,
+   "place": "refectoire",
+   "name": "Frère Rémi",
+   "role": "moine, à table",
+   "voice": "Nicolas",
+   "greeting": "(À voix basse.) Au réfectoire, on se tait. Mais tu as l’air perdu.",
+   "choices": [
+    ["Comment demander le pain ?", "Avec les doigts : un rond, comme cela. Nous avons un signe pour chaque chose."],
+    ["Qui lit, là-haut ?", "Le lecteur de la semaine. On nourrit l’âme en même temps que le ventre."]
+   ],
+   "farewell": "(Il pose un doigt sur ses lèvres et sourit.)"
+  },
+  {
+   "id": "odon",
+   "who": 20,
+   "place": "refectoire",
+   "name": "Frère Odon",
+   "role": "moine, à table",
+   "voice": "Guillaume",
+   "greeting": "(Tout bas.) Assieds-toi vite, avant que le prieur ne lève les yeux.",
+   "choices": [
+    ["Que mangez-vous ?", "Deux plats cuits, du pain, un peu de vin. La Règle en a fixé la mesure."],
+    ["Est-ce assez ?", "Pour l’âme, largement. Pour l’estomac… nous offrons cela au Seigneur."]
+   ],
+   "farewell": "(Il pose un doigt sur ses lèvres et sourit.)"
+  },
+  {
+   "id": "placide",
+   "who": 22,
+   "place": "refectoire",
+   "name": "Frère Placide",
+   "role": "le plus jeune, à table",
+   "voice": "Peter",
+   "greeting": "(Il chuchote.) Tu ne diras pas que je t’ai parlé ?",
+   "choices": [
+    ["Depuis quand es-tu ici ?", "Un an de noviciat, et ma promesse à la Toussaint. Ma mère a pleuré, puis elle a souri."],
+    ["Que trouves-tu difficile ?", "Me taire. Tu l’as remarqué, n’est-ce pas ?"]
+   ],
+   "farewell": "(Il pose un doigt sur ses lèvres et sourit.)"
+  },
+  {
+   "id": "gautier",
+   "who": 23,
+   "place": "refectoire",
+   "name": "Frère Gautier",
+   "role": "moine, à table",
+   "voice": "Maxime",
+   "greeting": "(À voix basse.) Hm ? Pardon, j’écoutais la lecture.",
+   "choices": [
+    ["De quoi parle-t-elle ?", "De saint Martin, qui partagea son manteau. Moi, je partagerais bien mes fèves."],
+    ["Cette salle est immense.", "Trois grandes voûtes. L’hiver, on y mange avec sa cuculle sur les oreilles."]
+   ],
+   "farewell": "(Il pose un doigt sur ses lèvres et sourit.)"
+  },
+  {
+   "id": "isembert",
+   "who": 24,
+   "place": "refectoire",
+   "name": "Frère Isembert",
+   "role": "moine, à table",
+   "voice": "Nicolas",
+   "greeting": "(Il montre son oreille, puis se penche.) Parle plus près, je n’entends plus guère.",
+   "choices": [
+    ["Es-tu ici depuis longtemps ?", "Quarante ans. J’ai connu trois abbés, et la même soupe."],
+    ["Le silence ne te pèse pas ?", "Le silence ? Mon frère, à mon âge, c’est le bruit qui serait un miracle."]
+   ],
+   "farewell": "(Il pose un doigt sur ses lèvres et sourit.)"
+  },
+  {
+   "id": "leger",
+   "who": 26,
+   "place": "refectoire",
+   "name": "Frère Léger",
+   "role": "moine, à table",
+   "voice": "Guillaume",
+   "greeting": "(Tout bas.) Si tu ne finis pas ton pain, pense aux pauvres du passe-plat.",
+   "choices": [
+    ["Que leur donne-t-on ?", "Tout ce qui reste, et ce qu’on a mis de côté pour eux avant de servir."],
+    ["Ton nom te va-t-il ?", "Moins qu’avant le carême, plus qu’après Pâques."]
+   ],
+   "farewell": "(Il pose un doigt sur ses lèvres et sourit.)"
+  },
+  {
+   "id": "vincent",
+   "who": 27,
+   "place": "refectoire",
+   "name": "Frère Vincent",
+   "role": "moine, à table",
+   "voice": "Peter",
+   "greeting": "(À voix basse.) Je suis de cuisine la semaine prochaine. Prie pour nous tous.",
+   "choices": [
+    ["Chacun sert donc à son tour ?", "Oui, la Règle le veut. Servir les autres, c’est la meilleure école."],
+    ["Que sais-tu cuisiner ?", "Des fèves. Et, les jours de fête, des fèves avec une feuille de sauge."]
+   ],
+   "farewell": "(Il pose un doigt sur ses lèvres et sourit.)"
+  },
+  {
+   "id": "yves",
+   "who": 28,
+   "place": "refectoire",
+   "name": "Frère Yves",
+   "role": "moine, à table",
+   "voice": "Maxime",
+   "greeting": "(Il lève un doigt, puis chuchote.) Attends la fin de la phrase… Voilà.",
+   "choices": [
+    ["Le vin est bon ?", "Il est de chez nous. C’est la seule chose que je dirai contre lui."],
+    ["Mangez-vous de la viande ?", "Pas nous. Seulement les malades. Certains guérissent bien lentement…"]
+   ],
+   "farewell": "(Il pose un doigt sur ses lèvres et sourit.)"
+  },
+  {
+   "id": "denis",
+   "who": 29,
+   "place": "refectoire",
+   "name": "Frère Denis",
+   "role": "moine, à table",
+   "voice": "Nicolas",
+   "greeting": "(Tout bas.) Tu es assis à contre-jour. Ainsi, le prieur ne te verra pas.",
+   "choices": [
+    ["Que font ces hautes fenêtres ?", "Elles prennent le soleil du midi. Neuf en tout, je les compte entre deux bouchées."],
+    ["Et si l’on arrive en retard ?", "On mange seul, après les autres. J’ai appris à courir sans en avoir l’air."]
+   ],
+   "farewell": "(Il pose un doigt sur ses lèvres et sourit.)"
+  },
+  {
+   "id": "evrard",
+   "who": 31,
+   "place": "refectoire",
+   "name": "Frère Évrard",
+   "role": "moine, à table",
+   "voice": "Guillaume",
+   "greeting": "(À voix basse.) As-tu lavé tes mains au lavabo, avant d’entrer ?",
+   "choices": [
+    ["Bien sûr.", "Bien. Moi, une fois, j’ai oublié. J’en ai entendu parler jusqu’à la Chandeleur."],
+    ["Pourquoi tant de rigueur ?", "Ce n’est pas de la rigueur, c’est de l’amour. Il a seulement les mains propres."]
+   ],
+   "farewell": "(Il pose un doigt sur ses lèvres et sourit.)"
+  },
+  {
+   "id": "clement",
+   "who": 32,
+   "place": "refectoire",
+   "name": "Frère Clément",
+   "role": "moine, à table",
+   "voice": "Peter",
+   "greeting": "(Il chuchote.) Regarde comme le pain est blanc, aujourd’hui. C’est une fête.",
+   "choices": [
+    ["Quelle fête ?", "Je ne sais plus. Avec le pain blanc, on ne pose pas de questions."],
+    ["D’où vient la farine ?", "De nos terres, et du moulin. Le meunier est honnête, dit le meunier."]
+   ],
+   "farewell": "(Il pose un doigt sur ses lèvres et sourit.)"
+  },
+  {
+   "id": "robert",
+   "who": 33,
+   "place": "refectoire",
+   "name": "Frère Robert",
+   "role": "moine, à table",
+   "voice": "Maxime",
+   "greeting": "(Tout bas.) J’ai fini. J’attends que le prieur frappe la table.",
+   "choices": [
+    ["Que se passe-t-il alors ?", "On se lève tous ensemble, et l’on rend grâce en allant vers l’église."],
+    ["Et la vaisselle ?", "Ah ! Voilà la vraie question. C’est le tour de mon voisin."]
+   ],
+   "farewell": "(Il pose un doigt sur ses lèvres et sourit.)"
+  },
+  {
+   "id": "philippe",
+   "who": 35,
+   "place": "refectoire",
+   "name": "Frère Philippe",
+   "role": "moine, à table",
+   "voice": "Nicolas",
+   "greeting": "(À voix basse.) Tu as une bonne figure. Tu viens d’un prieuré ?",
+   "choices": [
+    ["Avez-vous des prieurés ?", "Quatre : Sainte-Florence, Saint-Fulgent, Saint-Michel-Mont-Mercure et Maché."],
+    ["Y es-tu déjà allé ?", "À Saint-Michel. C’est haut : on y voit la mer, les jours où Dieu essuie le ciel."]
+   ],
+   "farewell": "(Il pose un doigt sur ses lèvres et sourit.)"
+  },
+  {
+   "id": "geraud",
+   "who": 36,
+   "place": "refectoire",
+   "name": "Dom Géraud",
+   "role": "prieur, à la table du bout",
+   "voice": "Guillaume",
+   "greeting": "(Il pose sa cuiller.) Tu parles à table, mon frère ? Que ce soit bref.",
+   "choices": [
+    ["Que fait un prieur ?", "Je seconde l’abbé. Il a la crosse ; moi, j’ai la liste des corvées."],
+    ["Où est l’abbé ?", "Avec ses hôtes. La Règle veut qu’il mange à leur table."],
+    ["Pardon, je me tais.", "Voilà une phrase que j’aimerais entendre plus souvent."]
+   ],
+   "farewell": "(Il pose un doigt sur ses lèvres et sourit.)"
+  },
+  {
+   "id": "firmin",
+   "who": 38,
+   "place": "refectoire",
+   "name": "Frère Firmin",
+   "role": "moine, au service des tables",
+   "voice": "Peter",
+   "greeting": "Place, place ! C’est chaud, et la lecture est déjà commencée.",
+   "choices": [
+    ["Puis-je t’aider ?", "Prends la cruche, et ne verse qu’à moitié. Le cellérier compte."],
+    ["D’où viennent les plats ?", "De la cuisine, par le passe-plat. Dans le mur, là-bas : c’est plus court que la porte."]
+   ]
+  },
+  {
+   "id": "aubin",
+   "who": 54,
+   "place": "cloitre",
+   "name": "Frère Aubin",
+   "role": "moine, près du puits du cloître",
+   "voice": "Peter",
+   "greeting": "Paix à toi, mon frère. Parle bas : ici, le silence est de règle.",
+   "choices": [
+    ["D’où vient l’eau du puits ?", "D’une veine d’eau qui passe sous le cloître. Elle court jusque sous l’aile ouest."],
+    ["Je cherche la salle du chapitre.", "Dans la galerie est, la grande porte. C’est là que chacun donne son avis devant l’abbé."],
+    ["Qui a fondé cette maison ?", "Des moines venus de Fontdouce, en Saintonge. Il n’y avait alors ici que des bois."]
+   ]
+  },
+  {
+   "id": "thibaud",
+   "who": 44,
+   "place": "cloitre",
+   "name": "Frère Thibaud",
+   "role": "copiste, dans la galerie nord",
+   "voice": "Maxime",
+   "greeting": "Approche, mais gare à l’encre, elle est fraîche !",
+   "choices": [
+    ["Que copies-tu ?", "Un psautier. Une page par jour, quand le froid ne gèle pas l’encre."],
+    ["Pourquoi écrire dans la galerie ?", "Pour la lumière du jour. Une chandelle près des livres, c’est un malheur assuré."],
+    ["Ta main est belle, mon frère.", "Flatteur ! Garde tes louanges pour Dieu, et prête-moi plutôt ton canif."]
+   ]
+  },
+  {
+   "id": "sylvain",
+   "who": 39,
+   "place": "cloitre",
+   "name": "Frère Sylvain",
+   "role": "moine, il lit en marchant, galerie sud",
+   "voice": "Maxime",
+   "greeting": "Un pas, un verset. Si je m’arrête, je perds le fil.",
+   "choices": [
+    ["Que lis-tu ?", "La Règle de saint Benoît. Elle commence par un mot : « Écoute »."],
+    ["Est-elle difficile ?", "À lire, non. C’est après que cela se complique."]
+   ]
+  },
+  {
+   "id": "luc",
+   "who": 40,
+   "place": "cloitre",
+   "name": "Frère Luc",
+   "role": "moine, galerie est",
+   "voice": "Nicolas",
+   "greeting": "Je reviens du chapitre. J’ai reconnu ma faute devant tous.",
+   "choices": [
+    ["Quelle faute ?", "J’ai ri à l’office. Une mouche s’était posée sur le nez du prieur."],
+    ["Quelle fut ta peine ?", "Trois psaumes de plus. Je les ai dits sans penser à la mouche. Presque."]
+   ]
+  },
+  {
+   "id": "constant",
+   "who": 41,
+   "place": "cloitre",
+   "name": "Frère Constant",
+   "role": "moine, galerie est",
+   "voice": "Guillaume",
+   "greeting": "Tu cherches ton chemin ? Le cloître tourne, on finit toujours par arriver.",
+   "choices": [
+    ["Où mène cette galerie ?", "À l’église, d’un côté. De l’autre, au passage vers les champs."],
+    ["Où dormez-vous ?", "En haut, au-dessus du chapitre, tous ensemble. Et tout habillés, pour les matines !"]
+   ]
+  },
+  {
+   "id": "arnaud",
+   "who": 42,
+   "place": "cloitre",
+   "name": "Frère Arnaud",
+   "role": "sacristain, galerie nord",
+   "voice": "Peter",
+   "greeting": "Je vais à l’église voir si les cierges tiendront jusqu’à complies.",
+   "choices": [
+    ["La cire coûte-t-elle cher ?", "Très. Remercie les abeilles : leurs ruches sont au sud, derrière le réfectoire."],
+    ["Que garde un sacristain ?", "Les vases, les nappes, les heures. Si je me trompe d’heure, tout le monde se trompe."]
+   ]
+  },
+  {
+   "id": "ambroise",
+   "who": 43,
+   "place": "cloitre",
+   "name": "Frère Ambroise",
+   "role": "moine, debout dans la galerie nord",
+   "voice": "Maxime",
+   "greeting": "Écoute : cette page est plus vieille que nos murs.",
+   "choices": [
+    ["D’où vient ce livre ?", "De Fontdouce, en Saintonge. Nos premiers frères l’ont porté jusqu’ici, dans la boue."],
+    ["Puis-je l’emprunter ?", "Demande à l’armarius. Un livre par frère, au début du carême, et on le lit en entier."]
+   ]
+  },
+  {
+   "id": "jacques",
+   "who": 45,
+   "place": "cloitre",
+   "name": "Frère Jacques",
+   "role": "copiste, galerie nord",
+   "voice": "Nicolas",
+   "greeting": "Ne bouge plus… Là. Tu étais dans ma lumière.",
+   "choices": [
+    ["Combien de temps pour un livre ?", "Une Bible ? Plus d’un an. Trois doigts écrivent, mais tout le corps peine."],
+    ["Et si tu te trompes ?", "Je gratte. Le parchemin pardonne deux fois, pas trois."],
+    ["Sur quoi écris-tu ?", "Sur de la peau de mouton. Ceux du pré ne le savent pas encore."]
+   ]
+  },
+  {
+   "id": "lubin",
+   "who": 46,
+   "place": "cloitre",
+   "name": "Frère Lubin",
+   "role": "enlumineur, galerie nord",
+   "voice": "Guillaume",
+   "greeting": "Dis-moi franchement : est-ce un dragon, ou un canard ?",
+   "choices": [
+    ["Un dragon, sans hésiter.", "Dieu te bénisse. J’ai pris modèle sur ceux du chapiteau, au transept sud."],
+    ["Un canard, je le crains.", "Alors ce sera un canard. Il fera sourire le lecteur au milieu du psaume."],
+    ["D’où viennent tes couleurs ?", "De la terre, des plantes, et du noir de fumée. Le bleu, lui, vient de la bourse de l’abbé."]
+   ]
+  },
+  {
+   "id": "simon",
+   "who": 47,
+   "place": "cloitre",
+   "name": "Frère Simon",
+   "role": "moine, il lit sur un banc",
+   "voice": "Peter",
+   "greeting": "Assieds-toi. Deux heures de lecture par jour, la Règle est généreuse.",
+   "choices": [
+    ["Que t’apprend ce livre ?", "Que l’oisiveté est l’ennemie de l’âme. Je l’étudie assis, au soleil."],
+    ["Et ces grands placards ?", "L’armoire aux livres. C’est notre trésor, avec les reliques et le fromage."]
+   ]
+  },
+  {
+   "id": "jerome",
+   "who": 48,
+   "place": "cloitre",
+   "name": "Frère Jérôme",
+   "role": "ancien, il se repose",
+   "voice": "Maxime",
+   "greeting": "Ah, de la visite. À mon âge, on s’assoit et le monde passe.",
+   "choices": [
+    ["Qu’as-tu vu changer ?", "Ces arcades. Quand je suis entré, les maçons y travaillaient encore."],
+    ["Les hivers sont-ils rudes ?", "Une seule salle est chauffée pour nous. Tu verras comme on devient vite bon ami du feu."]
+   ]
+  },
+  {
+   "id": "urbain",
+   "who": 49,
+   "place": "cloitre",
+   "name": "Frère Urbain",
+   "role": "moine, galerie sud",
+   "voice": "Nicolas",
+   "greeting": "J’attends que l’on sonne. Je ne fais rien, mais je le fais bien.",
+   "choices": [
+    ["Pourquoi cette galerie ?", "Elle mène au réfectoire. Je suis pieux, mais prévoyant."],
+    ["À quoi sert ce grand bassin ?", "Le lavabo. On s’y lave les mains avant le repas, et les pieds le samedi."]
+   ]
+  },
+  {
+   "id": "felix",
+   "who": 50,
+   "place": "cloitre",
+   "name": "Frère Félix",
+   "role": "moine, il lit, galerie sud",
+   "voice": "Guillaume",
+   "greeting": "Mon frère, sais-tu ce que veut dire « humilité » ? J’en suis au septième degré.",
+   "choices": [
+    ["Combien y en a-t-il ?", "Douze. Hier, je me croyais au neuvième : cela m’a fait redescendre de deux."],
+    ["Comment y monte-t-on ?", "En descendant. C’est tout le secret de l’échelle."]
+   ]
+  },
+  {
+   "id": "benoit",
+   "who": 51,
+   "place": "cloitre",
+   "name": "Frère Benoît",
+   "role": "moine, près de la salle du chapitre",
+   "voice": "Peter",
+   "greeting": "Bienvenue. Le chapitre est derrière toi, on en sort tout juste.",
+   "choices": [
+    ["De quoi parle-t-on au chapitre ?", "D’un passage de la Règle, puis des affaires. Chacun a droit au chapitre, même le plus jeune."],
+    ["Tu portes le nom du saint.", "Oui. C’est lourd à porter, surtout quand on m’appelle pour la vaisselle."]
+   ]
+  },
+  {
+   "id": "martin",
+   "who": 52,
+   "place": "cloitre",
+   "name": "Frère Martin",
+   "role": "convers, il porte une charge, galerie ouest",
+   "voice": "Maxime",
+   "greeting": "Du bois et du vin, du cellier à la cuisine. Vingt fois par jour, je ne compte plus.",
+   "choices": [
+    ["Est-ce lourd ?", "Le matin, non. Le soir, cela pèse le double, et ce n’est pas le vin que j’ai bu."],
+    ["Quelle différence entre moine et convers ?", "Eux chantent, nous labourons. Et tout le monde a faim à la même heure."]
+   ]
+  },
+  {
+   "id": "medard",
+   "who": 53,
+   "place": "cloitre",
+   "name": "Frère Médard",
+   "role": "convers, sur un banc, galerie ouest",
+   "voice": "Nicolas",
+   "greeting": "Mes vieilles jambes savent quand il va pleuvoir. Demain, je dirais.",
+   "choices": [
+    ["Quel était ton métier ?", "Tailleur de pierre. Ce granit, je l’ai vu arriver sur des chars à bœufs."],
+    ["Es-tu fier de ces arches ?", "La troisième est un peu de travers. Ne le dis à personne, c’est la mienne."]
+   ]
+  },
+  {
+   "id": "nicolas",
+   "who": 55,
+   "place": "cloitre",
+   "name": "Frère Nicolas",
+   "role": "novice, près du puits",
+   "voice": "Guillaume",
+   "greeting": "Frère Aubin m’apprend tout. Même à me taire, mais nous n’y sommes pas encore.",
+   "choices": [
+    ["Es-tu novice ?", "Oui. Un an pour réfléchir. On me lit la Règle trois fois, et trois fois je peux partir."],
+    ["Partiras-tu ?", "Non. J’ai déjà choisi ma place au soleil."]
+   ]
+  },
+  {
+   "id": "maixent",
+   "who": 56,
+   "place": "cloitre",
+   "name": "Frère Maixent",
+   "role": "moine, il tourne dans le cloître",
+   "voice": "Peter",
+   "greeting": "Je fais le tour, dans le sens du soleil. C’est ma façon de voyager.",
+   "choices": [
+    ["Combien de tours par jour ?", "Sept, comme les offices. Le dimanche, un de plus, par gourmandise."],
+    ["Pourquoi une cour fermée ?", "Pour ne voir que le ciel. Il paraît qu’il suffit."]
+   ]
+  },
+  {
+   "id": "blaise",
+   "who": 57,
+   "place": "cloitre",
+   "name": "Frère Blaise",
+   "role": "convers, il traverse le cloître",
+   "voice": "Maxime",
+   "greeting": "Je porte des simples à l’infirmerie. Sens-moi cela !",
+   "choices": [
+    ["Que soignes-tu avec ?", "La sauge pour la gorge, la menthe pour le ventre, et la patience pour le reste."],
+    ["D’où viennent ces plantes ?", "Du jardin, à l’est, vers l’étang. La terre y est grasse et l’eau n’est pas loin."]
+   ]
+  },
+  {
+   "id": "laurent",
+   "who": 58,
+   "place": "cloitre",
+   "name": "Frère Laurent",
+   "role": "moine, il lit sur le banc du cloître",
+   "voice": "Nicolas",
+   "greeting": "Le banc est à l’ombre à none, au soleil à sexte. J’ai longuement étudié la question.",
+   "choices": [
+    ["Que lis-tu ?", "La vie des Pères du désert. Eux n’avaient ni banc, ni ombre."],
+    ["Aimes-tu ce lieu ?", "Quand je ferme le livre, je continue de lire : les arcades, l’herbe, le puits."]
+   ]
+  },
+  {
+   "id": "zacharie",
+   "who": 59,
+   "place": "cloitre",
+   "name": "Frère Zacharie",
+   "role": "doyen, sur le banc du cloître",
+   "voice": "Guillaume",
+   "greeting": "Approche, que je te voie. Ah, tu es jeune. Cela passe.",
+   "choices": [
+    ["Quel conseil me donnes-tu ?", "Ne remets pas ta colère au lendemain. Ta soupe non plus."],
+    ["As-tu eu des doutes ?", "Tous les hivers. Et tous les printemps, ils fondent."]
+   ]
+  },
+  {
+   "id": "guerin",
+   "who": 60,
+   "place": "ouest",
+   "name": "Frère Guérin",
+   "role": "convers, à l’hôtellerie",
+   "voice": "Nicolas",
+   "greeting": "Bienvenue à l’hôtellerie. Cherches-tu un voyageur ?",
+   "choices": [
+    ["Qui accueilles-tu ici ?", "Pèlerins, marchands, mendiants. La Règle le dit : tout hôte est reçu comme le Christ."],
+    ["Où dorment les convers ?", "Juste au-dessus de nos têtes. Et l’abbé peut y venir tout droit depuis sa tour."],
+    ["Quelle belle cheminée !", "Du granit ! Les soirs de pluie, personne ne veut plus la quitter."]
+   ]
+  },
+  {
+   "id": "colin",
+   "who": 67,
+   "place": "ouest",
+   "from": [-23.2, -9.9],
+   "name": "Frère Colin",
+   "role": "convers, à la cuisine",
+   "voice": "Guillaume",
+   "greeting": "Ah, des bras ! Non ? Alors ne reste pas devant le feu.",
+   "choices": [
+    ["Qu’y a-t-il à manger ?", "Fèves, pain et poisson du vivier. Pas de viande : la Règle la garde aux malades."],
+    ["À quoi servent les deux passe-plats ?", "L’un donne sur le réfectoire, l’autre dehors : par là, nous nourrissons les pauvres."],
+    ["Cela sent bien bon.", "Dis-le au lecteur : il mange après tout le monde, le malheureux !"]
+   ]
+  },
+  {
+   "id": "gilles",
+   "who": 61,
+   "place": "ouest",
+   "name": "Gilles",
+   "role": "valet, au cellier",
+   "voice": "Peter",
+   "greeting": "Attention à la marche ! Je cherche les poires, on les a mises derrière les pois.",
+   "choices": [
+    ["Que garde-t-on ici ?", "Le grain, le vin, l’huile, les pommes. De quoi tenir jusqu’aux prochaines moissons."],
+    ["Qui a la clef ?", "Le cellérier. Un homme doux, dit la Règle. Doux, mais avec une grosse clef."],
+    ["Des souris ?", "Moins depuis le chat. Il est le seul ici qui mange de la viande."]
+   ],
+   "farewell": "Dieu vous garde, mon frère."
+  },
+  {
+   "id": "joffroy",
+   "who": 62,
+   "place": "ouest",
+   "name": "Joffroy",
+   "role": "voyageur, près du feu",
+   "voice": "Maxime",
+   "greeting": "Ne vous dérangez pas, mon frère, je sèche. Il pleuvait depuis Pouzauges.",
+   "choices": [
+    ["Es-tu bien reçu ?", "On m’a lavé les pieds ! À moi ! Je ne savais plus où les mettre."],
+    ["Où vas-tu ?", "Vendre du drap à la foire. Si je quitte ce feu un jour."]
+   ],
+   "farewell": "Priez pour nous, mon frère."
+  },
+  {
+   "id": "ermeline",
+   "who": 63,
+   "place": "ouest",
+   "name": "Ermeline",
+   "role": "voyageuse, à l’hôtellerie",
+   "voice": "Maevys",
+   "greeting": "Mon mari se repose et moi, je veille sur les sacs. C’est toujours ainsi.",
+   "choices": [
+    ["Venez-vous de loin ?", "De Montaigu. Nous allons prier au tombeau de saint Hilaire, à Poitiers."],
+    ["Avez-vous bien dormi ?", "Très bien. Une paillasse propre et personne qui chante faux. Enfin, jusqu’à minuit."]
+   ],
+   "farewell": "Dieu vous garde, mon frère."
+  },
+  {
+   "id": "robin",
+   "who": 64,
+   "place": "ouest",
+   "name": "Robin",
+   "role": "pèlerin, à l’hôtellerie",
+   "voice": "Nicolas",
+   "greeting": "Dieu vous garde, mon frère ! Vous n’auriez pas un peu de suif pour mes souliers ?",
+   "choices": [
+    ["As-tu fait beaucoup de route ?", "Douze jours. J’ai usé deux bâtons et une bonne dizaine de chansons."],
+    ["Chante-m’en une.", "Ici ? Elles ne sont pas toutes pour vos oreilles, mon frère."]
+   ],
+   "farewell": "Priez pour nous, mon frère."
+  },
+  {
+   "id": "germain",
+   "who": 65,
+   "place": "ouest",
+   "name": "Frère Germain",
+   "role": "portier, à l’entrée",
+   "voice": "Guillaume",
+   "greeting": "Ton nom, d’où tu viens, et ce que tu apportes. Ah, c’est toi, mon frère. Passe.",
+   "choices": [
+    ["Qui entre par ici ?", "Tout le monde. Je réponds « Dieu soit loué » et j’ouvre, même la nuit."],
+    ["Pourquoi tout noter ?", "Pour savoir combien de bols il faut ce soir. Hier, onze. Et un âne."]
+   ]
+  },
+  {
+   "id": "huet",
+   "who": 66,
+   "place": "ouest",
+   "name": "Huet",
+   "role": "fermier, il attend à la porterie",
+   "voice": "Peter",
+   "greeting": "J’apporte la redevance : six poules et un sac de blé. Les poules sont restées dehors.",
+   "choices": [
+    ["Est-ce lourd à payer ?", "Certaines années. Les moines attendent, eux. D’autres maîtres n’attendent pas."],
+    ["Où est ta ferme ?", "Du côté des Herbiers. Une heure à pied, deux avec les poules."]
+   ],
+   "farewell": "Priez pour nous, mon frère."
+  },
+  {
+   "id": "pascal",
+   "who": 68,
+   "place": "ouest",
+   "name": "Frère Pascal",
+   "role": "convers, à la cuisine",
+   "voice": "Maxime",
+   "greeting": "Tu tiens ce couteau ? Non ? Alors tiens ta langue, je compte les bols.",
+   "choices": [
+    ["Combien de bouches ?", "Les moines, les convers, les hôtes, les pauvres. Et le chat du cellier."],
+    ["Quel est ton meilleur plat ?", "La soupe aux herbes. Frère Colin dit que c’est la sienne. Nous en avons parlé en confession."]
+   ]
+  },
+  {
+   "id": "josselin",
+   "who": 83,
+   "place": "dehors",
+   "name": "Frère Josselin",
+   "role": "convers, au jardin",
+   "voice": "Peter",
+   "greeting": "Dieu te garde ! Attention, tu marches sur mes poireaux.",
+   "choices": [
+    ["Que fais-tu pousser ?", "Choux, fèves, poireaux, et la sauge pour les malades. La terre est bonne, près de l’étang."],
+    ["À quoi sert l’étang ?", "C’est notre vivier. Le ruisseau le remplit, et le carême le vide !"],
+    ["Repose-toi un peu, mon frère.", "Quand la cloche sonnera. Prier et travailler, voilà toute notre vie."]
+   ]
+  },
+  {
+   "id": "perrine",
+   "who": 81,
+   "place": "dehors",
+   "name": "Perrine",
+   "role": "au passe-plat des pauvres",
+   "voice": "Emilie",
+   "greeting": "Bonjour, mon frère. J’attends le pain, comme tous les jours.",
+   "choices": [
+    ["Viens-tu de loin ?", "D’Ardelay, à pied. Avec deux petits au logis, on ne compte pas ses pas."],
+    ["Que te donne-t-on ?", "Du pain, parfois de la soupe. Par ce trou dans le mur, sans jamais voir qui donne."],
+    ["Que Dieu te garde.", "Qu’il vous garde aussi. Sans les moines, l’hiver serait bien long."]
+   ],
+   "farewell": "Allez en paix."
+  },
+  {
+   "id": "jeanne",
+   "who": 87,
+   "place": "dehors",
+   "from": [-21.2, -18.6],
+   "name": "Jeanne",
+   "role": "lavandière, au sud de l’abbaye",
+   "voice": "Maevys",
+   "greeting": "Reculez, mon frère, ça éclabousse !",
+   "choices": [
+    ["Que laves-tu là ?", "Les draps des voyageurs. De la cendre, de l’eau, et du courage !"],
+    ["Entres-tu parfois dans le cloître ?", "Jamais de la vie ! La clôture, c’est pour les moines. Moi, je reste dehors."],
+    ["Ton travail est rude.", "Moins que de se lever la nuit pour chanter ! Moi, je dors, à matines."]
+   ],
+   "farewell": "Allez en paix."
+  },
+  {
+   "id": "fulgent",
+   "who": 69,
+   "place": "dehors",
+   "name": "Frère Fulgent",
+   "role": "convers, il balaie devant la porte",
+   "voice": "Nicolas",
+   "greeting": "Je balaie les feuilles. Le vent les rapporte. Nous sommes tous les deux très réguliers.",
+   "choices": [
+    ["Es-tu souvent dehors ?", "Toujours. Je vois passer tout le pays, sans jamais quitter mon balai."],
+    ["Qui est passé aujourd’hui ?", "Un pèlerin, une charrette, et un évêque. Non, pardon : un marchand bien habillé."]
+   ]
+  },
+  {
+   "id": "thomas",
+   "who": 70,
+   "place": "dehors",
+   "name": "Thomas",
+   "role": "charretier, devant l’abbaye",
+   "voice": "Guillaume",
+   "greeting": "Du foin pour l’étable ! Vous tombez bien, mon frère, vous avez deux bras.",
+   "choices": [
+    ["D’où vient ce foin ?", "Des prés du bas. Il est sec, je l’ai rentré la veille de l’orage."],
+    ["Et ton âne ?", "Il a un avis sur tout. Demandez-lui, il vous écoutera mieux que moi."]
+   ],
+   "farewell": "Priez pour nous, mon frère."
+  },
+  {
+   "id": "renaud",
+   "who": 71,
+   "place": "dehors",
+   "name": "Renaud",
+   "role": "pèlerin, sur le chemin",
+   "voice": "Peter",
+   "greeting": "Enfin des murs ! Est-ce bien ici, la Grainetière ?",
+   "choices": [
+    ["Oui, tu y es.", "Dieu soit béni. Dans la forêt, j’ai marché une heure derrière un clocher qui bougeait."],
+    ["Que cherches-tu ?", "Un toit et une soupe. Et si l’on m’offre une prière, je ne dirai pas non."]
+   ],
+   "farewell": "Dieu vous garde, mon frère."
+  },
+  {
+   "id": "eloi",
+   "who": 73,
+   "place": "dehors",
+   "name": "Éloi",
+   "role": "berger, près de l’enclos",
+   "voice": "Maxime",
+   "greeting": "Doucement, mon frère, la grise est peureuse.",
+   "choices": [
+    ["À qui sont ces bêtes ?", "À l’abbaye. La laine pour les coules, le lait pour le fromage, la peau pour les livres."],
+    ["Y a-t-il des loups ?", "Dans la forêt, au sud. L’hiver, on les entend répondre à vos matines."]
+   ],
+   "farewell": "Dieu vous garde, mon frère."
+  },
+  {
+   "id": "martial",
+   "who": 80,
+   "place": "dehors",
+   "name": "Martial",
+   "role": "journalier, au passe-plat des pauvres",
+   "voice": "Nicolas",
+   "greeting": "C’est mon tour après la dame. On ne se bouscule pas, ici.",
+   "choices": [
+    ["As-tu du travail ?", "À la moisson, oui. Le reste de l’année, je viens voir ce trou dans le mur."],
+    ["Que feras-tu cet hiver ?", "Du bois, si l’on veut de moi. Dites un mot au cellérier, mon frère."]
+   ],
+   "farewell": "Priez pour nous, mon frère."
+  },
+  {
+   "id": "fiacre",
+   "who": 82,
+   "place": "dehors",
+   "name": "Frère Fiacre",
+   "role": "convers, au potager",
+   "voice": "Guillaume",
+   "greeting": "Recule d’un pas… Merci. Tu étais sur les fèves.",
+   "choices": [
+    ["Comment va la récolte ?", "Bien. Les limaces aussi, elles te remercient."],
+    ["Travailles-tu par tous les temps ?", "Prier et bêcher ne craignent pas la pluie. Mes genoux, si."]
+   ]
+  },
+  {
+   "id": "landry",
+   "who": 84,
+   "place": "dehors",
+   "name": "Frère Landry",
+   "role": "convers, au potager",
+   "voice": "Peter",
+   "greeting": "Tu entends ? Le ruisseau. Sans lui, pas de jardin, et pas de carême.",
+   "choices": [
+    ["D’où vient l’eau ?", "De la fontaine de Boulocheau. Elle ne tarit jamais, même au mois d’août."],
+    ["Que plantes-tu là ?", "De l’ail. Il éloigne les vers, la fièvre et les bavards."]
+   ]
+  },
+  {
+   "id": "lambert",
+   "who": 85,
+   "place": "dehors",
+   "name": "Frère Lambert",
+   "role": "convers, près de l’abreuvoir",
+   "voice": "Maxime",
+   "greeting": "Les bêtes ont bu, le bois est rentré. Il ne manque que toi pour porter la fourche.",
+   "choices": [
+    ["Qui fend tout ce bois ?", "Moi. Il chauffe deux fois : quand on le fend, et quand on le brûle."],
+    ["Où loge le bétail ?", "Dans les granges, de l’autre côté du chemin. Avec la forge et le pressoir."]
+   ]
+  },
+  {
+   "id": "marcel",
+   "who": 86,
+   "place": "dehors",
+   "name": "Frère Marcel",
+   "role": "convers, il porte les légumes",
+   "voice": "Nicolas",
+   "greeting": "Des choux pour la cuisine. Demain ? Des choux aussi.",
+   "choices": [
+    ["Ton panier est plein.", "La terre est généreuse. C’est mon dos qui l’est moins."],
+    ["Travailles-tu en silence ?", "Oui. Les choux m’y aident beaucoup."]
+   ]
+  },
+  {
+   "id": "lucas",
+   "who": 88,
+   "place": "dehors",
+   "name": "Lucas",
+   "role": "garçon de ferme, au poulailler",
+   "voice": "Guillaume",
+   "greeting": "Petit, petit, petit ! Ah, pardon, mon frère, ce n’était pas pour vous.",
+   "choices": [
+    ["Combien as-tu de poules ?", "Huit. Neuf hier. Le renard sait compter aussi bien que moi."],
+    ["Pondent-elles bien ?", "Oui, sauf pendant le carême, où l’on n’a pas le droit d’y toucher. Là, elles pondent sans arrêt !"]
+   ],
+   "farewell": "Priez pour nous, mon frère."
+  },
+  {
+   "id": "gabriel",
+   "who": 97,
+   "place": "dehors",
+   "name": "Frère Gabriel",
+   "role": "moine, sur le chemin de l’est",
+   "voice": "Peter",
+   "greeting": "Je marche jusqu’à l’étang et je reviens. Le chapitre me fait mal à la tête.",
+   "choices": [
+    ["Que voit-on d’ici ?", "Le chevet, ses arrondis de granit. Le matin, le soleil les allume un par un."],
+    ["Et l’étang ?", "Des carpes, des grenouilles, et le silence. Les grenouilles n’ont pas signé la Règle."]
+   ]
+  }
+ ]
 }

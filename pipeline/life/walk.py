@@ -1,4 +1,5 @@
-"""Where one can walk in the rebuilt abbey: the height of the floor under each step, nothing where a wall, a table or a hedge stands.
+"""Where one can walk in the rebuilt abbey: the height of the floor under each step, nothing where a wall, a table or a hedge stands;
+and what each step falls on.
 
   python3 walk.py <unpacked scene> <newp> <eglise.json> <ground.bin> <leaf.bin> <rooms.f32> <cast.json> <out.bin> [picture.png]
 The first four as for cast.py; leaf.bin: the leaves of scene.bin, 20 bytes each; rooms.f32: from rooms.mjs;
@@ -167,7 +168,39 @@ low = float(np.floor(smooth[free].min() * 10) / 10)
 print('walkable m2', free.sum() * STEP ** 2, 'from', smooth[free].min().round(2), 'to', smooth[free].max().round(2))
 scale = .04
 grid = np.where(free, np.clip(np.round((smooth - low) / scale), 0, 254) + 1, 0).astype('u1')
-grid.tofile(out)
+# What is underfoot, and how much the place rings: for the sound of the steps (see steps.js).
+SURFACES = ('stone', 'tile', 'wood', 'gravel', 'grass', 'soil', 'straw')
+kinds = np.concatenate([np.zeros(n1, 'u1'), np.fromfile(unpacked / 'church.v', 'u1').reshape(-1, 16)[:, 9], np.fromfile(newp / 'v.bin', 'u1').reshape(-1, 16)[:, 9], np.zeros(len(gv), 'u1')])
+corner = np.concatenate([F[:, 0], cf[:, 0] + n1, nf[:, 0] + n2, gf[:, 0] + n3])
+j, i = np.nonzero(free)
+spot = np.stack([*at(i, j), floor[j, i]], 1)
+hit = scene.cast_rays(o3d.core.Tensor(np.concatenate([spot + [0, 0, .3], np.broadcast_to([0, 0, -1.], spot.shape)], 1).astype('f4')))['primitive_ids'].numpy().astype('i8')
+hit = corner[np.minimum(hit, len(corner) - 1)]
+under = np.zeros(len(spot), 'u1')
+for of, name in ((13, 'tile'), (15, 'wood'), (20, 'straw'), (18, 'straw'), (19, 'straw'), (28, 'straw'), (22, 'soil'), (23, 'soil')):
+    under[kinds[hit] == of] = SURFACES.index(name)
+k = np.arange(64) + .5
+z = 1 - 1.15 * k / 64
+sky = np.stack([np.sqrt(1 - z * z) * np.cos(2.399963 * k), np.sqrt(1 - z * z) * np.sin(2.399963 * k), z], 1)
+coarse = np.unique((j // 4) * WIDE + i // 4, return_index=True, return_inverse=True)
+some = spot[coarse[1]] + [0, 0, 1.6]
+far = np.stack([rays(some, np.broadcast_to(d, some.shape)) for d in sky], 1)
+shut_in, over = np.isfinite(far).mean(1), np.isfinite(far[:, sky[:, 2] > .75]).mean(1)
+room = np.minimum(far, 25).mean(1)
+# 0: under the sky, 1: a room, 2: a gallery or a hall, 3: the church.
+ring = np.where((shut_in < .72) | (over < .7), 0, np.where(room > 8.3, 3, np.where(room > 4, 2, 1)))
+ring = ring[coarse[2].ravel()]
+u, v = spot[:, 0], spot[:, 1]
+lawn = (u > -15.6) & (u < 8.4) & (v > .2) & (v < 26.3)
+x, y, _ = xy(spot).T
+bare = g[np.clip(((y + 39.9) / .2).round().astype(int), 0, 474), np.clip(((x + 49.9) / .2).round().astype(int), 0, 499), 8]
+soft = ((hit >= n3) | (lawn & (u > -14.6))) & (ring == 0)
+under[soft] = np.where(lawn[soft] | (bare[soft] < 90), SURFACES.index('grass'), SURFACES.index('gravel'))
+np.savez('under.npz', i=i, j=j, under=under, ring=ring)
+ground_kind = np.zeros((DEEP, WIDE), 'u1')
+ground_kind[j, i] = 1 + under + 8 * ring
+print('underfoot, m2', {name: int((under == k).sum() * STEP ** 2) for k, name in enumerate(SURFACES)}, 'rings, m2', (np.bincount(ring, minlength=4) * STEP ** 2).astype(int))
+out.write_bytes(grid.tobytes() + ground_kind.tobytes())
 # How far each one who keeps still can be seen from, tenths of a metre in each of these directions.
 WAYS, FAR = 24, 3.5
 cast = json.loads(people.read_text())
