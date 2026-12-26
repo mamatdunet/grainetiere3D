@@ -27,9 +27,11 @@ bool combles(vec2 q,float z){return q.x>3.&&q.y<-2.6&&(q.x<13.1?q.y>-15.&&z>4.85
 bool haut(vec2 q,float z){if(z>4.72&&q.x>12.&&q.x<15.4&&q.y>-15.&&q.y<-13.5)return true;float a=length(q-vec2(-31.4,-16.5));return (a<6.4&&z>(a>4.3?7.3:8.2))||(z>4.35&&(q.x>22.4||q.y<-13.1)&&length(q-vec2(25.6,-13.3))<5.)||(z>4.4&&((q.x>-21.4&&q.x<12.5&&q.y>-3.95&&q.y<-1.5)||(q.x>9.5&&q.x<13.&&q.y>-3.95&&q.y<20.4)))||(q.x>10.9&&q.x<26.4&&q.y>-15.&&q.y<20.4&&z>max(4.4,min(.4178*q.x+.029*q.y+.2424,7.97-.44*(q.x-18.3))-.35));}
 vec2 masq2(vec3 p){if(restit<.5||p.z<-3.)return vec2(0.);vec2 q=enUV(p.xy);if((restit==2.||restit>4.5)&&angle(q,p.z))return vec2(q.x>-16.6&&q.y<25.?.6:1.,0.);if(restit>4.5&&(combles(q,p.z)||haut(q,p.z)))return vec2(1.,0.);
  if(restit>3.5&&ouest(q,p.z))return vec2(q.x>-30.05-.0235*(q.y+11.)?1.:.5,0.);vec2 du=restit>4.5?vec2(1.):vec2(bat(q,.4)==restit,bat(q,0.)==restit);vec2 t=(q-vec2(-27.5,-16.5))/vec2(63.,70.);return t.x>0.&&t.y>0.&&t.x<1.&&t.y<1.?textureLod(masque,t,0.).rg*du:vec2(0.);}
+// The garth of the rebuilt abbey: a lawn, without today's path across it.
+bool preau(vec2 q){return restit>4.5&&q.x>-15.6&&q.x<8.4&&q.y>.2&&q.y<26.3;}
 // The big trees hide the front of the west range: when it stands, they grow 38 m further west.
-// Those before the refectory go underground when everything stands.
-vec3 recule(vec3 p){vec2 q=enUV(p.xy);if(restit>4.5&&q.x>-25.&&q.x<6.&&q.y<-20.&&q.y>-50.&&p.z>1.)return p-vec3(0.,0.,90.);return restit>3.5&&q.x<(p.z>2.?-25.5:-27.2)&&q.x>-58.&&q.y>(q.x<-39.?-22.:q.x<-36.5?-13.:-7.)&&q.y<37.?p+vec3(-35.93,12.37,0.):p;}
+// Those before the refectory go underground when everything stands, and so do the bushes of today's garden in the garth.
+vec3 recule(vec3 p){vec2 q=enUV(p.xy);if(preau(q)&&(length(q-vec2(-10.8,10.5))<4.8||length(q-vec2(-.8,15.8))<2.))return p-vec3(0.,0.,90.);if(restit>4.5&&q.x>-25.&&q.x<6.&&q.y<-20.&&q.y>-50.&&p.z>1.)return p-vec3(0.,0.,90.);return restit>3.5&&q.x<(p.z>2.?-25.5:-27.2)&&q.x>-58.&&q.y>(q.x<-39.?-22.:q.x<-36.5?-13.:-7.)&&q.y<37.?p+vec3(-35.93,12.37,0.):p;}
 float masq(vec3 p){return masq2(p).r;}
 bool debris(vec3 p){vec2 q=enUV(p.xy);return (restit==3.||restit>4.5)&&p.z>1.5&&q.x>-21.4&&q.x<4.3&&q.y>-20.&&q.y<-15.;}
 bool vide(vec3 p){for(int i=0;i<creuxN;i++){vec4 q=creux[i]*vec4(p,1.);if(abs(q.z)<1.&&(q.w>.5?dot(q.xy,q.xy)<1.:max(abs(q.x),abs(q.y))<1.))return true;}return false;}
@@ -52,7 +54,7 @@ if(M>9){vec4 f=faces[(M-10)*2],g=faces[(M-10)*2+1];T=(g.xy+vec2(dot(enUV(P.xy)-f
 
 export const SURFACE_FRAGMENT = /* glsl */ `in vec3 P,N,A,B;in vec2 T;flat in int M,K;uniform sampler2D murs,pierre;out vec4 o;
 float fb(vec3 p,float s,float fp){float r=0.,a=.55;for(int i=0;i<3;i++){float k=clamp(1.4-2.2*fp*s,0.,1.);if(k<=0.)break;r+=a*k*(vn(p*s)-.5);s*=2.13;a*=.6;}return r*2.;}
-void main(){vec2 mq=masq2(P);if((M!=3&&K==0&&vide(P))||debris(P)||mq.r>(M==5?.75:.24)||(mq.g>.5&&M>3))discard;vec3 n=normalize(N);float fp=length(P-cam)*pas0,k=1.,b=0.;vec3 a=A;
+void main(){vec2 mq=masq2(P);if((M!=3&&K==0&&vide(P))||debris(P)||mq.r>(M==5?.75:.24)||(mq.g>.5&&M>3))discard;vec3 n=normalize(N);float fp=length(P-cam)*pas0,k=1.,b=0.;vec3 a=A;if(M==5&&preau(enUV(P.xy)))a=mix(a,vec3(.128,.185,.04),max(smoothstep(.045,.07,a.b),1.-smoothstep(.015,.04,a.g-a.r)));
  if(M<=0){
   // The real masonry: its own on the walls drawn straight, a sample of it on the others, laid along the abbey's axes.
   vec2 w=enUV(P.xy),m=abs(enUV(n.xy));float t;
@@ -110,7 +112,7 @@ export const TREE_FRAGMENT = /* glsl */ `in vec3 P;flat in vec3 C;out vec4 o;voi
 `;
 
 export const GRASS_VERTEX = /* glsl */ `in vec3 position;in vec4 r;uniform mat4 viewMatrix,projectionMatrix;uniform sampler2D sol,teinte;uniform float R;out vec3 P,C;
-void main(){vec2 g=cam.xy+mod(r.xy*R-cam.xy,R)-R*.5;vec2 t=(g-vec2(-50.,-40.))/vec2(100.,95.);vec4 e=texture(teinte,t);float d=distance(g,cam.xy),k=clamp((R*.5-d)/(R*.22),0.,1.)*step(e.a,.05+r.z*.5)*step(abs(cam.z-1.6-texture(sol,t).r),6.);
+void main(){vec2 g=cam.xy+mod(r.xy*R-cam.xy,R)-R*.5;vec2 t=(g-vec2(-50.,-40.))/vec2(100.,95.);vec4 e=texture(teinte,t);if(preau(enUV(g)))e.a=min(e.a,.04);float d=distance(g,cam.xy),k=clamp((R*.5-d)/(R*.22),0.,1.)*step(e.a,.05+r.z*.5)*step(abs(cam.z-1.6-texture(sol,t).r),6.);
  float an=r.w*6.283,h=(.045+.05*r.z)*k;vec2 w=vec2(cos(an),sin(an))*position.x*.0065*k,l=vec2(sin(an*3.7),cos(an*5.1))*h*.45;P=vec3(g+w+l*position.z,texture(sol,t).r-.01+h*position.z-(cache(vec3(g,0.))||vide(vec3(g,-1.9))?50.:0.));
  vec3 a=vec3(.12,.175,.036)*(.72+.58*fract(r.w*17.))*(.62+.62*position.z);C=a*(e.rgb*e.rgb*2.*CIEL+SOL*.8*ombreA(P+L*.06));gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}
 `;
