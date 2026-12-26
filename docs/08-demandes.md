@@ -10,7 +10,7 @@ Toutes les consignes écrites par le responsable du projet, dans l’ordre et mo
 
 Aucun mot de passe ni aucune clé ne figurait dans ces messages. Le recueil commence le 22 décembre 2026 : les demandes précédentes ont été faites dans d’autres conversations et n’y sont pas.
 
-Il y a 55 demandes et 28 feux verts. L’IA ne met rien en ligne sans feu vert.
+Il y a 56 demandes et 28 feux verts. L’IA ne met rien en ligne sans feu vert.
 
 ## 22 décembre 2026
 
@@ -374,3 +374,7 @@ Il y a 55 demandes et 28 feux verts. L’IA ne met rien en ligne sans feu vert.
 > Certains endroits semblent mal placés, au milieu des chemins. Pas sûr qu'il y avait des plantations dans le cloître - à vérifier.
 
 - Feu vert : « Fusionne et mets en prod »
+
+### 56
+
+> Crée un mode fpv où on incarne un moine qui peut se balader dans l'abbaye. Ajoute une capacité à discuter à l'oral avec les autres personnes avec choix multiples écrits côté questions / affirmations. Tu peux utiliser ElevenLabs avec le dernier modèle pour les voix, en français. S'il n'y a plus de crédit, dis-moi.

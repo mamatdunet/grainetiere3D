@@ -12,6 +12,7 @@ Le code tient dans ces fichiers :
 | [`app/src/color.js`](../app/src/color.js), `color-shaders.js`, `color-files.js` | 880 | Visite en couleurs |
 | [`app/src/church.js`](../app/src/church.js) | 125 | Église, galeries, réfectoire et aile ouest reconstitués |
 | [`app/src/people.js`](../app/src/people.js), `people-shaders.js` | 419 | Habitants inventés de l'abbaye reconstituée |
+| [`app/src/monk.js`](../app/src/monk.js), `dialogues.json` | 585 | Marche d'un moine dans l'abbaye reconstituée, conversations avec les habitants |
 | [`app/src/drone.js`](../app/src/drone.js) | 77 | Vol simulé en drone : position à chaque instant, bruit des moteurs |
 | [`app/src/gpu.js`](../app/src/gpu.js) | 42 | Envoi à la carte graphique, sans copie gardée dans la page |
 | [`app/historique.html`](../app/historique.html), `historique.css`, `historique.js` | 268 | Page « Historique », à `/historique` : les versions du site, date par date. Images dans `app/src/history/`, prises dans chaque version reconstruite depuis Git. La section `#atelier` montre les images de travail (`atelier-*.webp`) |
@@ -364,6 +365,19 @@ Un second modèle, en triangles, remplace les points par défaut. Le bouton « E
 - **Cadence :** la page se redessine jusqu'à 30 fois par seconde tant qu'une figure est en vue. Sinon, elle reste au repos comme avant. La mesure de fluidité en tient compte (`QUALITY.idle`).
 - **« Masquer les habitants » :** ce bouton apparaît dans l'abbaye reconstituée. Si l'appareil demande moins d'animations, les figures restent immobiles.
 
+### Dans la peau d'un moine : `monk.js`
+
+Une marche à hauteur d'homme (1,60 m) dans l'abbaye reconstituée. Le module et sa carte (`marche.bin`, 236 Ko) ne se chargent qu'avec ce mode.
+
+- **Marcher :** Z, Q, S, D ou ↑ ↓, Maj pour presser le pas, ← → pour tourner. Un clic dans l'image capture la souris pour tourner la tête, Échap la libère. Sur écran tactile, un rond à gauche pour marcher et un doigt pour regarder.
+- **Obstacles :** `Floor` donne la hauteur du sol tous les 10 cm, et rien là où se dresse un mur, une table ou une haie. Le moine glisse le long des obstacles et contourne les gens. Les marcheurs s'arrêtent devant lui. Les pièces privées d'aujourd'hui sont fermées.
+- **Parler :** à moins de 2,70 m d'une personne en vue, un bouton « Parler à… » apparaît (touche E). Huit personnages répondent de vive voix à trois questions ou affirmations écrites, au choix (touches 1 à 4). Leur réponse s'affiche aussi. Les autres répondent d'un signe, décrit par une phrase : le silence est de règle.
+- **« Qui rencontrer ? » :** la liste des huit personnages. Un clic mène auprès d'eux.
+- **Corps :** en baissant les yeux, on voit la coule du moine et son ombre (`people.embody`).
+- **Textes :** `dialogues.json`. `who` est le rang du personnage dans `cast.py` ; `from`, l'endroit où se placer quand un objet le cacherait. Les personnages et leurs paroles sont inventés. Les faits viennent des textes des lieux et de la Règle de saint Benoît.
+
+**Attention :** ajouter ou retirer quelqu'un au milieu de `cast.py` décale les rangs `who`. Changer une réplique demande un nouvel enregistrement, facturé.
+
 ### L'abbaye reconstituée : `church.js`
 
 Sa pierre a la teinte médiane des murs relevés et reprend leur vraie maçonnerie (`pierre.jpg`). Sous les galeries, la lumière du ciel est ramenée au même gris sur les quatre côtés.
@@ -417,6 +431,7 @@ Un enregistrement par lieu, fait pour durer autant que l'étape : une seconde de
 | `precharger=1` | Propose le préchargement. Budget porté à 16 M, curseur limité à 16. Ignoré sur écran tactile |
 | `lieu=<id>` | Ouvre l'accueil, puis la visite à ce lieu. L'adresse suit le lieu en cours (`showPlaceInAddress`) : il suffit de la copier pour le partager |
 | `drone=1` | Met le vol en drone en tête de l'accueil. Présent dans l'adresse pendant le vol |
+| `moine=1` | Met « Dans la peau d'un moine » en tête de l'accueil. Présent dans l'adresse pendant la marche |
 | `reconstitution=<id>` | Ouvre une partie reconstituée : par exemple `eglise`, `clocher`, `galeries`, `cellier` ou `refectoire` (liste `REBUILT`). Mène droit au lieu, sans passer par l'accueil. Avec `tout`, `lieu` précise l'endroit : `reconstitution=tout&lieu=cellier` (noms : `linkOf` dans `map-places.js`) |
 | `visite=libre` | Avec `lieu`, mène droit au lieu, en exploration libre. Ajouté à l'adresse quand on explore librement |
 | `detail=<millions>` | Fixe le budget de points, jusqu'à 40. Ignoré sur écran tactile. Désactive l'allègement |

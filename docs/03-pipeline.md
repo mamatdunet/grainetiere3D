@@ -27,6 +27,7 @@ Vue d'ensemble :
 | `split_church.mjs` | Range l'abbaye reconstituée par bâtiment et ajoute un muret entre le sol des galeries et le terrain actuel, une fois à chaque nouvel export | Local | `color/eglise.bin`, `eglise.json` |
 | `add_rebuilt.mjs` | Ajoute à l'abbaye reconstituée ce que bâtit `walls/` : aile ouest, angle des galeries, toit de Saint-Benoît, chambre des cloches ; après `split_church.mjs` | Local | `color/eglise.bin`, `eglise.json` |
 | `life/` | Fabrique les habitants de l'abbaye reconstituée. Voir [`life/README.md`](../pipeline/life/README.md) | Local | `color/gens.bin`, `gens.json`, `peaux.webp` |
+| `make_dialogues.py` | Enregistre les réponses des habitants (Eleven v4). Sans `--record`, compte seulement les caractères | Local | `dialogues/*.mp3` |
 | `make_voice.py` | Enregistre la voix off et la cale sur le parcours | Local | `voice/*.mp3` |
 | `make_photos.py` | Recadre et réduit les photos | Local | `photos/*.jpg`, `photos.json` |
 | `make_captions.py` | Date les sous-titres, les chiffres et les photos sur la voix | Local | `captions.json` |

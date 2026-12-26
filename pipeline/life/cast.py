@@ -94,7 +94,7 @@ who('bearer', (-9.7, 7.9), E, 'h_hood_beard', BROWN, '8b6a45', move={'to': [(-7.
 who('sit_book', (-3.9, 21.55), S, 'h_tonsure', act='read')
 who('sit_rest', (4.84, 6.4), W, 'h_beard', act='rest')
 # ---- the west range
-who('reader', (-27.0, 10.42), S, 'h_beard', BROWN, act='read')
+who('reader', (-27.8, 1.0), E, 'h_beard', BROWN, act='read')
 who('bearer', (-24.6, 26.6), E, 'h_coif', GREY, act='stand')
 who('sit_rest', (-23.95, 4.0), E, 'h_hat', '5b4a3a', act='rest')
 who('woman', (-23.7, 1.25), 150, 'h_veil', '3f4f5c', act='stand')
