@@ -4,7 +4,7 @@ Le code tient dans ces fichiers :
 
 | Fichier | Lignes | Contenu |
 | --- | --- | --- |
-| [`app/src/main.js`](../app/src/main.js) | 3 204 | Rendu, caméra, visite, ciel, interface |
+| [`app/src/main.js`](../app/src/main.js) | 3 496 | Rendu, caméra, visite, ciel, interface |
 | [`app/src/cloud.js`](../app/src/cloud.js) | 692 | Octree, sélection, chargement, filtres, mémoire |
 | [`app/src/music.js`](../app/src/music.js) | 101 | Lecteur audio |
 | [`app/src/voice.js`](../app/src/voice.js) | 67 | Voix off de la visite guidée |
@@ -252,11 +252,11 @@ Si le navigateur refuse son espace de stockage (navigation privée, cache abîm�
 
 ### Accueil
 
-Un clic suffit : « Visite guidée », en couleurs, avec la voix et sans musique, ou « Explorer librement ». Le reste se règle ensuite avec les boutons. Ce clic sert aussi à autoriser le son, ce que les navigateurs exigent. Avec un casque, un troisième bouton ouvre la visite dedans.
+Un clic suffit : « Visite guidée » en premier, en couleurs, avec la voix et sans musique, puis les autres visites en plus petit. Le reste se règle ensuite dans le menu. Ce clic sert aussi à autoriser le son, ce que les navigateurs exigent. Avec un casque, un bouton de plus ouvre la visite dedans.
 
 La visite guidée attend les couleurs 10 s au plus (`COLOR_HEAD_START`), pour que le vol d'ouverture se fasse en couleurs. Un visiteur qui se déplace entre-temps n'est pas interrompu.
 
-« Menu principal », dans la barre et pendant le vol, ramène à cet écran (`openMenu`) : le vol, la visite et l'abbaye reconstituée s'arrêtent. La visite guidée retient l'étape où elle en était et propose de reprendre là ou au début.
+« Accueil », en bas du menu, ramène à cet écran (`openWelcome`) : le vol, la visite et l'abbaye reconstruite s'arrêtent. La visite guidée retient l'étape où elle en était et propose de reprendre là ou au début.
 
 ### Prendre la main : `takeOver`, `resumeTour`
 
@@ -268,27 +268,39 @@ Glisser dans l'image, se déplacer ou zoomer donne la caméra au visiteur (`tour
 
 Sur un appareil qui rame, le son avance plus vite que l'image. La caméra rattrape alors son retard, pour montrer ce qui est dit.
 
-### Commandes
+### La barre et le menu : `showMenu`, `setupVisits`
 
-| Élément | Fonction |
+Deux règles, les mêmes sur ordinateur et sur téléphone :
+
+- **La barre (`#bar`)** ne montre que ce qui sert à la visite en cours. Pendant la visite guidée : pause, avancement, lieu précédent et suivant. En exploration libre : « Aujourd'hui » ou « Reconstruite », et « Se rendre à ». La classe `touring` de la page choisit.
+- **Le menu (`#menu`)** contient tout le reste, en trois groupes : changer de visite, son et textes, image et vitesse. C'est un panneau au-dessus de son bouton sur ordinateur, une feuille en bas de l'écran sur téléphone. Il se ferme par la croix, Échap ou un clic dans l'image.
+
+Le même bouton « Menu » ouvre le même menu pendant le vol en drone et dans la peau du moine. Il n'y propose que les visites, car ces modes ont leurs propres boutons. La visite en cours est marquée (`aria-current`).
+
+Les réglages en oui ou non sont des interrupteurs (`.switch`) : leur nom ne change jamais, seul leur état change (`aria-pressed`).
+
+| Dans la barre | Fonction |
 | --- | --- |
-| `#tour` | Lancer la visite, ou la reprendre après avoir pris la main |
-| `#tour-pause` | Pause et reprise, aussi avec la barre d'espace |
-| `#tour-progress` | Barre de recherche, lieux précédent et suivant |
-| `.speed` | Vitesse de défilement, aussi à la molette ou avec + et − |
+| `#tour-pause`, `#tour-progress` | Pause et reprise, barre de recherche, lieux précédent et suivant |
+| `#tour-resume` | Revenir au guide après avoir pris la main ou quitté la visite |
+| `#whole-off`, `#whole` | L'abbaye d'aujourd'hui ou reconstruite, sans bouger si l'on est déjà en couleurs |
+| `#goto` | Se rendre à : vue d'ensemble, lieu de visite, partie reconstruite ou zone du relevé |
+| `#map-open` | Plan en grand, quand le petit n'a pas la place d'être affiché |
+| `#stations` | Au-dessus de la barre : positions de scanner de la zone, nommées selon leur place (`viewpointsOf`) |
+
+| Dans le menu | Fonction |
+| --- | --- |
+| `#visits` | Visite guidée, exploration libre, abbaye reconstruite, moine, drone, casque |
+| `#voice`, `#subtitles-toggle` | Voix off et sous-titres |
+| `#mute`, `#music-tools` | Musique. Le morceau et le volume apparaissent quand elle joue, sauf sur un écran tactile |
 | `#story-toggle` | Explications : texte court, texte détaillé à la demande. Le texte détaillé suspend la visite |
-| `#subtitles-toggle` | Sous-titres de la voix off |
-| `#mute`, `#music-open` | Musique |
-| `#guide-open` | Aide : visite de l'interface |
-| `.minimap` | Plan, position, direction du regard, parcours. En visite libre, mène au lieu cliqué (voir « Le plan ») |
-| `#map-open` | Ouvre le plan en grand quand le petit n'a pas la place d'être affiché |
-| `#color-quality` | Qualité de l'image en couleurs, visible en couleurs seulement |
-| `#goto` | Se rendre à : vue d'ensemble, lieu de visite ou zone du relevé |
-| `#stations` | Positions de scanner de la zone, nommées selon leur place (`viewpointsOf`) |
-| `#sky-box` | Lumière du ciel |
-| `#hide-traces` | Masquer silhouettes et trépieds |
-| `#fine-settings` | Profils, rendu, couleur (intensité ou hauteur), détail, taille des points, relief. Replié au départ sous 860 px de haut |
-| `#stats` | Points affichés, images/s, chargement. Hauteur réservée pour que le panneau ne bouge pas |
+| `#color`, `#color-quality` | Couleurs, et leur qualité sur ordinateur |
+| `#people` | Habitants, dans l'abbaye reconstruite seulement |
+| `.speed` | Vitesse, aussi à la molette ou avec + et − |
+| `#sky-box`, `#hide-traces`, `#fine-settings` | Dans le relevé laser seulement : lumière du ciel, silhouettes et trépieds, réglages fins repliés (profils, rendu, points, `#stats`) |
+| `#guide-open`, `#menu-open`, `#credits-open` | Aide, accueil, crédits |
+
+Sur un écran étroit, tablette droite comprise, l'avancement ou « Se rendre à » occupe sa propre ligne, au-dessus des boutons.
 
 ### Profils (`PROFILES`)
 
@@ -306,7 +318,7 @@ Centré à l'écran pendant 5 s (`PLACE_TITLE_CENTERED`), puis décalé en haut 
 
 ### Aide : `GUIDE_STEPS`, `setupGuide`
 
-Seize fenêtres au plus pointent chacune une commande, et celles qui ne sont pas à l'écran sont sautées. L'aide met la visite en pause et la relance en sortant. Le bouton attire l'attention jusqu'à la première ouverture (`localStorage.guideSeen`).
+Six fenêtres au plus pointent les commandes toujours visibles, et celles qui ne sont pas à l'écran sont sautées. Le menu, lui, se passe d'explication. L'aide met la visite en pause et la relance en sortant.
 
 ### Où est-on : `placeAt`, `watchPlace`
 
@@ -332,7 +344,7 @@ Le lieu courant est celui du point de parcours le plus proche, ou de la station 
 
 - **Lieux :** `MAP_PLACES` donne, pour l'abbaye d'aujourd'hui et pour la reconstituée, l'emprise de chaque lieu dans l'axe des bâtiments, d'après le plan du laser. Son contour sur le plan est l'enveloppe de ce bloc (`drawPlaces`) ; les plus proches passent devant.
 - **Choisir :** au survol, le lieu s'éclaire et son nom s'affiche ; un clic y mène. Au doigt, un premier appui montre le nom et « Y aller » confirme. Pendant la visite guidée, le plan ne mène nulle part, pour qu'un clic égaré ne l'interrompe pas.
-- **Curseur Aujourd'hui / Reconstruite :** il ne change que le plan. Le monde affiché change au clic sur un lieu. À l'inverse, le plan suit quand l'abbaye reconstituée se dresse.
+- **Curseur Aujourd'hui / Reconstruite :** sur le plan en grand seulement. Il ne change que le plan ; le monde affiché change au clic sur un lieu. Le petit plan montre toujours l'abbaye affichée, que l'on change dans la barre.
 - **Arrivée :** `view` quand il est donné, sinon le début de l'étape de la visite. La sacristie, le réfectoire des moines et la tour de défense n'existent que dans les points : le plan reconstitué y mène dans l'abbaye d'aujourd'hui (`asToday`).
 - **En grand :** le même plan, déplacé dans une fenêtre (`#map-dialog`).
 
@@ -366,7 +378,7 @@ Un second modèle, en triangles, remplace les points par défaut. Le bouton « E
 - **Mouvement :** calculé dans le shader (`people-shaders.js`), d'après l'heure et le métier de chacun. Un marcheur suit un chemin échantillonné tous les 35 cm.
 - **Lumière :** six valeurs par lieu, calculées d'avance, une ombre portée autour de l'œil et une tache sombre sous les pieds.
 - **Cadence :** la page se redessine jusqu'à 30 fois par seconde tant qu'une figure est en vue. Sinon, elle reste au repos comme avant. La mesure de fluidité en tient compte (`QUALITY.idle`).
-- **« Masquer les habitants » :** ce bouton apparaît dans l'abbaye reconstituée. Si l'appareil demande moins d'animations, les figures restent immobiles.
+- **« Habitants » :** cet interrupteur apparaît dans le menu, dans l'abbaye reconstruite. Si l'appareil demande moins d'animations, les figures restent immobiles.
 
 ### Dans la peau d'un moine : `monk.js`
 
@@ -416,7 +428,7 @@ Un vol simulé, vu par la caméra d'un drone de course : un tour dans l'abbaye d
 
 ### Pause : `pauseTour`
 
-Un bouton toujours visible, à gauche de la barre d'avancement, sur ordinateur comme sur téléphone, et la barre d'espace. Il arrête le récit même quand le visiteur a pris la main. Pendant que le guide marche, le bouton « Lancer la visite » s'efface.
+Un bouton toujours visible, à gauche de la barre d'avancement, sur ordinateur comme sur téléphone, et la barre d'espace. Il arrête le récit même quand le visiteur a pris la main.
 
 ### Voix off : `voice.js`
 
