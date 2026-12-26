@@ -10,7 +10,7 @@ import {
 } from './color-shaders.js';
 import { Church } from './church.js';
 import { COLOR_ROOMS, FILES } from './color-files.js';
-import { makeIndex, sendPicture, sendVertices, UNIT_SPHERE } from './gpu.js';
+import { forgetPlaces, sendIndex, sendPicture, sendVertices, UNIT_SPHERE, unpackIndex, unpackVertices } from './gpu.js';
 
 const GROUND_FILE_BYTES = 2_256_250;
 
@@ -46,6 +46,10 @@ const ROOM_OUTSIDE = 0xccd6d1;
 const MAX_HOLES = 20;
 const MAX_FACES = 32;
 const LIGHT_PHOTOS = '-2048';
+// A phone only holds the open rooms close to the eye. In metres: from where one is loaded, from where it is let go, and
+// how much closer another must be to take its place.
+const ROOMS_NEAR = { reach: 9, leave: 14, closer: 2, most: 2 };
+const RETRY = 10_000;
 const JUMP = 3;
 const NEAR = 0.12;
 const FAR = 4000;
@@ -62,11 +66,17 @@ const GRASS = { light: [26_000, 11], usual: [95_000, 17], fine: [230_000, 23] };
 const pause = () => new Promise((resolve) => { setTimeout(resolve, 0); });
 
 export class ColorScene {
-  constructor(renderer, { sun, light = false, onChange = () => {} }) {
+  constructor(renderer, { sun, light = false, frugal = false, onChange = () => {} }) {
     this.renderer = renderer;
     // Towards the sun, once and for all: its shadows are computed a single time.
     this.sun = sun;
+    // light: for a phone, which holds what is close and what is asked for, no more. frugal: the page has already been
+    // closed for want of memory, so even less.
     this.light = light;
+    this.frugal = frugal;
+    this.plans = null;
+    this.fetching = false;
+    this.retryAt = 0;
     this.onChange = onChange;
     this.progress = 0;
     this.ready = false;
@@ -91,7 +101,7 @@ export class ColorScene {
     this.church = null;
     this.standing = null;
     // The people of the rebuilt abbey: whether they are wanted, whether they stay still, whether one in sight moves.
-    this.peopled = true;
+    this.peopled = !frugal;
     this.steady = false;
     this.alive = false;
     // Drawn for them alone, at a slower pace.
@@ -114,6 +124,10 @@ export class ColorScene {
     this.loading ??= this.build().then(() => {
       this.ready = true;
       const failed = (error) => console.error('salles en couleurs', error);
+      if (this.light) {
+        this.readPlans().catch(failed);
+        return;
+      }
       // The rebuilt parts before the open rooms: the visit needs them sooner.
       this.loadRooms(false).catch(failed)
         .then(() => this.loadChurch()).catch((error) => console.error('église reconstituée', error))
@@ -122,6 +136,8 @@ export class ColorScene {
       console.error('couleur', error);
       this.failed = true;
       this.loading = null;
+      forgetPlaces();
+      this.scene.traverse(({ geometry }) => geometry?.dispose());
       this.scene.clear();
       this.shadows.clear();
     }).finally(() => this.onChange());
@@ -134,30 +150,42 @@ export class ColorScene {
       if (!response.ok) throw new Error(`scene.json : ${response.status}`);
       return response.json();
     });
-    const received = [0, 0];
-    const sizes = [Math.max(...plan.parts.map((part) => part.ib[0] + part.ib[1]), plan.leafb[0] + plan.leafb[1]), GROUND_FILE_BYTES];
-    const read = async (name, rank) => {
+    // One piece of the model at a time, unpacked as it comes and let go at once: a phone closes a page that takes too much.
+    const pieces = [...plan.parts.map((part) => ({ part, from: part.vb[0], to: part.ib[0] + part.ib[1] })), { from: plan.leafb[0], to: plan.leafb[0] + plan.leafb[1] }]
+      .sort((one, other) => one.from - other.from);
+    const whole = Math.max(...pieces.map(({ to }) => to)) + GROUND_FILE_BYTES;
+    let received = 0;
+    const count = (bytes) => {
+      received += bytes;
+      this.progress = Math.min(received / whole, 1);
+      this.onChange();
+    };
+    const open = async (name) => {
       const response = await fetch(FILES[`./color/${name}`]);
       if (!response.ok) throw new Error(`${name} : ${response.status}`);
-      // Straight into place: pieces joined at the end would take twice the room.
-      let bytes = new Uint8Array(sizes[rank]);
-      let length = 0;
+      return response;
+    };
+    const readPieces = async (response, unpack) => {
       const reader = response.body.getReader();
-      for (;;) {
+      let at = 0;
+      let next = 0;
+      let bytes = null;
+      while (next < pieces.length) {
         const { done, value } = await reader.read();
-        if (done) break;
-        if (length + value.length > bytes.length) {
-          const wider = new Uint8Array(2 * bytes.length + value.length);
-          wider.set(bytes.subarray(0, length));
-          bytes = wider;
+        if (done) throw new Error('scene.bin : incomplet');
+        for (; next < pieces.length && pieces[next].from < at + value.length; next++) {
+          const { from, to } = pieces[next];
+          bytes ??= new Uint8Array(to - from);
+          const start = Math.max(from - at, 0);
+          bytes.set(value.subarray(start, Math.min(to - at, value.length)), Math.max(at - from, 0));
+          if (to > at + value.length) break;
+          await unpack(pieces[next], bytes);
+          bytes = null;
         }
-        bytes.set(value, length);
-        length += value.length;
-        received[rank] = length;
-        this.progress = Math.min((received[0] + received[1]) / (sizes[0] + sizes[1]), 1);
-        this.onChange();
+        at += value.length;
+        count(value.length);
       }
-      return bytes.subarray(0, length);
+      reader.cancel().catch(() => {});
     };
     // The real stones, as the laser saw them: those of the straight walls, and a sample that repeats for the others.
     const picture = async (name, repeats) => {
@@ -174,12 +202,17 @@ export class ColorScene {
       return made;
     };
     this.picture = (name) => picture(name, true);
-    let [data, ground, , murs, pierre] = await Promise.all([
-      read('scene.bin', 0), read('ground.bin', 1), MeshoptDecoder.ready, picture('murs.jpg', false), picture('pierre.jpg', true)]);
+    const model = open('scene.bin');
+    // Refused while the rest is on its way: told below, where it is waited for.
+    model.catch(() => {});
+    let [ground, murs, pierre] = await Promise.all([
+      open('ground.bin').then((response) => response.arrayBuffer()).then((buffer) => new Uint8Array(buffer)),
+      picture('murs.jpg', false), picture('pierre.jpg', true), MeshoptDecoder.ready]);
+    count(ground.length);
 
     const vector = (values) => new THREE.Vector3(...values);
     const { sun } = this;
-    const size = Math.min(this.renderer.capabilities.maxTextureSize, this.light ? 4096 : 8192);
+    const size = Math.min(this.renderer.capabilities.maxTextureSize, this.frugal ? 2048 : this.light ? 4096 : 8192);
     const shadow = new THREE.WebGLRenderTarget(size, size, {
       minFilter: THREE.NearestFilter,
       magFilter: THREE.NearestFilter,
@@ -232,16 +265,15 @@ export class ColorScene {
     this.churchParts = { material, box: nearBox };
     this.material = material;
 
-    const surfaceGeometry = (bytes, indices, low, high) => {
+    const surfaceGeometry = (bytes, index, low, high) => {
       const geometry = new THREE.BufferGeometry();
-      const count = bytes.length / VERTEX_BYTES;
       const attribute = sendVertices(this.renderer, bytes, VERTEX_BYTES);
       geometry.setAttribute('pos', attribute('u16', 3, 0, true));
       geometry.setAttribute('nor', attribute('i8', 3, 6, true));
       geometry.setAttribute('mat', attribute('u8', 1, 9, false));
       geometry.setAttribute('alb', attribute('u8', 3, 10, true));
       geometry.setAttribute('amb', attribute('u8', 3, 13, true));
-      geometry.setIndex(makeIndex(indices, count));
+      geometry.setIndex(index);
       geometry.boundingBox = new THREE.Box3(vector(low), vector(high));
       geometry.boundingSphere = geometry.boundingBox.getBoundingSphere(new THREE.Sphere());
       return geometry;
@@ -254,24 +286,24 @@ export class ColorScene {
         scene.add(mesh);
       }
     };
-    const slice = ([start, length]) => data.subarray(start, start + length);
 
-    for (const part of plan.parts) {
-      const vertices = new Uint8Array(part.v * VERTEX_BYTES);
-      const indices = new Uint8Array(part.i * 4);
-      MeshoptDecoder.decodeVertexBuffer(vertices, part.v, VERTEX_BYTES, slice(part.vb));
-      MeshoptDecoder.decodeIndexBuffer(indices, part.i, 4, slice(part.ib));
-      const isFar = part.n === 'far';
-      const isGlass = part.n.startsWith('verre');
-      place(surfaceGeometry(vertices, new Uint32Array(indices.buffer), part.lo, part.hi), isFar ? distant : isGlass ? glass : surface, isFar || isGlass ? null : caster);
+    await readPieces(await model, async ({ part, from }, bytes) => {
+      if (part) {
+        const slice = ([start, length]) => bytes.subarray(start - from, start - from + length);
+        const isFar = part.n === 'far';
+        const isGlass = part.n.startsWith('verre');
+        const geometry = surfaceGeometry(unpackVertices(part.v, VERTEX_BYTES, slice(part.vb)), unpackIndex(this.renderer, part.i, part.v, slice(part.ib)), part.lo, part.hi);
+        place(geometry, isFar ? distant : isGlass ? glass : surface, isFar || isGlass ? null : caster);
+      } else {
+        this.addLeaves(plan, bytes, place, material, nearBox);
+      }
       // The tour may already be under way in the points: let it draw between two pieces.
       await pause();
-    }
-    this.addLeaves(plan, slice(plan.leafb), place, material, nearBox);
-    await pause();
+    });
     this.addGround(plan, ground, place, surfaceGeometry, surface, caster, material);
     // What the functions made here can still reach would stay in memory.
-    data = ground = null;
+    ground = null;
+    if (this.light) forgetPlaces();
     await pause();
     this.addDistantTrees(place, material);
     place(new THREE.IcosahedronGeometry(10, 2), material(SKY_VERTEX, SKY_FRAGMENT, {}, {}, { depthWrite: false, depthFunc: THREE.LessEqualDepth }), null, false);
@@ -288,6 +320,17 @@ export class ColorScene {
     this.castShadows();
   }
 
+  // On a phone, the rebuilt parts wait until someone is about to see them, and their people until all of it stands.
+  wantChurch(all) {
+    if (!this.light || !this.ready) return;
+    const failed = (what, retry) => (error) => {
+      console.error(what, error);
+      setTimeout(retry, RETRY);
+    };
+    if (!this.church) this.churchLoading ??= this.loadChurch().catch(failed('église reconstituée', () => { this.churchLoading = null; }));
+    else if (all && this.peopled) this.peopleLoading ??= this.loadPeople().catch(failed('habitants', () => { this.peopleLoading = null; }));
+  }
+
   async loadChurch() {
     if (!FILES['./color/eglise.json']) return;
     const church = await Church.load({ ...this.churchParts, renderer: this.renderer, anisotropy: Math.min(this.light ? 8 : 16, this.renderer.capabilities.getMaxAnisotropy()) });
@@ -296,7 +339,7 @@ export class ColorScene {
     this.uniforms.masque.value = church.mask;
     this.church = church;
     this.onChange();
-    this.loadPeople().catch((error) => console.error('habitants', error));
+    if (!this.light) this.loadPeople().catch((error) => console.error('habitants', error));
   }
 
   // Who lives in the rebuilt abbey: without them, it is only empty.
@@ -327,49 +370,110 @@ export class ColorScene {
 
   // The rooms come once the rest is there: the visit does not wait for them.
   async loadRooms(open) {
-    if (!FILES['./color/salles.json']) return;
-    const read = async (name, as) => {
-      const response = await fetch(FILES[`./color/${name}`]);
-      if (!response.ok) throw new Error(`${name} : ${response.status}`);
-      return response[as]();
-    };
-    const plans = await read('salles.json', 'json');
+    await this.readPlans();
     // One after the other; one that fails leaves its place to the points.
-    for (const [place, file] of Object.entries(COLOR_ROOMS)) {
-      if (!FILES[`./color/${file}.bin`]) continue;
-      const plan = plans.find(({ f }) => f === file);
-      if (Boolean(plan?.creux) !== open) continue;
-      const load = async (name) => {
-        const [data, photos] = await Promise.all([read(`${name}.bin`, 'arrayBuffer'), read(`${name}${this.light ? LIGHT_PHOTOS : ''}.jpg`, 'blob')]);
-        return [new Uint8Array(data), await createImageBitmap(photos)];
-      };
-      try {
-        this.addRoom(place, plan, ...await load(file));
-        this.onChange();
-        // Its furniture, a model of its own: without it the room is only bare.
-        const furniture = plans.find(({ avec }) => avec === file);
-        if (!furniture || !FILES[`./color/${furniture.f}.bin`]) continue;
-        (open ? this.openRooms.get(place).group : this.rooms.get(place).scene).add(this.roomMesh(furniture, ...await load(furniture.f), plan.expo));
-        this.onChange();
-      } catch (error) {
-        console.error(place, error);
-      }
+    for (const place of this.plans.keys()) {
+      if (Boolean(this.plans.get(place).creux) !== open) continue;
+      await this.loadRoom(place).catch((error) => console.error(place, error));
     }
+  }
+
+  async readPlans() {
+    if (this.plans) return;
+    const every = FILES['./color/salles.json'] ? await this.read('salles.json', 'json') : [];
+    this.furniture = new Map(every.filter(({ avec, f }) => avec && FILES[`./color/${f}.bin`]).map((plan) => [plan.avec, plan]));
+    this.plans = new Map(Object.entries(COLOR_ROOMS)
+      .map(([place, file]) => [place, every.find(({ f }) => f === file)])
+      .filter(([, plan]) => plan && FILES[`./color/${plan.f}.bin`]));
+  }
+
+  async read(name, as) {
+    const response = await fetch(FILES[`./color/${name}`]);
+    if (!response.ok) throw new Error(`${name} : ${response.status}`);
+    return response[as]();
+  }
+
+  async loadRoom(place) {
+    const plan = this.plans.get(place);
+    const load = async (name) => {
+      const [data, photos] = await Promise.all([this.read(`${name}.bin`, 'arrayBuffer'), this.read(`${name}${this.light ? LIGHT_PHOTOS : ''}.jpg`, 'blob')]);
+      return [new Uint8Array(data), await createImageBitmap(photos)];
+    };
+    this.addRoom(place, plan, ...await load(plan.f));
+    this.onChange();
+    // Its furniture, a model of its own: without it the room is only bare.
+    const furniture = this.furniture.get(plan.f);
+    if (!furniture) return;
+    const made = this.roomMesh(furniture, ...await load(furniture.f), plan.expo);
+    (plan.creux ? this.openRooms.get(place).group : this.rooms.get(place).scene).add(made);
+    this.onChange();
+  }
+
+  // Whether a place has a room open on the rest: there, or, on a phone, soon to be.
+  hasOpenRoom(place) {
+    return this.openRooms.has(place) || (this.light && Boolean(this.plans?.get(place)?.creux));
+  }
+
+  // Whether nothing is missing where one stands.
+  isSettledAt(place) {
+    return !this.hasOpenRoom(place) || this.openRooms.has(place) || this.retryAt > performance.now();
+  }
+
+  // On a phone: loads the open rooms closest to the eye, or to where the visit goes next, and lets the others go.
+  follow(eye, next = null) {
+    if (!this.light || !this.ready || !this.plans || this.fetching) return;
+    const now = performance.now();
+    const away = ({ lo, sp }, { x, y, z }) => {
+      const at = [x * Math.cos(ABBEY_TURN) + y * Math.sin(ABBEY_TURN), y * Math.cos(ABBEY_TURN) - x * Math.sin(ABBEY_TURN), z];
+      return Math.hypot(...at.map((value, k) => Math.max(lo[k] - value, 0, value - lo[k] - sp[k])));
+    };
+    const { reach, leave, closer, most } = ROOMS_NEAR;
+    const near = [];
+    for (const [place, plan] of this.plans) {
+      if (!plan.creux) continue;
+      const there = this.openRooms.has(place);
+      const distance = away(plan, eye);
+      const wanted = Math.min(distance, next ? away(plan, next) + 0.1 : Infinity);
+      if (wanted > (there ? leave : reach)) continue;
+      // Inside comes first; then those already there, unless another is clearly closer.
+      near.push({ place, there, rank: distance === 0 ? -2 * closer : wanted - (there ? closer : 0) });
+    }
+    near.sort((one, other) => one.rank - other.rank);
+    const kept = near.slice(0, this.frugal ? 1 : most);
+    for (const place of [...this.openRooms.keys()]) {
+      if (!kept.some((one) => one.place === place)) this.closeRoom(place);
+    }
+    const missing = kept.find(({ there }) => !there);
+    if (!missing || now < this.retryAt) return;
+    this.fetching = true;
+    this.loadRoom(missing.place).catch((error) => {
+      console.error(missing.place, error);
+      this.retryAt = performance.now() + RETRY;
+    }).finally(() => { this.fetching = false; });
+  }
+
+  closeRoom(place) {
+    const { group } = this.openRooms.get(place);
+    this.openRooms.delete(place);
+    this.scene.remove(group);
+    // Its material stays: thrown away, the shaders would have to be made again for the next room.
+    group.traverse(({ geometry, userData }) => {
+      geometry?.dispose();
+      userData.photos?.dispose();
+    });
+    this.dig();
+    this.onChange();
   }
 
   // A room, or its furniture. expo: how bright the place is, for one that stands among the rest. plan.sombre: how
   // light its panes are painted: whatever is lighter looks dark from outside, as an opening does by day.
   roomMesh(plan, data, photos, expo) {
     const [vertexBytes, indexBytes] = plan.t;
-    const vertices = new Uint8Array(plan.v * ROOM_VERTEX_BYTES);
-    const indices = new Uint8Array(plan.i * 4);
-    MeshoptDecoder.decodeVertexBuffer(vertices, plan.v, ROOM_VERTEX_BYTES, data.subarray(0, vertexBytes));
-    MeshoptDecoder.decodeIndexBuffer(indices, plan.i, 4, data.subarray(vertexBytes, vertexBytes + indexBytes));
-    const attribute = sendVertices(this.renderer, vertices, ROOM_VERTEX_BYTES);
+    const attribute = sendVertices(this.renderer, unpackVertices(plan.v, ROOM_VERTEX_BYTES, data.subarray(0, vertexBytes)), ROOM_VERTEX_BYTES);
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', attribute('u16', 3, 0, true));
     geometry.setAttribute('uv', attribute('u16', 2, 4, true));
-    geometry.setIndex(makeIndex(new Uint32Array(indices.buffer), plan.v));
+    geometry.setIndex(unpackIndex(this.renderer, plan.i, plan.v, data.subarray(vertexBytes, vertexBytes + indexBytes)));
     geometry.boundingSphere = UNIT_SPHERE;
     const map = new THREE.Texture(photos);
     map.flipY = false;
@@ -382,6 +486,7 @@ export class ColorScene {
     mesh.position.set(...plan.lo);
     mesh.scale.set(...plan.sp);
     mesh.frustumCulled = false;
+    mesh.userData.photos = map;
     return mesh;
   }
 
@@ -401,22 +506,29 @@ export class ColorScene {
   // Put in its place among the rest, less what the big model has there. plan.creux: boxes given by their middle, half
   // their size, and how much u and v lean on each other, along the abbey's axes; or round, by its radius.
   openRoom(place, plan, mesh) {
-    const { creux, creuxN } = this.uniforms;
     const turn = new THREE.Matrix4().makeRotationZ(ABBEY_TURN);
+    const hollows = [];
     for (const { at: [u, v, z], half: [a, b, h], lean: [k, l] = [0, 0], round = false } of plan.creux) {
-      creux.value[creuxN.value].set(
+      hollows.push(new THREE.Matrix4().set(
         1 / a, -k / a, 0, (k * v - u) / a,
         -l / b, 1 / b, 0, (l * u - v) / b,
         0, 0, 1 / h, -z / h,
         0, 0, 0, round ? 1 : 0,
-      ).multiply(turn.clone().invert());
-      creuxN.value += 1;
+      ).multiply(turn.clone().invert()));
     }
     const turned = new THREE.Group();
     turned.rotation.z = ABBEY_TURN;
     turned.add(mesh);
     this.scene.add(turned);
-    this.openRooms.set(place, { ...plan, group: turned });
+    this.openRooms.set(place, { ...plan, group: turned, hollows });
+    this.dig();
+  }
+
+  // Takes out of the big model what the rooms there now replace.
+  dig() {
+    const { creux, creuxN } = this.uniforms;
+    creuxN.value = 0;
+    for (const { hollows } of this.openRooms.values()) for (const hollow of hollows) creux.value[creuxN.value++].copy(hollow);
   }
 
   // Shown alone, a room makes no sense from outside its walls.
@@ -432,9 +544,7 @@ export class ColorScene {
   // One triangle for each leaf.
   addLeaves(plan, packed, place, material, box) {
     const count = plan.leaves;
-    const bytes = new Uint8Array(count * LEAF_BYTES);
-    MeshoptDecoder.decodeVertexBuffer(bytes, count, LEAF_BYTES, packed);
-    const sent = sendVertices(this.renderer, bytes, LEAF_BYTES, { instanced: true });
+    const sent = sendVertices(this.renderer, unpackVertices(count, LEAF_BYTES, packed), LEAF_BYTES, { instanced: true });
     const foliage = (attribute, instances) => {
       const geometry = new THREE.InstancedBufferGeometry();
       geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1.15, 0, 0, 0.7, 0.72, 0, 0.7, -0.72, 0]), 3));
@@ -515,7 +625,7 @@ export class ColorScene {
         next += 6;
       }
     }
-    place(surfaceGeometry(vertices, indices, [-50, -40, -8], [50, 55, 8]), surface, caster);
+    place(surfaceGeometry(vertices, sendIndex(this.renderer, indices, width * depth), [-50, -40, -8], [50, 55, 8]), surface, caster);
     this.heights = heights;
     this.tint = tint;
 

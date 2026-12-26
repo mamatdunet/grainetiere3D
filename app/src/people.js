@@ -3,10 +3,10 @@
 //
 // Where each one is depends on the time alone: nothing is kept from one picture to the next.
 import * as THREE from 'three';
-import { MeshoptDecoder } from 'meshoptimizer';
+import { MeshoptDecoder } from 'meshoptimizer/decoder';
 
 import { FILES } from './color-files.js';
-import { makeIndex, sendVertices } from './gpu.js';
+import { sendVertices, unpackIndex, unpackVertices } from './gpu.js';
 import { PEOPLE_DEPTH, PEOPLE_FRAGMENT, PEOPLE_VERTEX, STAIN_FRAGMENT, STAIN_VERTEX } from './people-shaders.js';
 
 const VERTEX_BYTES = 20;
@@ -116,12 +116,8 @@ export class People {
     let at = 0;
     const slice = (length) => data.subarray(at, at += length);
     const read = ({ l }) => l.map(([vertexCount, indexCount, vertexBytes, indexBytes]) => {
-      const vertices = new Uint8Array(vertexCount * VERTEX_BYTES);
-      const indices = new Uint8Array(indexCount * 4);
-      MeshoptDecoder.decodeVertexBuffer(vertices, vertexCount, VERTEX_BYTES, slice(vertexBytes));
-      MeshoptDecoder.decodeIndexBuffer(indices, indexCount, 4, slice(indexBytes));
-      const attribute = sendVertices(this.renderer, vertices, VERTEX_BYTES);
-      const index = makeIndex(new Uint32Array(indices.buffer), vertexCount);
+      const attribute = sendVertices(this.renderer, unpackVertices(vertexCount, VERTEX_BYTES, slice(vertexBytes)), VERTEX_BYTES);
+      const index = unpackIndex(this.renderer, indexCount, vertexCount, slice(indexBytes));
       return (copies = 0) => {
         const geometry = copies ? new THREE.InstancedBufferGeometry() : new THREE.BufferGeometry();
         if (copies) geometry.instanceCount = copies;

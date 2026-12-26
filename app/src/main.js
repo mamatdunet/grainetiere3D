@@ -38,6 +38,41 @@ function wipeTourNote() {
 }
 addEventListener('pagehide', wipeTourNote);
 
+// The same for the colours, the heaviest by far, wherever they are looked at: a note stands while a phone shows them, and
+// goes as soon as the page is hidden or left. Found on arrival, it means the page was closed for want of memory: the next
+// ones hold less, and after several in a row the colours wait to be asked for.
+const COLOUR_NOTE = 'colourOpen';
+const TROUBLE_NOTE = 'colourTrouble';
+const TROUBLE_AGE = 7 * 86_400_000;
+const TROUBLE_LIMIT = 3;
+function readNote(name, age) {
+  try {
+    const note = JSON.parse(localStorage.getItem(name));
+    return note && Date.now() - note.when < age ? note : null;
+  } catch {
+    return null;
+  }
+}
+function writeNote(name, note) {
+  try {
+    if (note) localStorage.setItem(name, JSON.stringify({ ...note, when: Date.now() }));
+    else localStorage.removeItem(name);
+  } catch { /* private mode */ }
+}
+const colourTrouble = (() => {
+  if (!isTouch) return 0;
+  const before = readNote(TROUBLE_NOTE, TROUBLE_AGE)?.times ?? 0;
+  if (!readNote(COLOUR_NOTE, TOUR_NOTE_AGE)) return before;
+  writeNote(COLOUR_NOTE, null);
+  writeNote(TROUBLE_NOTE, { times: before + 1 });
+  return before + 1;
+})();
+function noteColours() {
+  if (isTouch) writeNote(COLOUR_NOTE, colorWanted && colorScene && !document.hidden ? {} : null);
+}
+addEventListener('pagehide', () => { if (isTouch) writeNote(COLOUR_NOTE, null); });
+document.addEventListener('visibilitychange', noteColours);
+
 const preloadWanted = options.has('precharger') && !isTouch;
 const DETAIL_MAX = preloadWanted ? 16 : 40;
 const chosenDetail = isTouch ? 0
@@ -1610,7 +1645,7 @@ async function setupPreload() {
 // Hand the next place's first view to the loader ahead of time, so that the cut finds it ready.
 function warmNextPlace() {
   const next = tour.stops[tour.target ?? (tour.index + 1) % tour.stops.length];
-  if (colorScene?.ready && colorWanted && (COLOR_PLACES.has(next.id) || colorScene.openRooms.has(next.id) || colorScene.rooms.has(next.id))) return;
+  if (colorScene?.ready && colorWanted && (COLOR_PLACES.has(next.id) || colorScene.hasOpenRoom(next.id) || colorScene.rooms.has(next.id))) return;
   warmView(next.keys[next.from]);
 }
 
@@ -1701,8 +1736,8 @@ function stepTour(dt) {
   } else if (tour.phase === 'darkening' && tour.clock > TOUR_FADE) {
     arriveAtNextPlace();
   } else if (tour.phase === 'loading') {
-    // In colour, nothing is left to load on the way.
-    const settled = colorHere() || (!cloud.loading && !cloud.pending);
+    // In colour, nothing is left to load on the way, save a room on a phone.
+    const settled = (colorHere() && colorScene.isSettledAt(currentPlace)) || (!colorHere() && !cloud.loading && !cloud.pending);
     if (cloud.store ? settled || tour.clock > DISSOLVE_MAX_WAIT : (settled && tour.clock > 0.5) || tour.clock > TOUR_MAX_WAIT) {
       fadeLayer.classList.remove('dark');
       freezeLayer.classList.remove('held');
@@ -2199,7 +2234,10 @@ function step(dt) {
 }
 
 // Phones differ too much for one setting: follow the frame rate actually reached while moving.
-const TOUCH_BUDGET = cutShort ? { start: 3_000_000, min: 2_000_000, max: 4_000_000 } : { start: 5_000_000, min: 2_000_000, max: 8_000_000 };
+// Under the colours, the points only fill what these leave out: fewer of them, and hardly any on the way while the colours
+// are being loaded.
+const TOUCH_UNDER_COLOUR = { loading: 1_500_000, min: 1_500_000, max: 3_000_000 };
+const TOUCH_BUDGET = cutShort || colourTrouble ? { start: 3_000_000, min: 2_000_000, max: 4_000_000 } : { start: 5_000_000, min: 2_000_000, max: 8_000_000 };
 let adaptFrames = 0;
 let adaptStart = 0;
 let adaptLast = 0;
@@ -2214,8 +2252,9 @@ function adaptBudget(now) {
   adaptFrames += 1;
   if (now - adaptStart < 1500 || adaptFrames < 10) return;
   const rate = (adaptFrames * 1000) / (now - adaptStart);
-  if (rate < 22) cloud.pointBudget = Math.max(TOUCH_BUDGET.min, cloud.pointBudget * 0.8);
-  else if (rate > 40) cloud.pointBudget = Math.min(TOUCH_BUDGET.max, cloud.pointBudget * 1.15);
+  const { min, max } = colorWanted ? TOUCH_UNDER_COLOUR : TOUCH_BUDGET;
+  if (rate < 22) cloud.pointBudget = Math.max(min, cloud.pointBudget * 0.8);
+  else if (rate > 40 && !(colorWanted && !colorScene?.ready)) cloud.pointBudget = Math.min(max, cloud.pointBudget * 1.15);
   adaptStart = now;
   adaptFrames = 0;
   dirty = true;
@@ -2450,7 +2489,7 @@ function colorHere() {
     const room = drone.roomAt(drone.lap, drone.time);
     return colorScene.rooms.has(room) ? room : 'outside';
   }
-  if (!currentPlace || COLOR_PLACES.has(currentPlace) || colorScene.openRooms.has(currentPlace) || inRebuilt()) return 'outside';
+  if (!currentPlace || COLOR_PLACES.has(currentPlace) || colorScene.hasOpenRoom(currentPlace) || inRebuilt()) return 'outside';
   return colorScene.isInRoom(currentPlace, camera.position) ? currentPlace : null;
 }
 
@@ -2478,6 +2517,11 @@ function watchColor(now) {
     if (tour?.phase !== 'loading') freezeLayer.classList.remove('held');
   }
   const here = colorHere();
+  if (here === 'outside') {
+    const next = tour?.warmed && tour.stops[tour.target ?? (tour.index + 1) % tour.stops.length];
+    const [x, y, z] = next ? next.keys[next.from] : [];
+    colorScene.follow(camera.position, next ? { x, y, z } : null);
+  }
   watchChurch(now, here);
   const note = here === 'outside' && !inRebuilt() && colorScene.openRooms.has(currentPlace) ? OPEN_ROOM_NOTES[currentPlace] : null;
   if (note && !drone) tellColor(note);
@@ -2510,6 +2554,7 @@ function watchChurch(now, here) {
   // No place yet while the tour is about to start.
   const stop = tour?.phase === 'loading' ? undefined : tour?.stops[tour.index];
   const told = drone ? drone.lap === 'rebuilt' && 'all' : tour ? stop && viewAt(stop, tour.time)?.church : rebuilt?.part;
+  if (here && (told || rebuiltSoon())) colorScene.wantChurch(told === 'all');
   const standing = told && here === 'outside' && colorScene.church ? told : null;
   if (told && !standing && !drone && !headset?.active) tellColor(colorWanted ? 'churchLate' : 'churchColour');
   if (standing) {
@@ -2529,14 +2574,25 @@ function watchChurch(now, here) {
   dirty = true;
 }
 
+// Whether the tour or the drone comes to the rebuilt parts before long: time enough to load them.
+function rebuiltSoon() {
+  if (drone) return drone.time > drone.lengthOf(drone.lap) / 2;
+  return Boolean(tour) && [0, 1].some((ahead) => tour.stops[(tour.target ?? tour.index) + ahead]?.views?.some(({ church }) => church));
+}
+
 async function setColor(wanted) {
   colorWanted = wanted;
+  if (isTouch && wanted && cloud && !colorScene?.ready) cloud.pointBudget = Math.min(cloud.pointBudget, TOUCH_UNDER_COLOUR.loading);
   showColorButton();
   dirty = true;
   if (!wanted || colorScene?.ready) return;
   try {
     const { ColorScene } = await import('./color.js');
-    colorScene ??= new ColorScene(renderer, { sun: sunDirection(summerDay(SUMMER_HOUR)), light: isTouch || Boolean(cutShort), onChange: showColorButton });
+    colorScene ??= new ColorScene(renderer, { sun: sunDirection(summerDay(SUMMER_HOUR)), light: isTouch || Boolean(cutShort), frugal: colourTrouble > 0, onChange: () => {
+      showColorButton();
+      if (colorScene?.ready) dirty = true;
+    } });
+    noteColours();
     colorScene.onTooSlow = () => {
       setColorQuality('auto');
       tellColor('tooSlow');
@@ -2551,6 +2607,8 @@ async function setColor(wanted) {
     tellColor('failed');
   }
   showColorButton();
+  showPeopleButton();
+  noteColours();
   dirty = true;
 }
 
@@ -2559,9 +2617,12 @@ const peopleButton = document.getElementById('people');
 peopleButton.addEventListener('click', () => {
   if (!colorScene) return;
   colorScene.peopled = !colorScene.peopled;
-  peopleButton.textContent = colorScene.peopled ? 'Masquer les habitants' : 'Montrer les habitants';
+  showPeopleButton();
   dirty = true;
 });
+function showPeopleButton() {
+  peopleButton.textContent = colorScene?.peopled ?? true ? 'Masquer les habitants' : 'Montrer les habitants';
+}
 
 // How fine the coloured picture is: kept from one visit to the next. A phone adapts by itself.
 function setColorQuality(quality) {
@@ -2793,7 +2854,7 @@ function setupDrone() {
 
 // In colour unless the visitor went back to the points last time.
 function colorByDefault() {
-  if (colorButton.hidden) return false;
+  if (colorButton.hidden || colourTrouble >= TROUBLE_LIMIT) return false;
   try { return localStorage.getItem('colorOff') !== '1'; } catch { return true; }
 }
 

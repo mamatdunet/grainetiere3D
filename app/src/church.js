@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
 import { CHURCH_FRAGMENT, CHURCH_VERTEX, DEPTH_ONLY } from './color-shaders.js';
 import { FILES } from './color-files.js';
-import { makeIndex, sendPicture, sendVertices } from './gpu.js';
+import { sendPicture, sendVertices, unpackIndex, unpackVertices } from './gpu.js';
 
 const VERTEX_BYTES = 16;
 // The mask and the heights of the floor: one value every 10 cm, along the abbey's own axes.
@@ -44,13 +44,9 @@ async function read(name, as) {
 export class Church {
   constructor(renderer, plan, data, [plaster, granite], material, box) {
     const [vertexBytes, indexBytes] = plan.t;
-    const vertices = new Uint8Array(plan.v * VERTEX_BYTES);
-    const indices = new Uint8Array(plan.i * 4);
-    MeshoptDecoder.decodeVertexBuffer(vertices, plan.v, VERTEX_BYTES, data.subarray(0, vertexBytes));
-    MeshoptDecoder.decodeIndexBuffer(indices, plan.i, 4, data.subarray(vertexBytes, vertexBytes + indexBytes));
     // u16 position ×3, s8 normal ×3, u8 material, u16 light ×3.
-    const attribute = sendVertices(renderer, vertices, VERTEX_BYTES);
-    const index = makeIndex(new Uint32Array(indices.buffer), plan.v);
+    const attribute = sendVertices(renderer, unpackVertices(plan.v, VERTEX_BYTES, data.subarray(0, vertexBytes)), VERTEX_BYTES);
+    const index = unpackIndex(renderer, plan.i, plan.v, data.subarray(vertexBytes, vertexBytes + indexBytes));
     const mesh = (chosen) => {
       const geometry = new THREE.BufferGeometry();
       geometry.setAttribute('pos', attribute('u16', 3, 0, true));
