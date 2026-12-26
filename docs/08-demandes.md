@@ -10,7 +10,7 @@ Toutes les consignes écrites par le responsable du projet, dans l’ordre et mo
 
 Aucun mot de passe ni aucune clé ne figurait dans ces messages. Le recueil commence le 22 décembre 2026 : les demandes précédentes ont été faites dans d’autres conversations et n’y sont pas.
 
-Il y a 60 demandes et 32 feux verts. L’IA ne met rien en ligne sans feu vert.
+Il y a 61 demandes et 32 feux verts. L’IA ne met rien en ligne sans feu vert.
 
 ## 22 décembre 2026
 
@@ -408,3 +408,7 @@ Il y a 60 demandes et 32 feux verts. L’IA ne met rien en ligne sans feu vert.
 > Et crée plus de dialogues avec les différents personnages présents pour qu'il y ait qu'une petite partie des personnages qui ne parlent pas.
 >
 > Également, peuple plus le fond de l'église d'objets et mobilier (bancs...)
+
+### 61
+
+> J'ai ajouté les crédits dont tu dois pouvoir ajouter des dialogues

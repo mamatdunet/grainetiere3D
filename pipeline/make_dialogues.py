@@ -11,11 +11,12 @@ import re
 import subprocess
 import sys
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 APP = Path(__file__).resolve().parent.parent / 'app/src'
 MODEL = 'eleven_v4'
-# Those of the account made for this model, shared by several people who do not stand together: two of the monks, who never meet, share one.
+# Those of the account made for this model, shared by several people who do not stand together.
 VOICES = {
     'Peter': 'JdwJ7jL68CWmQZuo7KgG', 'Maxime': '5Qfm4RqcAer0xoyWtoHC', 'Nicolas': 'WUAdt1wuIPYQ1XruI5dW',
     'Guillaume': 'ohItIVrXTBI80RrUECOD', 'Emilie': 'd3AXX0BlgJHYFCuH9X88', 'Maevys': 'x10MLxaAmShMYt7vs7pl',
@@ -26,12 +27,14 @@ VOICES = {
 def lines():
     plan = json.loads((APP / 'dialogues.json').read_text())
     for one in plan['people']:
+        # Those who lower their voice, says what stands between brackets, whisper to the end.
+        low = re.match(r'\([^)]*(bas|chuchot|penche)', one['greeting'])
         said = [one['greeting'], *(answer for _, answer in one['choices']), one.get('farewell', plan['farewell'])]
         for rank, text in enumerate(said):
             # What is done and not said stands between brackets.
             text = re.sub(r'\(.+?\) ?', '', text)
             if text:
-                yield f"{one['id']}-{rank}", VOICES[one['voice']], text
+                yield f"{one['id']}-{rank}", VOICES[one['voice']], '[whispers] ' + text if low else text
 
 
 def record(voice, text):
@@ -48,14 +51,17 @@ raw.mkdir(parents=True, exist_ok=True)
 missing = [(name, voice, text) for name, voice, text in lines() if not (raw / f'{name}.mp3').exists()]
 print(len(list(lines())), 'recordings,', len(missing), 'missing,', sum(len(text) for *_, text in missing), 'characters')
 if '--record' in sys.argv:
-    for name, voice, text in missing:
-        (raw / f'{name}.mp3').write_bytes(record(voice, text))
-        print(name, flush=True)
+    def one_more(line):
+        (raw / f'{line[0]}.mp3').write_bytes(record(*line[1:]))
+        print(line[0], flush=True)
+
+    with ThreadPoolExecutor(3) as at_once:
+        list(at_once.map(one_more, missing))
     (APP / 'dialogues').mkdir(exist_ok=True)
-    for name, *_ in lines():
+    for name, _, text in lines():
         if not (raw / f'{name}.mp3').exists():
             continue
         # Silences cut at both ends, the same loudness for all, one channel.
         trim = 'silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.05'
         subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', raw / f'{name}.mp3', '-af',
-                        f'{trim},areverse,{trim},areverse,loudnorm=I=-18:TP=-2:LRA=11,aresample=44100', '-ac', '1', '-b:a', '64k', APP / f'dialogues/{name}.mp3'], check=True)
+                        f'{trim},areverse,{trim},areverse,loudnorm=I={-21 if text.startswith('[whispers]') else -18}:TP=-2:LRA=11,aresample=44100', '-ac', '1', '-b:a', '64k', APP / f'dialogues/{name}.mp3'], check=True)

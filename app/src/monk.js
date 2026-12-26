@@ -528,7 +528,7 @@ export class Monk {
         const button = document.createElement('button');
         const name = Object.assign(document.createElement('strong'), { textContent: lines.name });
         const known = met.has(lines.id) ? ` · rencontré${HER.has(everyone[lines.who]?.b) ? 'e' : ''}` : '';
-        const role = Object.assign(document.createElement('span'), { textContent: lines.role + (SOUNDS[`./dialogues/${lines.id}-0.mp3`] ? ' · de vive voix' : '') + known });
+        const role = Object.assign(document.createElement('span'), { textContent: lines.role + known });
         button.append(name, role);
         button.addEventListener('click', () => {
           this.showPeople(false);
