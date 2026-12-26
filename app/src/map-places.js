@@ -78,6 +78,7 @@ export const MAP_PLACES = { today, rebuilt };
 export const linkOf = ({ id, link }) => link ?? id;
 
 const { axis, left, high, scale, pad } = mapProjection;
+export const mapTurn = axis;
 const [cos, sin] = [Math.cos(axis), Math.sin(axis)];
 export const fromAxes = (u, v) => [u * cos - v * sin, u * sin + v * cos];
 

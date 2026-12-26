@@ -593,7 +593,7 @@ button[aria-pressed="true"] {
 }
 .help[hidden] { display: none; }
 .help p { margin: 0; }
-.help .touch, .tour-hint .touch { display: none; }
+.help .touch, .tour-hint .touch, .monk .touch { display: none; }
 /* Shown at the start of the tour, for a few seconds or until it is closed. Only its button stops the hand. */
 .tour-hint {
   pointer-events: none;
@@ -741,6 +741,90 @@ button[aria-pressed="true"] {
   .cockpit-bar > button { flex: 1 1 28%; padding: 0 6px; }
   .flying .church-note { top: 48px; }
 }
+/* In a monk's shoes: whom one may talk to, what is said, and a stick to walk with on a phone. */
+.monk[hidden], .monk [hidden], #monk-open[hidden] { display: none; }
+.monk-wait {
+  position: fixed;
+  inset: 45% 16px auto;
+  margin: 0;
+  color: #fff;
+  font-size: 18px;
+  text-align: center;
+  text-shadow: 0 0 3px #000, 0 1px 2px #000;
+  pointer-events: none;
+}
+.monk-aim { position: fixed; top: 50%; left: 50%; width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; background: #fff; opacity: 0; box-shadow: 0 0 3px #000; pointer-events: none; }
+.locked .monk-aim { opacity: 0.8; }
+.monk-foot {
+  position: fixed;
+  left: 50%;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: min(620px, calc(100vw - 24px));
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.monk-foot > * { pointer-events: auto; }
+.monk-foot button { min-height: 44px; font-size: 14px; }
+.monk-note { margin: 0; padding: 8px 14px; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); font-size: 15px; line-height: 1.45; text-align: center; }
+.monk-foot .monk-note { pointer-events: none; }
+.monk-foot .monk-talk { padding: 0 18px; background: var(--panel); border-color: var(--rebuilt); font-size: 16px; }
+.monk-talk strong { color: var(--rebuilt); }
+.monk-dialog {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  max-height: min(66vh, 560px);
+  overflow-y: auto;
+  padding: 14px 16px;
+  background: var(--panel);
+  border: 1px solid var(--rebuilt);
+}
+.monk-dialog h2 { margin: 0 40px 6px 0; font: 400 21px/1.25 var(--display); color: var(--rebuilt); }
+.monk-dialog h2 small { font: 400 13px/1.3 var(--body, inherit); color: var(--muted); }
+.monk-dialog p { margin: 0 0 12px; font-size: 14px; line-height: 1.45; color: var(--muted); }
+.monk-dialog #monk-line { min-height: 2.9em; font-size: 18px; color: var(--ink); }
+.monk-dialog > .icon { position: absolute; top: 8px; right: 8px; width: 44px; }
+.monk-choices { display: grid; gap: 6px; }
+.monk-choices button { padding: 8px 12px; font-size: 15px; line-height: 1.3; text-align: left; }
+.monk-choices .asked { color: var(--muted); }
+@media (min-width: 721px) { .monk-choices { grid-template-columns: 1fr 1fr; } }
+#monk-people-list { grid-template-columns: 1fr 1fr; }
+#monk-people-list strong, #monk-people-list span { display: block; }
+#monk-people-list strong { font-weight: 700; }
+#monk-people-list span { color: var(--muted); font-size: 12px; }
+.monk-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; padding: 8px; background: var(--panel); border: 1px solid var(--line); }
+.monk-bar button { padding: 0 12px; }
+.monk-place { padding: 0 8px; color: var(--rebuilt); font: 400 17px/1.3 var(--display); }
+.monk-stick { display: none; }
+@media (hover: none) and (pointer: coarse) {
+  .monk-stick {
+    position: fixed;
+    left: 22px;
+    bottom: calc(150px + env(safe-area-inset-bottom));
+    z-index: 2;
+    display: block;
+    width: 124px;
+    height: 124px;
+    border: 2px solid rgb(255 255 255 / 55%);
+    border-radius: 50%;
+    background: rgb(0 0 0 / 22%);
+    touch-action: none;
+  }
+  .monk-stick i { position: absolute; inset: 36px; border-radius: 50%; background: rgb(255 255 255 / 75%); }
+  .monk:has(.monk-dialog:not([hidden])) .monk-stick { display: none; }
+}
+@media (max-width: 720px) {
+  .monk-place { flex: 1 0 100%; text-align: center; }
+  .monk-bar { width: 100%; box-sizing: border-box; }
+  .monk-bar button { flex: 1 1 20%; padding: 0 4px; font-size: 13px; }
+  .monk-dialog { padding: 12px; }
+  .monk-dialog #monk-line { font-size: 17px; }
+}
 /* The light, the points and the traces of the survey crew only make sense for the points. */
 .coloured .settings, .coloured .submenu { display: none; }
 @media (pointer: fine) { .coloured .color-quality { display: grid; } }
@@ -769,8 +853,8 @@ kbd {
 .error[hidden] { display: none; }
 
 @media (pointer: coarse) {
-  .help .desktop { display: none; }
-  .help .touch, .tour-hint .touch { display: block; }
+  .help .desktop, .monk .desktop { display: none; }
+  .help .touch, .tour-hint .touch, .monk .touch { display: block; }
   .tour-hint .desktop { display: none; }
 }
 

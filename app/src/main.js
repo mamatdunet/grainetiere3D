@@ -421,6 +421,8 @@ let dirty = true;
 let cleanup = null;
 let headset = null;
 let drone = null;
+// The walk of a monk through the rebuilt abbey (see monk.js).
+let monk = null;
 let stale = true;
 let cloud = null;
 let colorScene = null;
@@ -472,6 +474,7 @@ function resize() {
   camera.aspect = w / h;
   if (tour) fovGoal = tourFov();
   if (drone) camera.fov = fovGoal = droneFov();
+  if (monk) camera.fov = fovGoal = monkFov();
   camera.updateProjectionMatrix();
   dirty = true;
 }
@@ -491,6 +494,10 @@ addEventListener('keydown', (event) => {
     pilotKey(event);
     return;
   }
+  if (monk) {
+    walkerKey(event);
+    return;
+  }
   if ((event.target instanceof HTMLInputElement || event.target.getAttribute?.('role') === 'slider') && event.code.startsWith('Arrow')) return;
   if (event.code === 'Space' && tour && !event.repeat && !event.target.closest?.('button, input, select, summary, a, dialog, .guide, .welcome')) {
     event.preventDefault();
@@ -505,8 +512,14 @@ addEventListener('keydown', (event) => {
     if (event.code.startsWith('Arrow') || event.code.startsWith('Page')) event.preventDefault();
   }
 });
-addEventListener('keyup', (event) => keys.delete(event.code));
-addEventListener('blur', () => keys.clear());
+addEventListener('keyup', (event) => {
+  keys.delete(event.code);
+  monk?.keys.delete(event.code);
+});
+addEventListener('blur', () => {
+  keys.clear();
+  monk?.keys.clear();
+});
 
 // Further than a click that trembles: from there, the visitor means to look around.
 const DRAG_START = 5;
@@ -531,7 +544,10 @@ canvas.addEventListener('pointermove', (event) => {
   }
   last.x = event.clientX;
   last.y = event.clientY;
-  if (pointers.size === 1) {
+  if (monk) {
+    if (document.pointerLockElement) return;
+    monk.lookAround(dx * 0.0042, dy * 0.0042);
+  } else if (pointers.size === 1) {
     // Zoomed in, the same gesture covers less of the scene.
     const turn = 0.0035 * Math.min(camera.fov / NORMAL_FOV, 1);
     look.yaw += dx * turn;
@@ -555,6 +571,8 @@ canvas.addEventListener('pointermove', (event) => {
 });
 const release = (event) => {
   if (cleanup?.pointerUp()) return;
+  const start = pointers.get(event.pointerId);
+  if (monk && start && event.type === 'pointerup' && Math.hypot(event.clientX - start.startX, event.clientY - start.startY) < DRAG_START) walkerClick(event);
   pointers.delete(event.pointerId);
   pinch = null;
 };
@@ -572,7 +590,7 @@ function zoom(amount) {
 }
 canvas.addEventListener('wheel', (event) => {
   event.preventDefault();
-  if (drone) return;
+  if (drone || monk) return;
   // With Shift held, some systems turn the wheel sideways.
   const delta = event.deltaY || event.deltaX;
   if (event.ctrlKey) zoom(delta * 0.01);
@@ -1820,7 +1838,7 @@ function placeAt({ x, y, z }) {
 }
 
 function watchPlace(now) {
-  if (drone || (tour && !tour.free) || flight || now - placeCheckAt < PLACE_CHECK_EVERY || !document.getElementById('welcome').hidden) return;
+  if (drone || monk || (tour && !tour.free) || flight || now - placeCheckAt < PLACE_CHECK_EVERY || !document.getElementById('welcome').hidden) return;
   placeCheckAt = now;
   if (inRebuilt()) {
     if (rebuilt.part === 'all') followInWhole();
@@ -1882,9 +1900,10 @@ function showPlaceTitle(text) {
 function showPlaceInAddress(id) {
   if (cleanup) return;
   const address = new URL(location.href);
-  for (const name of ['drone', 'lieu', 'reconstitution', 'visite', 'zone', 'station', 'yaw', 'pitch', 'vue']) address.searchParams.delete(name);
+  for (const name of ['drone', 'moine', 'lieu', 'reconstitution', 'visite', 'zone', 'station', 'yaw', 'pitch', 'vue']) address.searchParams.delete(name);
   if (drone) address.searchParams.set('drone', '1');
-  if (rebuilt) {
+  if (monk) address.searchParams.set('moine', '1');
+  else if (rebuilt) {
     address.searchParams.set('reconstitution', rebuilt.id);
     if (placeInWhole) address.searchParams.set('lieu', linkOf(placeInWhole));
   } else if (id) {
@@ -2188,6 +2207,10 @@ function step(dt) {
   }
   if (drone) {
     stepDrone(dt);
+    return;
+  }
+  if (monk) {
+    stepMonk(dt);
     return;
   }
   if (tour) {
@@ -2644,6 +2667,7 @@ function setupColor() {
   colorButton.hidden = false;
   document.getElementById('color-credit').hidden = false;
   setupDrone();
+  setupMonk();
   wholeButton.hidden = false;
   wholeButton.addEventListener('click', toggleWhole);
   colorButton.addEventListener('click', () => {
@@ -2668,6 +2692,7 @@ const DRONE_JUMP = 5;
 
 async function startDrone() {
   if (drone) return;
+  leaveMonk();
   // From the click itself, or browsers would refuse the sound.
   const { LAPS, lengthOf, poseAt, roomAt, nameAt, Motors } = droneTools ?? await import('./drone.js');
   if (drone || headset?.active) return;
@@ -2852,6 +2877,141 @@ function setupDrone() {
   });
 }
 
+// At the height of a man in the rebuilt abbey, among those who live there.
+const MONK_FOV = { wide: 74, tall: 88 };
+const monkFov = () => (camera.aspect < 1 ? MONK_FOV.tall : MONK_FOV.wide);
+const monkPanel = document.getElementById('monk');
+const monkWait = document.getElementById('monk-wait');
+let monkTools = null;
+let monkComing = false;
+
+async function startMonk() {
+  if (monk || monkComing) return;
+  monkComing = true;
+  let tools;
+  // Loaded ahead (see setupMonk), for the voices to be started from the click itself.
+  try { tools = monkTools ?? await import('./monk.js'); } catch (error) { console.error('moine', error); }
+  monkComing = false;
+  if (!tools) {
+    tellColor('failed');
+    return;
+  }
+  if (headset?.active) return;
+  leaveDrone();
+  stopTour();
+  forgetTour();
+  chooseRebuilt(null);
+  flight = null;
+  keys.clear();
+  pointers.clear();
+  velocity.set(0, 0, 0);
+  const wasColour = colorWanted;
+  const wasPeopled = colorScene?.peopled ?? true;
+  const mine = new tools.Monk({
+    camera,
+    look,
+    applyLook,
+    crowd: () => (colorScene?.standing === 'all' && colorScene.peopled ? colorScene.people : null),
+    steady: () => steady.matches,
+    onSpeaking: () => { showVoice(); },
+    isTouch,
+  });
+  Object.assign(mine, { wasColour, wasPeopled });
+  mine.unlock();
+  monk = mine;
+  document.getElementById('zone').value = '';
+  showZone(null);
+  setCurrentPlace(null);
+  document.getElementById('help').hidden = true;
+  document.body.classList.add('flying', 'as-monk');
+  monkPanel.hidden = false;
+  chooseRebuilt(REBUILT.find(({ part }) => part === 'all'));
+  showPlaceInAddress(null);
+  resize();
+  try {
+    await Promise.all([mine.load(), colorScene?.ready && colorWanted ? null : setColor(true)]);
+  } catch (error) {
+    console.error('moine', error);
+  }
+  if (monk !== mine) return;
+  if (!mine.floor || !colorScene?.ready) {
+    leaveMonk();
+    tellColor('failed');
+    return;
+  }
+  colorScene.peopled = true;
+  mine.hintFrom = performance.now();
+  dirty = true;
+  canvas.focus();
+}
+
+function leaveMonk() {
+  if (!monk) return;
+  const mine = monk;
+  mine.close();
+  monk = null;
+  showVoice();
+  if (colorScene) colorScene.peopled = mine.wasPeopled;
+  monkPanel.hidden = true;
+  document.body.classList.remove('flying', 'as-monk');
+  camera.fov = fovGoal = NORMAL_FOV;
+  resize();
+  look.pitch = THREE.MathUtils.clamp(look.pitch, -0.6, 0.6);
+  applyLook();
+  setSpeed(WALKING_SPEED);
+  if (!mine.wasColour) setColor(false);
+  showPlaceInAddress(null);
+  canvas.focus();
+}
+
+const MONK_HINT = 20000;
+function stepMonk(dt) {
+  const people = colorScene?.standing === 'all' ? colorScene.people : null;
+  if (people && !people.embodied) people.embody(true);
+  const there = Boolean(people) && colorShown === 'outside';
+  setText(monkWait, there ? '' : `Vous revêtez la coule… ${colorScene?.ready ? '' : `${Math.floor((colorScene?.progress ?? 0) * 99)} %`}`);
+  // Walls and floor first: he would walk on nothing.
+  if (!there) return;
+  document.getElementById('monk-hint').hidden = !(performance.now() - monk.hintFrom < MONK_HINT && monk.walked < 3) || Boolean(monk.talk);
+  if (monk.step(dt)) dirty = true;
+  const { x, y, z } = camera.position;
+  const here = rebuiltAt({ x, y, z });
+  const name = here ? here.title ?? placeTexts.places[here.id]?.title ?? '' : 'Autour de l’abbaye';
+  setText(document.getElementById('monk-place'), name);
+}
+
+function walkerKey(event) {
+  if (event.target instanceof HTMLButtonElement && ['Enter', 'Space'].includes(event.code)) return;
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
+  if (!monk.press(event)) return;
+  event.preventDefault();
+  dirty = true;
+}
+
+// A click on the image: with a mouse, it turns the head from then on, as in any walk of this kind, until Escape.
+function walkerClick(event) {
+  if (monk.talk) return;
+  if (monk.near) monk.speakTo();
+  else if (event.pointerType === 'mouse' && !document.pointerLockElement) {
+    // Refused right after Escape, and by some browsers: dragging still works.
+    Promise.resolve(canvas.requestPointerLock?.()).catch(() => {});
+  }
+}
+
+function setupMonk() {
+  const button = document.getElementById('monk-open');
+  button.hidden = false;
+  import('./monk.js').then((tools) => { monkTools = tools; }).catch(() => { /* tried again on the click */ });
+  button.addEventListener('click', startMonk);
+  document.getElementById('monk-quit').addEventListener('click', leaveMonk);
+  document.getElementById('monk-menu').addEventListener('click', () => openMenu());
+  addEventListener('mousemove', (event) => {
+    if (!monk || !document.pointerLockElement) return;
+    monk.lookAround(-event.movementX * 0.0022, -event.movementY * 0.0022);
+  });
+  document.addEventListener('pointerlockchange', () => document.body.classList.toggle('locked', Boolean(document.pointerLockElement)));
+}
+
 // In colour unless the visitor went back to the points last time.
 function colorByDefault() {
   if (colorButton.hidden || colourTrouble >= TROUBLE_LIMIT) return false;
@@ -2867,7 +3027,7 @@ function showVoice() {
   voiceButton.setAttribute('aria-label', label);
   voiceButton.title = label;
   voiceButton.classList.toggle('muted', !voice.enabled);
-  music?.duck(voice.speaking);
+  music?.duck(voice.speaking || Boolean(monk?.speaking));
 }
 
 function setVoice(enabled) {
@@ -3002,16 +3162,20 @@ function setupMusic() {
   flying.hidden = !colorAvailable || options.has('nettoyage');
   const whole = document.getElementById('enter-whole');
   whole.hidden = flying.hidden;
-  const flightShared = options.has('drone') && !flying.hidden;
-  if (flightShared) {
+  const walking = document.getElementById('enter-monk');
+  walking.hidden = flying.hidden;
+  // The address of one of these leads to its button.
+  const shared = !flying.hidden && ((options.has('moine') && walking) || (options.has('drone') && flying));
+  if (shared) {
     const guided = document.getElementById('enter-guided');
-    guided.before(flying);
+    guided.before(shared);
     guided.classList.remove('primary');
-    flying.classList.add('primary');
+    shared.classList.add('primary');
   }
   let returned = false;
   openMenu = () => {
     leaveDrone();
+    leaveMonk();
     stopTour();
     chooseRebuilt(null);
     flight = null;
@@ -3030,10 +3194,10 @@ function setupMusic() {
     document.getElementById('enter-guided').focus();
   };
   document.getElementById('menu-open').addEventListener('click', () => openMenu());
-  const enter = ({ guided, inHeadset = false, fromBeginning = false, inDrone = false, inWhole = false }) => {
+  const enter = ({ guided, inHeadset = false, fromBeginning = false, inDrone = false, inWhole = false, asMonk = false }) => {
     welcome.hidden = true;
     // Kept back until now: on a phone it would sit half under the welcome card.
-    document.getElementById('help').hidden = guided || inDrone;
+    document.getElementById('help').hidden = guided || inDrone || asMonk;
     if (guided) {
       voice.unlock();
       if (returned) {
@@ -3047,6 +3211,7 @@ function setupMusic() {
     if (guided) openTour(inHeadset ? null : colours);
     callForGuide();
     if (inDrone) startDrone();
+    else if (asMonk) startMonk();
     else if (inWhole) ready.then(toggleWhole);
     else if (!guided && linkedPlace && !returned) {
       ready.then(() => {
@@ -3065,14 +3230,15 @@ function setupMusic() {
   document.getElementById('enter-headset').addEventListener('click', () => enter({ guided: true, inHeadset: true }));
   flying.addEventListener('click', () => enter({ guided: false, inDrone: true }));
   whole.addEventListener('click', () => enter({ guided: false, inWhole: true }));
+  walking.addEventListener('click', () => enter({ guided: false, asMonk: true }));
   document.getElementById('enter-free').addEventListener('click', () => enter({ guided: false }));
-  (flightShared ? flying : document.getElementById('enter-guided')).focus();
+  (shared || document.getElementById('enter-guided')).focus();
 }
 
 // A tour of the interface itself: each pop-in points at one control and says what it is for.
 const GUIDE_STEPS = [
   { target: '#tour', title: 'La visite guidée', text: 'Lance un parcours commenté de toute l’abbaye, et le met en pause à tout moment. Glissez dans l’image ou déplacez-vous pour prendre la main : la voix continue de raconter le lieu, et ce bouton vous ramène ensuite là où en est le guide.' },
-  { target: '#menu-open', title: 'Le menu principal', text: 'Ramène à l’écran d’accueil, pour choisir une autre visite : guidée, en drone, dans l’abbaye reconstruite ou libre. La visite guidée garde l’endroit où vous en étiez.' },
+  { target: '#menu-open', title: 'Le menu principal', text: 'Ramène à l’écran d’accueil, pour choisir une autre visite : guidée, en drone, dans la peau d’un moine, dans l’abbaye reconstruite ou libre. La visite guidée garde l’endroit où vous en étiez.' },
   { target: '#tour-pause', title: 'La pause', text: 'Arrête la visite et la voix, puis les fait repartir au même endroit. La barre d’espace fait de même. Vous pouvez aussi prendre la main, en glissant dans l’image : la voix continue, et un bouton vous ramène là où en est le guide.' },
   { target: '#tour-progress', title: 'L’avancement de l’étape', text: 'Comme pour une vidéo, glissez le curseur jaune pour avancer ou reculer dans l’étape en cours. De chaque côté, les boutons mènent au lieu précédent et au lieu suivant.' },
   { target: '.speed', title: 'La vitesse de défilement', text: 'Règle l’allure de la visite guidée ou de vos déplacements. La molette de la souris et les touches + et − font de même. Sur un pavé tactile, pincer zoome dans l’image.' },
@@ -3228,6 +3394,7 @@ function changeOpening() {
 function enterHeadset() {
   if (!headset || headset.active) return;
   leaveDrone();
+  leaveMonk();
   flight = null;
   // High above the abbey is no place to find oneself in a headset: start on the ground, where the tour does.
   if (!tour && camera.position.z > OVERVIEW_HEIGHT) {
@@ -3330,4 +3497,4 @@ if (straightThere) document.getElementById('enter-free').click();
 else document.getElementById('welcome').hidden = false;
 
 // Read by automated checks and handy in the console.
-window.__nuage = { camera, look, applyLook, draw, step, renderer, music, voice, setColor, get color() { return { wanted: colorWanted, shown: Boolean(colorShown), view: colorShown, scene: colorScene }; }, get cloud() { return cloud; }, get tour() { return tour; }, get drone() { return drone; }, tourPlan, showPlaceTitle, sunDirection };
+window.__nuage = { camera, look, applyLook, draw, step, renderer, music, voice, setColor, get color() { return { wanted: colorWanted, shown: Boolean(colorShown), view: colorShown, scene: colorScene }; }, get cloud() { return cloud; }, get tour() { return tour; }, get drone() { return drone; }, get monk() { return monk; }, tourPlan, showPlaceTitle, sunDirection };

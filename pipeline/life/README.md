@@ -17,5 +17,7 @@ Depuis un dossier de travail hors du dépôt, avec le modèle ouvert dans `un/` 
 2. `figures.py figs` : modèle les vêtements, les outils et les animaux par volumes fondus, puis pose les mains (`hands.py`), doigt par doigt.
 3. `cast.py figs un newp eglise.json <ground.bin> gens` : qui est où, son visage, son chemin, son métier, la hauteur du sol sous ses pieds et la lumière qu'il reçoit. À relancer après toute modification de la lumière ou des sols. Copier ensuite `figs/peaux.webp` dans `gens/`.
 4. `node pack.mjs gens` : deux finesses par figure, écrites dans `app/src/color/` (`gens.bin`, `gens.json`, `peaux.webp`).
+5. `node rooms.mjs rooms.f32`, puis `walk.py un newp eglise.json <ground.bin> leaf.bin rooms.f32 gens/cast.json walk.bin [image.png]` : où un moine peut marcher, et d'où l'on voit chacun. `leaf.bin` contient les feuilles de `scene.bin`, 20 octets chacune. À relancer après tout changement de murs, de meubles ou de personnes.
+6. `node pack_walk.mjs walk.bin` : écrit `app/src/color/marche.bin` et `marche.json`.
 
 **À vérifier après un changement :** les pieds au sol (écart de 5 cm au plus) et le passage du drone, à 45 cm au moins des marcheurs.

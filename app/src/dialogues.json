@@ -1,0 +1,64 @@
+{
+  "farewell": "Va en paix.",
+  "people": [
+    { "id": "aubin", "who": 54, "name": "Frère Aubin", "role": "moine, près du puits du cloître", "voice": "Peter",
+      "greeting": "Paix à toi, mon frère. Parle bas : ici, le silence est de règle.",
+      "choices": [
+        ["D’où vient l’eau du puits ?", "D’une veine d’eau qui passe sous le cloître. Elle court jusque sous l’aile ouest."],
+        ["Je cherche la salle du chapitre.", "Dans la galerie est, la grande porte. C’est là que chacun donne son avis devant l’abbé."],
+        ["Qui a fondé cette maison ?", "Des moines venus de Fontdouce, en Saintonge. Il n’y avait alors ici que des bois."]
+      ] },
+    { "id": "thibaud", "who": 44, "name": "Frère Thibaud", "role": "copiste, dans la galerie nord", "voice": "Maxime",
+      "greeting": "Approche, mais gare à l’encre, elle est fraîche !",
+      "choices": [
+        ["Que copies-tu ?", "Un psautier. Une page par jour, quand le froid ne gèle pas l’encre."],
+        ["Pourquoi écrire dans la galerie ?", "Pour la lumière du jour. Une chandelle près des livres, c’est un malheur assuré."],
+        ["Ta main est belle, mon frère.", "Flatteur ! Garde tes louanges pour Dieu, et prête-moi plutôt ton canif."]
+      ] },
+    { "id": "guerin", "who": 60, "name": "Frère Guérin", "role": "convers, à l’hôtellerie", "voice": "Nicolas",
+      "greeting": "Bienvenue à l’hôtellerie. Cherches-tu un voyageur ?",
+      "choices": [
+        ["Qui accueilles-tu ici ?", "Pèlerins, marchands, mendiants. La Règle le dit : tout hôte est reçu comme le Christ."],
+        ["Où dorment les convers ?", "Juste au-dessus de nos têtes. Et l’abbé peut y venir tout droit depuis sa tour."],
+        ["Quelle belle cheminée !", "Du granit ! Les soirs de pluie, personne ne veut plus la quitter."]
+      ] },
+    { "id": "colin", "who": 67, "from": [-23.2, -9.9], "name": "Frère Colin", "role": "convers, à la cuisine", "voice": "Guillaume",
+      "greeting": "Ah, des bras ! Non ? Alors ne reste pas devant le feu.",
+      "choices": [
+        ["Qu’y a-t-il à manger ?", "Fèves, pain et poisson du vivier. Pas de viande : la Règle la garde aux malades."],
+        ["À quoi servent les deux passe-plats ?", "L’un donne sur le réfectoire, l’autre dehors : par là, nous nourrissons les pauvres."],
+        ["Cela sent bien bon.", "Dis-le au lecteur : il mange après tout le monde, le malheureux !"]
+      ] },
+    { "id": "josselin", "who": 83, "name": "Frère Josselin", "role": "convers, au jardin", "voice": "Peter",
+      "greeting": "Dieu te garde ! Attention, tu marches sur mes poireaux.",
+      "choices": [
+        ["Que fais-tu pousser ?", "Choux, fèves, poireaux, et la sauge pour les malades. La terre est bonne, près de l’étang."],
+        ["À quoi sert l’étang ?", "C’est notre vivier. Le ruisseau le remplit, et le carême le vide !"],
+        ["Repose-toi un peu, mon frère.", "Quand la cloche sonnera. Prier et travailler, voilà toute notre vie."]
+      ] },
+    { "id": "perrine", "who": 81, "name": "Perrine", "role": "au passe-plat des pauvres", "voice": "Emilie",
+      "greeting": "Bonjour, mon frère. J’attends le pain, comme tous les jours.",
+      "choices": [
+        ["Viens-tu de loin ?", "D’Ardelay, à pied. Avec deux petits au logis, on ne compte pas ses pas."],
+        ["Que te donne-t-on ?", "Du pain, parfois de la soupe. Par ce trou dans le mur, sans jamais voir qui donne."],
+        ["Que Dieu te garde.", "Qu’il vous garde aussi. Sans les moines, l’hiver serait bien long."]
+      ],
+      "farewell": "Allez en paix." },
+    { "id": "jeanne", "who": 87, "from": [-21.2, -18.6], "name": "Jeanne", "role": "lavandière, au sud de l’abbaye", "voice": "Maevys",
+      "greeting": "Reculez, mon frère, ça éclabousse !",
+      "choices": [
+        ["Que laves-tu là ?", "Les draps des voyageurs. De la cendre, de l’eau, et du courage !"],
+        ["Entres-tu parfois dans le cloître ?", "Jamais de la vie ! La clôture, c’est pour les moines. Moi, je reste dehors."],
+        ["Ton travail est rude.", "Moins que de se lever la nuit pour chanter ! Moi, je dors, à matines."]
+      ],
+      "farewell": "Allez en paix." },
+    { "id": "mahaut", "who": 15, "name": "Mahaut", "role": "fidèle, dans la nef de l’église", "voice": "Miss Radio",
+      "greeting": "Chut… Les moines vont chanter.",
+      "choices": [
+        ["Pour qui pries-tu ?", "Pour mon mari, qui est parti sur les routes. J’ai confié son nom à Notre-Dame."],
+        ["Cette église est immense.", "Trop grande pour nous autres ! Mais c’est pour la gloire de Dieu, dit l’abbé."],
+        ["Pourquoi cette grille ?", "Au-delà, c’est le chœur des moines. Nous autres, nous restons dans la nef."]
+      ],
+      "farewell": "Allez en paix." }
+  ]
+}

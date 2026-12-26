@@ -40,6 +40,7 @@
         <button id="menu-open" title="Revenir à l’écran d’accueil et choisir une autre visite">Menu principal</button>
         <button id="tour" aria-pressed="false">▶ Lancer la visite guidée</button>
         <button id="drone" title="Traverser l’abbaye comme un pilote de drone, aujourd’hui puis reconstituée" hidden>Vol en drone</button>
+        <button id="monk-open" class="whole-button" title="Se promener à hauteur d’homme dans l’abbaye reconstituée et parler avec ses habitants" hidden>Dans la peau d’un moine</button>
         <button id="whole" class="whole-button" aria-pressed="false" title="Se promener librement dans l’abbaye telle qu’elle a pu être : une interprétation" hidden>Abbaye reconstruite</button>
         <button id="people" title="Moines, convers et voyageurs imaginés dans l’abbaye reconstituée">Masquer les habitants</button>
         <button id="story-toggle" class="story-toggle" aria-pressed="false" aria-controls="story">Afficher les explications</button>
@@ -203,6 +204,35 @@
       </div>
     </section>
 
+    <section class="monk" id="monk" aria-label="Dans la peau d’un moine" hidden>
+      <p class="monk-wait" id="monk-wait" role="status"></p>
+      <div class="monk-aim" aria-hidden="true"></div>
+      <div class="monk-foot">
+        <p class="monk-note" id="monk-hint" hidden><span class="desktop"><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> pour marcher, <kbd>Maj</kbd> pour presser le pas. Cliquez dans l’image pour tourner la tête à la souris, <kbd>Échap</kbd> pour la libérer.</span><span class="touch">Le rond de gauche pour marcher, un doigt dans l’image pour regarder.</span></p>
+        <p class="monk-note" id="monk-gesture" role="status" hidden></p>
+        <button class="monk-talk" id="monk-talk" hidden>Parler à <strong id="monk-talk-name"></strong> <kbd class="desktop">E</kbd></button>
+        <div class="monk-dialog" id="monk-dialog" role="dialog" aria-labelledby="monk-name" hidden>
+          <h2><span id="monk-name"></span> <small id="monk-role"></small></h2>
+          <p id="monk-line" aria-live="polite"></p>
+          <div class="monk-choices" id="monk-choices"></div>
+        </div>
+        <div class="monk-dialog" id="monk-people" role="dialog" aria-labelledby="monk-people-title" hidden>
+          <h2 id="monk-people-title">Qui rencontrer ?</h2>
+          <button id="monk-people-close" class="icon" aria-label="Fermer la liste" title="Fermer la liste">×</button>
+          <p>Personnages et paroles sont inventés. Choisissez quelqu’un pour vous rendre auprès de lui.</p>
+          <div class="monk-choices" id="monk-people-list"></div>
+        </div>
+        <div class="monk-bar">
+          <span class="monk-place" id="monk-place"></span>
+          <button id="monk-meet" aria-expanded="false" aria-controls="monk-people">Qui rencontrer ?</button>
+          <button id="monk-sound" aria-pressed="true" title="Les voix et les pas">Son</button>
+          <button id="monk-quit" title="Rester ici et se promener librement">Quitter</button>
+          <button id="monk-menu">Menu principal</button>
+        </div>
+      </div>
+      <div class="monk-stick" id="monk-stick" aria-hidden="true"><i id="monk-knob"></i></div>
+    </section>
+
     <p class="color-note" id="color-note" role="status" hidden></p>
     <p class="church-note" id="church-note" role="status" hidden><strong id="church-note-title"></strong> <span id="church-note-text"></span></p>
 
@@ -236,6 +266,8 @@
         <dd>Philippe Gaury.</dd>
         <dt>Voix off</dt>
         <dd>Voix de synthèse « Claire Estelle » (<a href="https://elevenlabs.io" target="_blank" rel="noopener">ElevenLabs</a>), d'après la visite guidée de Philippe Gaury.</dd>
+        <dt>Voix des habitants</dt>
+        <dd>Dialogues inventés, dits par des voix de synthèse (<a href="https://elevenlabs.io" target="_blank" rel="noopener">ElevenLabs</a>, Eleven v4).</dd>
         <dt>Photos et gravures</dt>
         <dd id="photo-credits"></dd>
         <dt>Musique</dt>
@@ -271,6 +303,7 @@
           <button id="enter-beginning" class="choice" hidden><strong>Depuis le début</strong><span>La visite guidée complète, dès les abords de l'abbaye.</span></button>
           <button id="enter-drone" class="choice" hidden><strong>Vol en drone</strong><span>Un peu plus de trois minutes à toute allure dans l’abbaye : aujourd’hui, puis reconstituée.</span></button>
           <button id="enter-whole" class="choice whole-button" hidden><strong>Abbaye reconstruite</strong><span>À explorer librement, telle qu’elle a pu être. Une interprétation, pas la vraie abbaye.</span></button>
+          <button id="enter-monk" class="choice whole-button" hidden><strong>Dans la peau d’un moine</strong><span>Marchez dans l’abbaye reconstruite et parlez avec ceux qui y vivent : ils vous répondent de vive voix.</span></button>
           <button id="enter-free" class="choice"><strong>Explorer librement</strong><span>Vous vous déplacez à votre rythme, où vous voulez.</span></button>
           <button id="enter-headset" class="choice" hidden><strong>Dans le casque</strong><span>La visite guidée en réalité virtuelle, dans le relevé laser.</span></button>
           <button id="welcome-credits" class="credits-link">Crédits et contact</button>

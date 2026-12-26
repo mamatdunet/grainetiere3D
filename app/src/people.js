@@ -18,8 +18,9 @@ const REACH = { usual: [7, 70], light: [3.5, 38] };
 const HEADS_NEAR = 0.6;
 // Coats of hair laid one over the other: near then far, for the finest picture, then a phone.
 const COATS = { usual: [16, 4], light: [9, 3] };
-// So near the eye, a figure fades, for no one to be walked through: gone, then whole.
+// So near the eye, a figure fades, for no one to be walked through: gone, then whole. Nearer still for one who walks among them.
 const FADE = [0.45, 1.05];
+const FADE_AMONG = [0.25, 0.5];
 // Metres of a step, and seconds to turn round.
 const STRIDE = 1.15;
 const TURN = 1.6;
@@ -67,6 +68,11 @@ const ACTS = {
     return { bend: 0.75 * busy * smooth(0.3, 0.9, sin(t * 3.1)), aside: 0.9 * sin(Math.floor(t * 0.4) * 2.4) * smooth(0, 0.12, cycle(t, 2.5)) };
   },
 };
+// Who answers someone turns to them, or only the head when seated; the arms of those who hold something stay on it.
+const SEATED = /^(sit_|kneeler)/;
+const EMPTY_HANDS = new Set(['talker', 'walk', 'woman', 'villager']);
+const NECK = 1.1;
+const nearestTurn = (angle) => Math.atan2(sin(angle), cos(angle));
 function cycle(t, length) {
   return ((t / length) % 1 + 1) % 1;
 }
@@ -85,6 +91,7 @@ export class People {
 
   constructor(renderer, { figures, cast, places: [tail, count] }, data, material, uniforms, light) {
     this.renderer = renderer;
+    this.material = material;
     this.uniforms = uniforms;
     this.reach = light ? REACH.light : REACH.usual;
     this.coats = light ? COATS.light : COATS.usual;
@@ -106,10 +113,41 @@ export class People {
     this.around = new THREE.Sphere();
     this.view = new THREE.Matrix4();
 
-    const disc = new THREE.CircleGeometry(1, 20);
-    this.everyone = cast.map((one, rank) => this.make(one, rank, material, disc));
+    this.disc = new THREE.CircleGeometry(1, 20);
+    this.everyone = cast.map((one, rank) => this.make(one, rank, material, this.disc));
     // Pictures drawn so far where someone could be seen.
     this.seen = false;
+  }
+
+  // The visitor becomes one of them: a body to look down at, and its shadow. Of the head, the shadow only.
+  embody(wanted) {
+    if (this.self) this.self.stain.visible = false;
+    for (const { mesh, caster } of this.self?.meshes ?? []) mesh.visible = caster.visible = false;
+    if (wanted) this.self ??= this.make({ b: 'walk', h: 'h_hood_m1', s: 1, t: ['2a2725', 'c99a7c', '3a2616', 'd8cdb4'], a: 'walk', p: [0, 1], d: 0 }, 0, this.material, this.disc);
+    this.embodied = wanted;
+  }
+
+  drawSelf({ x, y, z, facing, moving, phase }) {
+    const { shared, meshes, stain } = this.self;
+    shared.lieu.value.set(x, y, z, 1);
+    let best = Infinity;
+    let from = 0;
+    for (let i = 0; i < this.places.length / 3; i++) {
+      const away = Math.hypot(this.places[i * 3] - x, this.places[i * 3 + 1] - y, 2 * (this.places[i * 3 + 2] - z));
+      if (away < best) [best, from] = [away, i];
+    }
+    // The light of the nearest place known, eased.
+    shared.cube.value.forEach((value, side) => {
+      for (let c = 0; c < 3; c++) value.setComponent(c, THREE.MathUtils.lerp(value.getComponent(c), this.lights[(from * SIDES + side) * 3 + c], 0.12));
+    });
+    this.pose(this.self, 0, { facing, moving, phase });
+    for (const { mesh, caster, levels, casts, isHead, coats } of meshes) {
+      [mesh.geometry, caster.geometry] = [levels[isHead ? 1 : 0], casts[1]];
+      if (coats) coats.value = levels[1].instanceCount;
+      mesh.visible = !isHead;
+      caster.visible = true;
+    }
+    stain.visible = true;
   }
 
   build(plans, data) {
@@ -186,7 +224,7 @@ export class People {
     stain.frustumCulled = false;
     stain.renderOrder = 5;
     this.group.add(stain);
-    return { ...one, rank, shared, meshes, stain, height: one.h ? 0.95 : one.b === 'hen' ? 0.2 : 0.7, late: rank * 7.31, walk: one.speed ? this.schedule(one) : null };
+    return { ...one, rank, shared, meshes, stain, height: one.h ? 0.95 : one.b === 'hen' ? 0.2 : 0.7, late: rank * 7.31, walk: one.speed ? this.schedule(one) : null, heed: 0, toward: 0, held: 0, speaking: false };
   }
 
   // A walk: from one end to the other, a halt, a turn, and back; or round and round.
@@ -250,8 +288,23 @@ export class People {
   }
 
   pose(one, t, { facing, moving, phase }) {
-    const { shared } = one;
-    const { head = [0, 0.05], right = still, left = still, both, bend = 0, sway = 0, aside = 0 } = ACTS[one.a](t);
+    const { shared, heed } = one;
+    let { head = [0, 0.05], right = still, left = still, both, bend = 0, sway = 0, aside = 0 } = ACTS[one.a](t);
+    if (heed > 0) {
+      const { lerp } = THREE.MathUtils;
+      const mix = (from, to) => from.map((value, k) => lerp(value, to[k], heed));
+      const mood = ACTS[one.speaking ? 'talk' : 'listen'](t);
+      const turn = nearestTurn(one.toward - facing);
+      const seated = SEATED.test(one.b);
+      const free = EMPTY_HANDS.has(one.b);
+      head = mix(head, [mood.head[0] + (seated ? THREE.MathUtils.clamp(turn, -NECK, NECK) : 0), mood.head[1]]);
+      if (!seated) facing += turn * heed;
+      if (both) both = mix(both, still);
+      right = mix(right, (free && mood.right) || still);
+      left = mix(left, still);
+      bend = lerp(bend, 0, heed);
+      moving *= 1 - heed;
+    }
     shared.cap.value.set(cos(facing + aside), sin(facing + aside));
     shared.marche.value.set(phase, moving, 0.5 + 0.5 * sin(t * 1.45), sway * 0.012 * sin(t * 0.8));
     shared.penche.value = bend;
@@ -271,14 +324,14 @@ export class People {
     let shaded = 0;
     for (const one of this.everyone) {
       const t = seconds + one.late;
-      const where = this.stand(one, t);
+      const where = this.stand(one, t - one.held);
       const { x, y, z } = one.shared.lieu.value;
       this.around.center.set(x, y, z + one.height);
       this.around.radius = one.h ? 1.25 : 1.1;
       const distance = camera.position.distanceTo(this.around.center);
       const flat = Math.hypot(camera.position.x - x, camera.position.y - y);
       const beside = Math.abs(camera.position.z - z - 0.9) < 1.3;
-      const whole = beside ? smooth(...FADE, flat) : 1;
+      const whole = beside ? smooth(...(this.embodied ? FADE_AMONG : FADE), flat) : 1;
       const seen = distance < far && whole > 0.02 && this.frustum.intersectsSphere(this.around);
       // Their shadows may be seen when they are not.
       const casts = whole > 0.5 && distance < SHADOW.half + 3;
@@ -299,6 +352,10 @@ export class People {
       shaded += casts ? 1 : 0;
     }
     this.count = inSight;
+    if (this.embodied && this.embodied !== true) {
+      this.drawSelf(this.embodied);
+      shaded += 1;
+    }
     if (shaded) this.castShadows(camera);
     return inSight + shaded > 0;
   }
