@@ -791,14 +791,6 @@ function setupSky() {
 
 function buildUi(abbey, startZone, overview) {
   const select = document.getElementById('zone');
-  // No map column on a phone: the choice of place goes under the menu button.
-  const gotoBox = document.getElementById('goto');
-  const placeGoto = () => {
-    if (phone.matches) document.getElementById('menu-toggle').after(gotoBox);
-    else document.querySelector('.side').insertBefore(gotoBox, document.getElementById('color-quality'));
-  };
-  phone.addEventListener('change', placeGoto);
-  placeGoto();
   const list = document.getElementById('stations');
   const descend = () => { if (speed === OVERVIEW_SPEED) setSpeed(WALKING_SPEED); };
   showZone = (zone, keepChoice = false) => {
@@ -955,7 +947,6 @@ const PROFILES = {
   equilibre: { detail: 16, size: 1, edl: 1 },
   detaille: { detail: 28, size: 0.9, edl: 1.2 },
 };
-const FINE_SETTINGS_MIN_HEIGHT = 860;
 function setupProfiles(detail) {
   const buttons = [...document.querySelectorAll('#profiles button')];
   const press = (name) => {
@@ -975,7 +966,6 @@ function setupProfiles(detail) {
     });
   }
   press(cloud.pointBudget === PROFILES.equilibre.detail * 1e6 ? 'equilibre' : null);
-  document.getElementById('fine-settings').open = innerHeight >= FINE_SETTINGS_MIN_HEIGHT;
 }
 
 // Contemplative tour, planned ahead from the points (see pipeline/plan_tour.py): one key position per
@@ -994,7 +984,6 @@ const TOUR_MAX_FOV = 100;
 const NORMAL_FOV = 70;
 const fadeLayer = document.getElementById('fade');
 const freezeLayer = document.getElementById('freeze');
-const tourButton = document.getElementById('tour');
 const tourProgress = document.getElementById('tour-progress');
 const tourTrack = document.getElementById('tour-track');
 const tourFill = document.getElementById('tour-fill');
@@ -1016,6 +1005,8 @@ function tourFov() {
   return THREE.MathUtils.clamp(fov, NORMAL_FOV, TOUR_MAX_FOV);
 }
 
+const tourMinutes = Math.round(tourPlan.places.reduce((sum, place) => sum + place.to - place.from, 0) / 60);
+
 function tourStops() {
   return tourPlan.places.filter((place) => !chosenPlaces || chosenPlaces.includes(place.id))
     .map((place) => {
@@ -1030,7 +1021,7 @@ const groundKeys = (place) => tourPlan.chains[place.ground ?? place.chain];
 // Where a stopped tour would pick up again, to the very instant.
 let tourLeftAt = null;
 
-// On a phone the menu is folded away: whoever took the controls or left the tour gets a button of its own to come back.
+// Whoever took the controls or left the tour gets a button to come back.
 const tourResume = document.getElementById('tour-resume');
 const tourPause = document.getElementById('tour-pause');
 const tourHint = document.getElementById('tour-hint');
@@ -1040,11 +1031,9 @@ let tourHintSeen = false;
 
 function showTourButton() {
   const away = tour ? tour.free : Boolean(tourLeftAt);
-  tourButton.setAttribute('aria-pressed', String(Boolean(tour) && !tour.held && !tour.free));
-  tourButton.textContent = away ? '▶ Reprendre la visite' : tour?.held ? '▶ Reprendre' : tour ? '⏸ Pause' : '▶ Lancer la visite guidée';
   tourResume.hidden = !away;
-  // While the guide walks, the pause button next to the progress does it all.
-  tourButton.hidden = Boolean(tour) && !away;
+  // During the tour the bar holds its progress, otherwise where to go.
+  document.body.classList.toggle('touring', Boolean(tour));
   const paused = Boolean(tour?.held);
   tourPause.classList.toggle('paused', paused);
   document.getElementById('tour-pause-text').textContent = paused ? 'Reprendre' : 'Pause';
@@ -1053,53 +1042,80 @@ function showTourButton() {
   tourResume.textContent = tour?.ended ? '▶ Reprendre la visite au lieu suivant' : '▶ Reprendre la visite';
 }
 
-// On a phone, the screen is left to the view: the menu stays behind a button in the bottom right corner, and
-// below it only the tour's progress, or outside the tour the choice of place (see buildUi).
-const phone = matchMedia('(max-width: 640px), (pointer: coarse) and (max-height: 500px)');
-const bar = document.getElementById('bar');
-const dock = document.getElementById('dock');
-const menuToggle = document.getElementById('menu-toggle');
+// Everything but the few controls of the present visit is in the menu, the same on a computer and on a phone: a panel
+// above its button, or a sheet at the bottom of a phone.
+const foot = document.getElementById('foot');
+const menu = document.getElementById('menu');
+const menuButtons = ['menu-toggle', 'drone-menu', 'monk-menu'].map((id) => document.getElementById(id));
+const visitButtons = [...document.querySelectorAll('#visits button')];
 
 function showMenu(open) {
-  bar.classList.toggle('open', open);
-  menuToggle.setAttribute('aria-expanded', String(open));
-  menuToggle.setAttribute('aria-label', open ? 'Fermer le menu' : 'Ouvrir le menu');
-  fitMenu();
-}
-
-// All the height above the button that is really on screen, which is little on a phone turned on its side.
-// The browser's own bars can cover the top or the bottom of the page: only the visual viewport is visible.
-function fitMenu() {
-  if (!phone.matches) return;
-  const view = visualViewport;
-  const hiddenBelow = view ? Math.max(0, innerHeight - view.offsetTop - view.height) : 0;
-  dock.style.setProperty('--hidden-below', `${hiddenBelow}px`);
-  if (!bar.classList.contains('open')) return;
-  const visibleTop = view ? view.offsetTop : 0;
-  dock.style.setProperty('--menu-room', `${menuToggle.getBoundingClientRect().top - visibleTop - 24}px`);
-}
-visualViewport?.addEventListener('resize', fitMenu);
-visualViewport?.addEventListener('scroll', fitMenu);
-addEventListener('resize', fitMenu);
-
-function placeMenu() {
-  const settings = document.querySelector('.settings');
-  if (phone.matches) {
-    dock.prepend(bar);
-    dock.append(tourProgress);
-    document.getElementById('submenu').append(settings);
-  } else {
-    document.getElementById('place-title').after(bar);
-    bar.append(tourProgress);
-    document.querySelector('.side').append(settings);
+  if (menu.hidden === !open) return;
+  if (open) {
+    const present = drone ? 'drone' : monk ? 'monk-open' : tour ? 'tour' : rebuilt?.part === 'all' ? 'visit-whole' : 'free-open';
+    for (const button of visitButtons) button.setAttribute('aria-current', String(button.id === present));
+    const left = !tour && tourLeftAt && tourStops()[tourLeftAt.index];
+    document.getElementById('tour-note').textContent = left ? `Reprendre : ${placeTexts.places[left.id].title}` : `${tourMinutes} minutes, commentée`;
   }
-  showMenu(false);
+  menu.hidden = !open;
+  for (const button of menuButtons) button.setAttribute('aria-expanded', String(open));
+  if (open) {
+    menu.scrollTop = 0;
+    document.getElementById('menu-close').focus({ preventScroll: true });
+  } else if (menu.contains(document.activeElement) || document.activeElement === document.body) {
+    menuButtons.find((button) => button.getClientRects().length)?.focus();
+  }
 }
 
-menuToggle.addEventListener('click', () => showMenu(!bar.classList.contains('open')));
-canvas.addEventListener('pointerdown', () => { if (phone.matches) showMenu(false); });
-phone.addEventListener('change', placeMenu);
-placeMenu();
+for (const button of menuButtons) button.addEventListener('click', () => showMenu(menu.hidden));
+document.getElementById('menu-close').addEventListener('click', () => showMenu(false));
+canvas.addEventListener('pointerdown', () => showMenu(false));
+// Before the drone and the monk, who also leave with Escape.
+addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape' || menu.hidden) return;
+  event.stopImmediatePropagation();
+  showMenu(false);
+}, { capture: true });
+
+// From one visit to another, wherever one is.
+function goFree() {
+  leaveDrone();
+  leaveMonk();
+  stopTour();
+  chooseRebuilt(null);
+}
+
+function setupVisits() {
+  const choose = (id, go) => document.getElementById(id).addEventListener('click', () => {
+    showMenu(false);
+    canvas.focus();
+    go();
+  });
+  choose('tour', () => {
+    leaveDrone();
+    leaveMonk();
+    voice.unlock();
+    if (!tour || tour.free || tour.held) toggleTour();
+  });
+  choose('free-open', goFree);
+  choose('visit-whole', () => {
+    leaveDrone();
+    leaveMonk();
+    showWhole();
+  });
+  choose('drone', startDrone);
+  choose('monk-open', startMonk);
+}
+
+// The browser's own bars can cover the bottom of the page: only the visual viewport is visible.
+function fitFoot() {
+  const view = visualViewport;
+  document.body.style.setProperty('--hidden-below', `${view ? Math.max(0, innerHeight - view.offsetTop - view.height) : 0}px`);
+}
+visualViewport?.addEventListener('resize', fitFoot);
+visualViewport?.addEventListener('scroll', fitFoot);
+addEventListener('resize', fitFoot);
+fitFoot();
 
 let tourNotedAt = 0;
 function noteTour(now) {
@@ -1923,11 +1939,9 @@ function showPlaceInAddress(id) {
 // The whole abbey, rebuilt, to walk or fly about in. Seen in colour, one stays where one is, to compare the two; otherwise
 // the view starts from the sky.
 const wholeButton = document.getElementById('whole');
-function toggleWhole() {
-  if (rebuilt?.part === 'all') {
-    chooseRebuilt(null);
-    return;
-  }
+const todayButton = document.getElementById('whole-off');
+function showWhole() {
+  if (rebuilt?.part === 'all') return;
   const whole = REBUILT.find(({ part }) => part === 'all');
   const zone = document.getElementById('zone');
   stopTour();
@@ -1951,6 +1965,7 @@ function chooseRebuilt(choice) {
   placeInWhole = null;
   arrivedAt = null;
   wholeButton.setAttribute('aria-pressed', String(choice?.part === 'all'));
+  todayButton.setAttribute('aria-pressed', String(!choice));
   document.body.classList.toggle('whole', choice?.part === 'all');
   showMapOf(choice?.part === 'all' ? 'rebuilt' : 'today');
   dirty = true;
@@ -2014,13 +2029,16 @@ function setStoryOpen(open) {
   story.hidden = !open;
   document.body.classList.toggle('story-open', open);
   storyToggle.setAttribute('aria-pressed', String(open));
-  storyToggle.textContent = open ? 'Masquer les explications' : 'Afficher les explications';
   if (!open) closeDetail();
   try { localStorage.setItem('storyOpen', open ? '1' : ''); } catch { /* private mode */ }
 }
 
 function setupStory() {
-  storyToggle.addEventListener('click', () => setStoryOpen(story.hidden));
+  storyToggle.addEventListener('click', () => {
+    setStoryOpen(story.hidden);
+    // The menu would hide what has just been asked for.
+    if (!story.hidden) showMenu(false);
+  });
   document.getElementById('story-close').addEventListener('click', () => setStoryOpen(false));
   storyMore.addEventListener('click', () => {
     storyDetail.hidden = !storyDetail.hidden;
@@ -2163,6 +2181,7 @@ function setupMap() {
   };
   mapDialog.addEventListener('close', () => {
     chooseOnMap(null);
+    showMapOf(rebuilt?.part === 'all' ? 'rebuilt' : 'today');
     home.after(map);
     map.classList.remove('large');
     larger.title = 'Agrandir le plan';
@@ -2483,11 +2502,11 @@ const colorNote = document.getElementById('color-note');
 const churchNote = document.getElementById('church-note');
 // What is told of the rebuilt parts for as long as they stand, by the part the voice describes (see VIEWS in aim_tour.py).
 const REBUILT_NOTES = {
-  church: ['Église reconstituée : une interprétation', 'Ce n’est pas la vraie église. Voûtes, toits, façade, vitraux et mobilier sont supposés.'],
-  galleries: ['Galeries reconstituées : interprétation', 'Ce ne sont pas les vraies galeries. Elles sont imaginées d’après celle de l’ouest.'],
-  west: ['Aile ouest reconstituée : interprétation', 'Ce n’est pas la vraie aile ouest. Les pièces suivent le plan des parties détruites ; hauteurs, toit et meubles sont supposés.'],
-  all: ['Abbaye reconstituée : interprétation', 'Ce n’est pas la vraie abbaye. Église, galeries, réfectoire et aile ouest sont en grande partie supposés. Meubles, objets et habitants sont inventés.'],
-  refectory: ['Réfectoire reconstitué : interprétation', 'Ce n’est pas le vrai réfectoire. Voûtes, toit, vitraux et mobilier sont supposés.'],
+  church: ['Église reconstruite : une interprétation', 'Ce n’est pas la vraie église. Voûtes, toits, façade, vitraux et mobilier sont supposés.'],
+  galleries: ['Galeries reconstruites : interprétation', 'Ce ne sont pas les vraies galeries. Elles sont imaginées d’après celle de l’ouest.'],
+  west: ['Aile ouest reconstruite : interprétation', 'Ce n’est pas la vraie aile ouest. Les pièces suivent le plan des parties détruites ; hauteurs, toit et meubles sont supposés.'],
+  all: ['Abbaye reconstruite : interprétation', 'Ce n’est pas la vraie abbaye. Église, galeries, réfectoire et aile ouest sont en grande partie supposés. Meubles, objets et habitants sont inventés.'],
+  refectory: ['Réfectoire reconstruit : interprétation', 'Ce n’est pas le vrai réfectoire. Voûtes, toit, vitraux et mobilier sont supposés.'],
 };
 const COLOR_NOTE_TIME = 7000;
 const COLOR_DISSOLVE_WAIT = 1200;
@@ -2500,8 +2519,8 @@ const COLOR_NOTES = {
   passage: 'Le passage aux champs, tel que le laser l’a vu : ses tableaux et ses panneaux sont en sépia, faute de photos en couleurs.',
   bedroom: 'La tour de l’abbé, avec ses meubles de 2019, d’après le laser et des photos à 360°. Formes simplifiées ; ce que rien ne montre est reconstitué.',
   room: 'Cette salle n’est pas prête en couleurs : la voici dans le relevé laser.',
-  churchColour: 'L’abbaye reconstituée ne se voit que dans la visite en couleurs.',
-  churchLate: 'L’abbaye reconstituée est encore en chargement.',
+  churchColour: 'L’abbaye reconstruite ne se voit que dans la visite en couleurs.',
+  churchLate: 'L’abbaye reconstruite est encore en chargement.',
   tooSlow: 'La qualité haute est trop lourde pour cet appareil : retour au réglage automatique.',
   failed: 'La version en couleurs n’a pas pu être chargée. La visite continue dans le relevé laser.',
 };
@@ -2650,7 +2669,7 @@ peopleButton.addEventListener('click', () => {
   dirty = true;
 });
 function showPeopleButton() {
-  peopleButton.textContent = colorScene?.peopled ?? true ? 'Masquer les habitants' : 'Montrer les habitants';
+  peopleButton.setAttribute('aria-pressed', String(colorScene?.peopled ?? true));
 }
 
 // How fine the coloured picture is: kept from one visit to the next. A phone adapts by itself.
@@ -2674,8 +2693,9 @@ function setupColor() {
   document.getElementById('color-credit').hidden = false;
   setupDrone();
   setupMonk();
-  wholeButton.hidden = false;
-  wholeButton.addEventListener('click', toggleWhole);
+  for (const id of ['epoch', 'visit-whole']) document.getElementById(id).hidden = false;
+  wholeButton.addEventListener('click', showWhole);
+  todayButton.addEventListener('click', () => chooseRebuilt(null));
   colorButton.addEventListener('click', () => {
     setColor(!colorWanted);
     try { localStorage.setItem('colorOff', colorWanted ? '' : '1'); } catch { /* private mode */ }
@@ -2685,7 +2705,7 @@ function setupColor() {
 
 // The simulated flight of a racing drone, in colour: once through the abbey as it stands, once through the rebuilt one.
 // Both laps begin and end at the same spot, facing the abbey, where it rises (see drone.js and pipeline/fly_drone.py).
-const LAP_NAMES = { today: 'Aujourd’hui', rebuilt: 'Reconstituée' };
+const LAP_NAMES = { today: 'Aujourd’hui', rebuilt: 'Reconstruite' };
 const DRONE_FOV = { wide: 82, tall: 98 };
 const droneFov = () => (camera.aspect < 1 ? DRONE_FOV.tall : DRONE_FOV.wide);
 const cockpit = document.getElementById('cockpit');
@@ -2837,7 +2857,7 @@ function stepDrone(dt) {
 function showCockpit(z, pitch, lean) {
   const { lap, time, lengthOf } = drone;
   const waiting = !colorScene?.ready ? `Chargement des couleurs : ${Math.floor((colorScene?.progress ?? 0) * 99)} %`
-    : !colorScene.church && (lap === 'rebuilt' || time >= lengthOf(lap)) ? 'Chargement de l’abbaye reconstituée…' : '';
+    : !colorScene.church && (lap === 'rebuilt' || time >= lengthOf(lap)) ? 'Chargement de l’abbaye reconstruite…' : '';
   setText(document.getElementById('cockpit-wait'), waiting);
   const seek = document.getElementById('drone-seek');
   if (!drone.seeking) seek.value = String(flightTime());
@@ -2862,7 +2882,6 @@ function setupDrone() {
   const button = document.getElementById('drone');
   button.hidden = false;
   import('./drone.js').then((tools) => { droneTools = tools; }).catch(() => { /* tried again on the click */ });
-  button.addEventListener('click', startDrone);
   document.getElementById('drone-pause').addEventListener('click', holdDrone);
   for (const lap of ['today', 'rebuilt']) document.getElementById(`lap-${lap}`).addEventListener('click', () => chooseLap(lap));
   const seek = document.getElementById('drone-seek');
@@ -2875,7 +2894,6 @@ function setupDrone() {
     showDroneButtons();
     dirty = true;
   });
-  document.getElementById('drone-menu').addEventListener('click', () => openMenu());
   document.getElementById('drone-quit').addEventListener('click', leaveDrone);
   document.getElementById('drone-sound').addEventListener('click', () => {
     droneSound = !droneSound;
@@ -3008,9 +3026,7 @@ function setupMonk() {
   const button = document.getElementById('monk-open');
   button.hidden = false;
   import('./monk.js').then((tools) => { monkTools = tools; }).catch(() => { /* tried again on the click */ });
-  button.addEventListener('click', startMonk);
   document.getElementById('monk-quit').addEventListener('click', leaveMonk);
-  document.getElementById('monk-menu').addEventListener('click', () => openMenu());
   addEventListener('mousemove', (event) => {
     if (!monk || !document.pointerLockElement) return;
     monk.lookAround(-event.movementX * 0.0022, -event.movementY * 0.0022);
@@ -3028,11 +3044,7 @@ function colorByDefault() {
 const voice = new Voice(showVoice);
 const voiceButton = document.getElementById('voice');
 function showVoice() {
-  const label = voice.enabled ? 'Couper la voix off' : 'Activer la voix off';
   voiceButton.setAttribute('aria-pressed', String(voice.enabled));
-  voiceButton.setAttribute('aria-label', label);
-  voiceButton.title = label;
-  voiceButton.classList.toggle('muted', !voice.enabled);
   music?.duck(voice.speaking || Boolean(monk?.speaking));
 }
 
@@ -3069,11 +3081,11 @@ function setupCaptions() {
   document.getElementById('photo-credits').replaceChildren(...photoCredits());
   // They stand just above the controls, whose height changes with the width and with what is shown.
   const measure = () => {
-    const top = (phone.matches ? menuToggle : bar).getBoundingClientRect().top;
-    document.body.style.setProperty('--foot', `${Math.round(innerHeight - top)}px`);
+    const { top, height } = foot.getBoundingClientRect();
+    if (height) document.body.style.setProperty('--foot', `${Math.round(innerHeight - top)}px`);
   };
   const watcher = new ResizeObserver(measure);
-  [bar, dock, document.body].forEach((element) => watcher.observe(element));
+  [foot, document.body].forEach((element) => watcher.observe(element));
 }
 
 function setupVoice() {
@@ -3103,18 +3115,17 @@ async function openTour(colours) {
 let music;
 let ready;
 // Back to the choices of the first screen, from anywhere (set in setupMusic, with that screen).
-let openMenu = () => {};
+let openWelcome = () => {};
 function setupMusic() {
   const mute = document.getElementById('mute');
-  const dialog = document.getElementById('music-dialog');
+  const tools = document.getElementById('music-tools');
   const list = document.getElementById('music-tracks');
   const volume = document.getElementById('music-volume');
   const welcome = document.getElementById('welcome');
   const show = () => {
-    mute.setAttribute('aria-pressed', String(!music.playing));
-    mute.setAttribute('aria-label', music.playing ? 'Couper la musique' : 'Lancer la musique');
-    mute.title = mute.getAttribute('aria-label');
-    mute.classList.toggle('muted', !music.playing);
+    mute.setAttribute('aria-pressed', String(music.playing));
+    // A phone has a single track, and its own buttons for the volume.
+    tools.hidden = !music.playing || isTouch;
     for (const button of list.children) {
       button.setAttribute('aria-pressed', String(music.playing && button.track === music.current));
     }
@@ -3138,9 +3149,6 @@ function setupMusic() {
   show();
   let hiddenWhilePlaying = false;
   mute.addEventListener('click', () => (music.playing ? music.pause() : music.play()));
-  document.getElementById('music-open').addEventListener('click', () => dialog.showModal());
-  document.getElementById('music-close').addEventListener('click', () => dialog.close());
-  dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
   volume.addEventListener('input', () => {
     music.setVolume(Number(volume.value));
     try { localStorage.setItem('musicVolume', volume.value); } catch { /* private mode */ }
@@ -3154,8 +3162,7 @@ function setupMusic() {
       music.play();
     }
   });
-  const total = tourPlan.places.reduce((sum, place) => sum + place.to - place.from, 0);
-  const guidedNote = `Un parcours de ${Math.round(total / 60)} minutes, commenté à voix haute, du ciel jusqu'au cœur de l'abbaye.`;
+  const guidedNote = `Un parcours de ${tourMinutes} minutes, commenté à voix haute, du ciel jusqu'au cœur de l'abbaye.`;
   document.getElementById('guided-note').textContent = guidedNote;
   if (cutShort && placeTexts.places[cutShort.place]) {
     document.querySelector('#enter-guided strong').textContent = '▶ Reprendre la visite';
@@ -3179,11 +3186,9 @@ function setupMusic() {
     shared.classList.add('primary');
   }
   let returned = false;
-  openMenu = () => {
-    leaveDrone();
-    leaveMonk();
-    stopTour();
-    chooseRebuilt(null);
+  openWelcome = () => {
+    showMenu(false);
+    goFree();
     flight = null;
     keys.clear();
     velocity.set(0, 0, 0);
@@ -3199,7 +3204,7 @@ function setupMusic() {
     showPlaceInAddress(currentPlace);
     document.getElementById('enter-guided').focus();
   };
-  document.getElementById('menu-open').addEventListener('click', () => openMenu());
+  document.getElementById('menu-open').addEventListener('click', () => openWelcome());
   const enter = ({ guided, inHeadset = false, fromBeginning = false, inDrone = false, inWhole = false, asMonk = false }) => {
     welcome.hidden = true;
     // Kept back until now: on a phone it would sit half under the welcome card.
@@ -3215,10 +3220,9 @@ function setupMusic() {
     onEnter();
     if (inHeadset) enterHeadset();
     if (guided) openTour(inHeadset ? null : colours);
-    callForGuide();
     if (inDrone) startDrone();
     else if (asMonk) startMonk();
-    else if (inWhole) ready.then(toggleWhole);
+    else if (inWhole) ready.then(showWhole);
     else if (!guided && linkedPlace && !returned) {
       ready.then(() => {
         if (linkedInWhole) {
@@ -3241,28 +3245,18 @@ function setupMusic() {
   (shared || document.getElementById('enter-guided')).focus();
 }
 
-// A tour of the interface itself: each pop-in points at one control and says what it is for.
+// A tour of the interface itself: each pop-in points at one control and says what it is for. Only what is always on
+// screen: the menu speaks for itself.
 const GUIDE_STEPS = [
-  { target: '#tour', title: 'La visite guidée', text: 'Lance un parcours commenté de toute l’abbaye, et le met en pause à tout moment. Glissez dans l’image ou déplacez-vous pour prendre la main : la voix continue de raconter le lieu, et ce bouton vous ramène ensuite là où en est le guide.' },
-  { target: '#menu-open', title: 'Le menu principal', text: 'Ramène à l’écran d’accueil, pour choisir une autre visite : guidée, en drone, dans la peau d’un moine, dans l’abbaye reconstruite ou libre. La visite guidée garde l’endroit où vous en étiez.' },
-  { target: '#tour-pause', title: 'La pause', text: 'Arrête la visite et la voix, puis les fait repartir au même endroit. La barre d’espace fait de même. Vous pouvez aussi prendre la main, en glissant dans l’image : la voix continue, et un bouton vous ramène là où en est le guide.' },
-  { target: '#tour-progress', title: 'L’avancement de l’étape', text: 'Comme pour une vidéo, glissez le curseur jaune pour avancer ou reculer dans l’étape en cours. De chaque côté, les boutons mènent au lieu précédent et au lieu suivant.' },
-  { target: '.speed', title: 'La vitesse de défilement', text: 'Règle l’allure de la visite guidée ou de vos déplacements. La molette de la souris et les touches + et − font de même. Sur un pavé tactile, pincer zoome dans l’image.' },
-  { target: '#vr-open', title: 'Le casque de réalité virtuelle', text: 'Passe la visite dans le casque et la commande aux manettes. Une aide y rappelle chaque bouton.' },
-  { target: '#story-toggle', title: 'Les explications', text: 'Affiche un court texte sur le lieu où vous êtes, avec une version détaillée à la demande. La visite guidée attend pendant la lecture du texte détaillé.' },
-  { target: '#voice', title: 'La voix off', text: 'Pendant la visite guidée, une voix raconte chaque lieu. Ce bouton la coupe ou la rétablit. La musique baisse d’elle-même quand la voix parle.' },
-  { target: '#subtitles-toggle', title: 'Les sous-titres', text: 'Affiche en bas de l’image ce que dit la voix off, au moment où elle le dit. Ils restent disponibles quand la voix est coupée.' },
-  { target: '#color', title: 'L’abbaye en couleurs', text: 'Passe du modèle en couleurs au relevé laser, en niveaux de gris, au même endroit. Il couvre les extérieurs, le cloître, l’église, la salle capitulaire, la tour de l’abbé, la salle Saint-Benoît et la boutique ; dans les autres salles, la visite revient au relevé laser. Les couleurs sont interprétées.' },
-  { target: '#mute', title: 'La musique', text: 'Ce bouton la lance ou la coupe, le bouton voisin permet de choisir un morceau et le volume.' },
-  { target: '.minimap', title: 'Le plan', text: 'Le point orange indique où vous êtes, et le triangle dans quelle direction vous regardez. En visite libre, survolez un lieu : il s’éclaire avec son nom, et un clic vous y emmène. Le curseur montre l’abbaye d’aujourd’hui ou reconstruite, et le bouton voisin agrandit le plan.' },
-  { target: '#goto', title: 'Se rendre à', text: 'Emmène directement vers un lieu de la visite ou une zone du relevé. En bleu, les parties disparues de l’abbaye, reconstituées en 3D : ce sont des interprétations.' },
-  { target: '#color-quality', title: 'La qualité de l’image', text: 'Auto s’adapte à votre ordinateur. Haute donne une image plus nette, des feuillages et une herbe plus fins : elle demande une bonne carte graphique. Fluide allège l’image si elle saccade.' },
-  { target: '#fine-settings', title: 'Les réglages fins', text: 'Trois profils s’y trouvent : Fluide privilégie un mouvement régulier, Détaillé le nombre de points, pour un ordinateur puissant. Les curseurs permettent d’aller plus loin.' },
-  { target: '#sky-box', title: 'La lumière du ciel', text: 'Par défaut, un grand soleil d’été, en milieu de journée. Le curseur permet de choisir un autre moment, et le bouton « Heure réelle » de suivre le ciel de l’abbaye en ce moment.' },
-  { target: '#hide-traces', title: 'Les traces de la captation', text: 'Le relevé a gardé les silhouettes et les trépieds de l’équipe qui l’a réalisé. Ce bouton masque ceux qu’une détection automatique a reconnus : une partie reste visible.' },
-  { target: '#view', title: 'Se déplacer soi-même', text: isTouch
+  { target: '#view', title: 'Se déplacer', text: isTouch
     ? 'Un doigt pour regarder autour de vous, deux doigts pour avancer (pincer) et vous déplacer (glisser).'
     : 'Glissez dans l’image pour regarder autour de vous. Les touches Z, Q, S, D ou les flèches font avancer, A et E font monter et descendre, Maj accélère.' },
+  { target: '#tour-progress', title: 'La visite guidée', text: `Le bouton rond la met en pause${isTouch ? '' : ', comme la barre d’espace'}. Glissez le curseur pour réécouter un passage ; les flèches mènent au lieu précédent ou suivant. Si vous bougez dans l’image, la voix continue, et un bouton vous ramène au guide.` },
+  { target: '#tour-resume', title: 'Reprendre la visite', text: 'Vous ramène là où en est le guide.' },
+  { target: '#epoch', title: 'Aujourd’hui ou reconstruite', text: 'Compare, sur place, l’abbaye actuelle et l’abbaye telle qu’elle a pu être. La reconstruction est une interprétation.' },
+  { target: '#goto', title: 'Se rendre à', text: 'Vous emmène directement dans un lieu. 🔷 signale les parties disparues, reconstruites en 3D : ce sont des interprétations.' },
+  { target: '.minimap', title: 'Le plan', text: 'Le point orange indique où vous êtes, le triangle où vous regardez. En visite libre, cliquez sur un lieu pour y aller. Le bouton du coin agrandit le plan.' },
+  { target: '#menu-toggle', title: 'Le menu', text: 'Tout le reste est ici : changer de visite, la voix, les sous-titres, la musique, les explications, l’image et la vitesse.' },
 ];
 const GUIDE_MARGIN = 8;
 function setupGuide() {
@@ -3317,8 +3311,7 @@ function setupGuide() {
     else show();
   };
   document.getElementById('guide-open').addEventListener('click', () => {
-    document.getElementById('guide-open').classList.remove('call');
-    try { localStorage.setItem('guideSeen', '1'); } catch { /* private mode */ }
+    showMenu(false);
     if (tour && !tour.held) {
       tour.held = true;
       heldByGuide = true;
@@ -3337,12 +3330,6 @@ function setupGuide() {
   document.getElementById('guide-close').addEventListener('click', close);
   addEventListener('keydown', (event) => { if (event.key === 'Escape' && !box.hidden) close(); });
   addEventListener('resize', () => { if (!box.hidden) show(); });
-}
-
-function callForGuide() {
-  let seen = false;
-  try { seen = localStorage.getItem('guideSeen') === '1'; } catch { /* private mode */ }
-  if (!seen) document.getElementById('guide-open').classList.add('call');
 }
 
 // In a headset's own browser, or a computer with one connected: the visit can go on in there (see vr.js).
@@ -3382,7 +3369,10 @@ async function setupHeadset() {
   });
   document.getElementById('vr-open').hidden = false;
   document.getElementById('enter-headset').hidden = false;
-  document.getElementById('vr-open').addEventListener('click', enterHeadset);
+  document.getElementById('vr-open').addEventListener('click', () => {
+    showMenu(false);
+    enterHeadset();
+  });
 }
 
 // The flight that opens the tour is for the screen, the walk for the headset: both last as long.
@@ -3487,7 +3477,7 @@ setupMap();
 setupSky();
 setupSeek();
 setupGuide();
-tourButton.addEventListener('click', toggleTour);
+setupVisits();
 tourResume.addEventListener('click', toggleTour);
 tourPause.addEventListener('click', pauseTour);
 document.getElementById('tour-previous').addEventListener('click', () => jumpTour(-1));
