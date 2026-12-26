@@ -14,6 +14,7 @@ import numpy as np
 import open3d as o3d
 from sc import merged, plan, uv, xy
 from fly_drone import Model
+from heads import FACES, HEADS
 
 figures, unpacked, newp, church, ground, out = map(Path, sys.argv[1:7])
 out.mkdir(exist_ok=True)
@@ -21,18 +22,28 @@ E, N, W, S = 0., 90., 180., 270.
 
 BLACK, BROWN, GREY = '2a2725', '5d4933', '7d7463'
 SKINS = ['c99a7c', 'b98768', 'd3a88b', 'a87455', 'c08f73']
-HAIRS = ['3a2616', '6b5136', '8f8a82', '1f1712', '55402a', 'b5aea3']
+HAIRS = ['3a2616', '5e4b38', '33261c', '55402a', '7d6a55']
+GREYS = ['8f8a82', 'b5aea3', '6f665c']
 MONKS = ['h_tonsure', 'h_beard', 'h_hood', 'h_tonsure', 'h_hood_beard']
 SEAT = .46
-cast = []
+cast, turn = [], {}
 
 
-def who(body, at, facing=0., head=None, cloth=BLACK, second='d8cdb4', move=None, **more):
+def who(body, at, facing=0., head=None, cloth=BLACK, second=None, move=None, **more):
     """One figure; at: where; move: {'to': the other points of a walk, 'round': whether it closes, 'speed', 'waits'}."""
     k = len(cast)
+    kind = head or MONKS[(k * 7 + k // 5) % 5]
     beast = body in ('sheep', 'donkey', 'hen')
-    cast.append(dict(body=body, head=None if beast else head or MONKS[(k * 7 + k // 5) % 5], at=at, facing=facing, move=move,
-                     size=round(1 + .045 * np.sin(k * 2.3), 3), tints=[cloth, SKINS[k * 3 % 5], HAIRS[k * 5 % 6], second], **more))
+    second = second or ('9a8e74' if body in ('pilgrim', 'villager') else 'd8cdb4')
+    # The faces of a kind, each in turn.
+    if not beast:
+        faces = HEADS[kind][3]
+        turn[kind] = turn.get(kind, -1) + 1
+        kind = f'{kind}_{faces[turn[kind] % len(faces)]}'
+        old = FACES[kind.rsplit('_', 1)[1]][1] > .6
+    hair = HAIRS[k * 3 % 5] if beast or not old else GREYS[k % 3]
+    cast.append(dict(body=body, head=None if beast else kind, at=at, facing=facing, move=move,
+                     size=round(1 + .045 * np.sin(k * 2.3), 3), tints=[cloth, SKINS[k * 3 % 5], hair, second], **more))
 
 
 # ---- the church: one before the altar, the office in the stalls, prayers in the nave
@@ -259,23 +270,27 @@ for one in cast:
 # ---- the meshes: what light their own folds keep out
 for path in sorted(figures.glob('*.npz')):
     m = np.load(path)
-    v, f = m['v'], m['f']
-    face = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
-    n = np.zeros_like(v)
-    for k in range(3):
-        np.add.at(n, f[:, k], face)
-    n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-12
     s = o3d.t.geometry.RaycastingScene()
-    s.add_triangles(v, f)
+    s.add_triangles(m['v'].astype('f4'), m['f'].astype('u4'))
     some = sphere[::8]
-    dirs = n[:, None] * 1.02 + some[None]
-    dirs /= np.linalg.norm(dirs, axis=-1, keepdims=True)
-    o = np.broadcast_to((v + n * .012)[:, None], dirs.shape)
-    far = s.cast_rays(o3d.core.Tensor(np.concatenate([o, dirs], -1).astype('f4')), 4)['t_hit'].numpy()
-    left = np.clip(far / .45, 0, 1).mean(1)
-    data = np.column_stack([v, n, m['m'], m['b'], m['w'], left]).astype('<f4')
+
+    def kept(v, n, away):
+        dirs = n[:, None] * 1.02 + some[None]
+        dirs /= np.linalg.norm(dirs, axis=-1, keepdims=True)
+        o = np.broadcast_to((v + n * away)[:, None], dirs.shape)
+        far = s.cast_rays(o3d.core.Tensor(np.concatenate([o, dirs], -1).astype('f4')), 4)['t_hit'].numpy()
+        return np.clip(far / .45, 0, 1).mean(1)
+
+    # A face is finer than cloth: its own hollows count from nearer.
+    near = path.stem.startswith('h_')
+    data = np.column_stack([m['v'], m['n'], m['m'], m['b'], m['w'], kept(m['v'], m['n'], .004 if near else .012), m['uv']]).astype('<f4')
     data.tofile(out / f'{path.stem}.v')
-    f.astype('<u4').tofile(out / f'{path.stem}.i')
+    m['f'].astype('<u4').tofile(out / f'{path.stem}.i')
+    if near and len(m['hf']):
+        k = len(m['hv'])
+        hair = np.column_stack([m['hv'], m['hn'], np.full(k, 2), np.zeros(k), m['hw'], kept(m['hv'], m['hn'], .02), m['huv']]).astype('<f4')
+        hair.tofile(out / f'{path.stem}.hv')
+        m['hf'].astype('<u4').tofile(out / f'{path.stem}.hi')
     (out / f'{path.stem}.json').write_text(json.dumps({'neck': m['neck'].tolist(), 'lean': float(m['lean']), 'shoulders': m['shoulders'].tolist()}))
 (out / 'cast.json').write_text(json.dumps({'cast': told, 'samples': np.round(samples, 3).tolist(), 'lights': np.round(lights, 4).reshape(len(lights), -1).tolist()}))
 print(len(cast), 'figures', len(samples), 'places')

@@ -26,7 +26,7 @@ Vue d'ensemble :
 | `film_drone.mjs`, `edit_film.py` | Filment le vol image par image, puis le montent avec le son | Local, Node, Playwright, ffmpeg | Deux films, hors du dépôt |
 | `split_church.mjs` | Range l'abbaye reconstituée par bâtiment et ajoute un muret entre le sol des galeries et le terrain actuel, une fois à chaque nouvel export | Local | `color/eglise.bin`, `eglise.json` |
 | `add_rebuilt.mjs` | Ajoute à l'abbaye reconstituée ce que bâtit `walls/` : aile ouest, angle des galeries, toit de Saint-Benoît, chambre des cloches ; après `split_church.mjs` | Local | `color/eglise.bin`, `eglise.json` |
-| `life/` | Fabrique les habitants de l'abbaye reconstituée. Voir [`life/README.md`](../pipeline/life/README.md) | Local | `color/gens.bin`, `gens.json` |
+| `life/` | Fabrique les habitants de l'abbaye reconstituée. Voir [`life/README.md`](../pipeline/life/README.md) | Local | `color/gens.bin`, `gens.json`, `peaux.webp` |
 | `make_voice.py` | Enregistre la voix off et la cale sur le parcours | Local | `voice/*.mp3` |
 | `make_photos.py` | Recadre et réduit les photos | Local | `photos/*.jpg`, `photos.json` |
 | `make_captions.py` | Date les sous-titres, les chiffres et les photos sur la voix | Local | `captions.json` |

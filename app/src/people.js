@@ -9,13 +9,15 @@ import { FILES } from './color-files.js';
 import { makeIndex, sendVertices } from './gpu.js';
 import { PEOPLE_DEPTH, PEOPLE_FRAGMENT, PEOPLE_VERTEX, STAIN_FRAGMENT, STAIN_VERTEX } from './people-shaders.js';
 
-const VERTEX_BYTES = 16;
+const VERTEX_BYTES = 20;
 const SIDES = 6;
 // Metres between two places of a path.
 const STEP = 0.35;
 // Nearer than the first, a figure is drawn whole; farther than the second, not at all: for the finest picture, then a phone.
 const REACH = { usual: [7, 70], light: [3.5, 38] };
 const HEADS_NEAR = 0.6;
+// Coats of hair laid one over the other: near then far, for the finest picture, then a phone.
+const COATS = { usual: [16, 4], light: [9, 3] };
 // So near the eye, a figure fades, for no one to be walked through: gone, then whole.
 const FADE = [0.45, 1.05];
 // Metres of a step, and seconds to turn round.
@@ -70,13 +72,14 @@ function cycle(t, length) {
 }
 
 export class People {
-  static async load({ renderer, material, uniforms, light }) {
+  static async load({ renderer, material, uniforms, light, picture }) {
     const read = async (name, as) => {
       const response = await fetch(FILES[`./color/${name}`]);
       if (!response.ok) throw new Error(`${name} : ${response.status}`);
       return response[as]();
     };
-    const [plan, data] = await Promise.all([read('gens.json', 'json'), read('gens.bin', 'arrayBuffer'), MeshoptDecoder.ready]);
+    const [plan, data, skins] = await Promise.all([read('gens.json', 'json'), read('gens.bin', 'arrayBuffer'), picture('peaux.webp'), MeshoptDecoder.ready]);
+    uniforms.peaux = { value: skins };
     return new People(renderer, plan, new Uint8Array(data), material, uniforms, light);
   }
 
@@ -84,6 +87,7 @@ export class People {
     this.renderer = renderer;
     this.uniforms = uniforms;
     this.reach = light ? REACH.light : REACH.usual;
+    this.coats = light ? COATS.light : COATS.usual;
     this.group = new THREE.Group();
     this.casters = new THREE.Scene();
     this.places = new Float32Array(data.slice(tail, tail + count * 12).buffer);
@@ -111,23 +115,30 @@ export class People {
   build(plans, data) {
     let at = 0;
     const slice = (length) => data.subarray(at, at += length);
-    return Object.fromEntries(Object.entries(plans).map(([name, plan]) => {
-      const levels = plan.l.map(([vertexCount, indexCount, vertexBytes, indexBytes]) => {
-        const vertices = new Uint8Array(vertexCount * VERTEX_BYTES);
-        const indices = new Uint8Array(indexCount * 4);
-        MeshoptDecoder.decodeVertexBuffer(vertices, vertexCount, VERTEX_BYTES, slice(vertexBytes));
-        MeshoptDecoder.decodeIndexBuffer(indices, indexCount, 4, slice(indexBytes));
-        const attribute = sendVertices(this.renderer, vertices, VERTEX_BYTES);
-        const geometry = new THREE.BufferGeometry();
+    const read = ({ l }) => l.map(([vertexCount, indexCount, vertexBytes, indexBytes]) => {
+      const vertices = new Uint8Array(vertexCount * VERTEX_BYTES);
+      const indices = new Uint8Array(indexCount * 4);
+      MeshoptDecoder.decodeVertexBuffer(vertices, vertexCount, VERTEX_BYTES, slice(vertexBytes));
+      MeshoptDecoder.decodeIndexBuffer(indices, indexCount, 4, slice(indexBytes));
+      const attribute = sendVertices(this.renderer, vertices, VERTEX_BYTES);
+      const index = makeIndex(new Uint32Array(indices.buffer), vertexCount);
+      return (copies = 0) => {
+        const geometry = copies ? new THREE.InstancedBufferGeometry() : new THREE.BufferGeometry();
+        if (copies) geometry.instanceCount = copies;
         geometry.setAttribute('pos', attribute('u16', 3, 0, true));
         geometry.setAttribute('nor', attribute('i8', 3, 6, true));
         geometry.setAttribute('mat', attribute('u8', 1, 9, false));
         geometry.setAttribute('part', attribute('u8', 1, 10, false));
         geometry.setAttribute('wei', attribute('u8', 2, 11, true));
-        geometry.setIndex(makeIndex(new Uint32Array(indices.buffer), vertexCount));
+        geometry.setAttribute('lieuPeau', attribute('u16', 2, 7, true));
+        geometry.setIndex(index);
         return geometry;
-      });
-      return [name, { ...plan, levels }];
+      };
+    });
+    return Object.fromEntries(Object.entries(plans).map(([name, plan]) => {
+      const levels = read(plan).map((geometry) => geometry());
+      const coats = plan.hair && read(plan.hair);
+      return [name, { ...plan, levels, hair: coats && { ...plan.hair, levels: coats.map((geometry, far) => geometry(this.coats[far])), casts: coats.map((geometry) => geometry()) } }];
     }));
   }
 
@@ -159,15 +170,18 @@ export class People {
       bete: { value: one.h ? 0 : one.b === 'hen' ? 2 : 1 },
       assis: { value: one.b.startsWith('sit_') || one.b === 'kneeler' ? 1 : 0 },
     };
-    const meshes = [[one.b, 0], ...(one.h ? [[one.h, 1]] : [])].map(([name, isHead]) => {
-      const { lo, sp, levels } = this.figures[name];
-      const own = { ...shared, lo: { value: vector(lo) }, sp: { value: vector(sp) }, enTete: { value: isHead } };
-      const mesh = new THREE.Mesh(levels[1], material(PEOPLE_VERTEX, PEOPLE_FRAGMENT, own, {}, { side: THREE.FrontSide }));
-      const caster = new THREE.Mesh(levels[1], material(PEOPLE_VERTEX, PEOPLE_DEPTH, own));
+    const pieces = [[this.figures[one.b], 0], ...(one.h ? [[this.figures[one.h], 1]] : [])];
+    if (one.h && this.figures[one.h].hair) pieces.push([this.figures[one.h].hair, 2]);
+    const meshes = pieces.map(([{ lo, sp, levels, casts = levels }, kind]) => {
+      const own = { ...shared, lo: { value: vector(lo) }, sp: { value: vector(sp) }, enTete: { value: kind ? 1 : 0 } };
+      const defines = kind === 2 ? { POIL: 1 } : {};
+      if (kind === 2) own.couches = { value: levels[1].instanceCount };
+      const mesh = new THREE.Mesh(levels[1], material(PEOPLE_VERTEX, PEOPLE_FRAGMENT, own, defines, { side: THREE.FrontSide }));
+      const caster = new THREE.Mesh(casts[1], material(PEOPLE_VERTEX, PEOPLE_DEPTH, { ...own, couches: { value: 1.6 } }, defines));
       mesh.frustumCulled = caster.frustumCulled = false;
       this.group.add(mesh);
       this.casters.add(caster);
-      return { mesh, caster, levels, isHead };
+      return { mesh, caster, levels, casts, isHead: kind > 0, coats: own.couches };
     });
     const wide = { sheep: [0.34, 0.6], donkey: [0.42, 0.95], hen: [0.12, 0.17] }[one.b] ?? (one.b === 'kneeler' ? [0.36, 0.62] : [0.42, 0.42]);
     const stain = new THREE.Mesh(disc, material(STAIN_VERTEX, STAIN_FRAGMENT, { lieu: shared.lieu, cap: shared.cap, plein: shared.plein, large: { value: new THREE.Vector2(...wide) } }, {}, {
@@ -273,11 +287,14 @@ export class People {
       // Their shadows may be seen when they are not.
       const casts = whole > 0.5 && distance < SHADOW.half + 3;
       one.stain.visible = seen;
-      for (const { mesh, caster, levels, isHead } of one.meshes) {
+      for (const { mesh, caster, levels, casts: shades, isHead, coats } of one.meshes) {
         mesh.visible = seen;
         caster.visible = casts;
-        const chosen = levels[distance < near * (isHead ? HEADS_NEAR : 1) ? 0 : 1];
-        if (mesh.geometry !== chosen) mesh.geometry = chosen;
+        const level = distance < near * (isHead ? HEADS_NEAR : 1) ? 0 : 1;
+        if (mesh.geometry === levels[level]) continue;
+        mesh.geometry = levels[level];
+        caster.geometry = shades[level];
+        if (coats) coats.value = levels[level].instanceCount;
       }
       if (!seen && !casts) continue;
       one.shared.plein.value = whole;

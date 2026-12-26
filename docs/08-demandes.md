@@ -10,7 +10,7 @@ Toutes les consignes écrites par le responsable du projet, dans l’ordre et mo
 
 Aucun mot de passe ni aucune clé ne figurait dans ces messages. Le recueil commence le 22 décembre 2026 : les demandes précédentes ont été faites dans d’autres conversations et n’y sont pas.
 
-Il y a 52 demandes et 25 feux verts. L’IA ne met rien en ligne sans feu vert.
+Il y a 53 demandes et 25 feux verts. L’IA ne met rien en ligne sans feu vert.
 
 ## 22 décembre 2026
 
@@ -356,3 +356,7 @@ Il y a 52 demandes et 25 feux verts. L’IA ne met rien en ligne sans feu vert.
 ### 52
 
 > Je pense que tu devrais aussi faire un travail sur les textures des pierres notamment des murs extérieurs de l'abbaye. J'ai l'impression que la pierre de certaines galeries n'est pas la même que d'autres. Par exemple, la galerie Nord de mémoire à une pierre bleuté alors que les autres galeries ont une pierre plus grise.
+
+### 53
+
+> Est-ce qu'il y aurait moyen que tu fasses un rendu plus réaliste des personnages ?

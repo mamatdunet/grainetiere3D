@@ -173,6 +173,7 @@ export class ColorScene {
       sendPicture(this.renderer, made);
       return made;
     };
+    this.picture = (name) => picture(name, true);
     let [data, ground, , murs, pierre] = await Promise.all([
       read('scene.bin', 0), read('ground.bin', 1), MeshoptDecoder.ready, picture('murs.jpg', false), picture('pierre.jpg', true)]);
 
@@ -302,7 +303,7 @@ export class ColorScene {
   async loadPeople() {
     if (!FILES['./color/gens.json']) return;
     const { People } = await import('./people.js');
-    const people = await People.load({ renderer: this.renderer, material: this.material, uniforms: this.uniforms, light: this.light });
+    const people = await People.load({ renderer: this.renderer, material: this.material, uniforms: this.uniforms, light: this.light, picture: this.picture });
     await this.renderer.compileAsync(people.group, this.camera, this.scene);
     this.people = people;
     this.alive = true;

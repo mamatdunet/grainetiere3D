@@ -1,8 +1,8 @@
 """The people and the animals of the rebuilt abbey: invented figures, modelled on nobody.
 
-Each is a volume written as a distance to its surface (robe, folds, sleeves, hands), turned into triangles, then made
-lighter. x to the right, y ahead, z up, in metres, feet at the origin. Bodies and heads are apart, to be mixed.
-  python3 figures.py <folder> [name...]      writes <folder>/<name>.npz: v, n, f, m (material), b (moving part), w (how much), o (light left)
+Each is a volume written as a distance to its surface (robe, folds, sleeves), turned into triangles; the hands are laid on them (hands.py),
+the heads come from heads.py. x to the right, y ahead, z up, in metres, feet at the origin. Bodies and heads are apart, to be mixed.
+  python3 figures.py <folder> [name...]      writes <folder>/<name>.npz: v, n, f, uv (place on the skins), m (material), b (moving part), w (how much)
 """
 import sys
 from concurrent.futures import ProcessPoolExecutor
@@ -67,6 +67,8 @@ class Figure:
         g = np.stack(np.meshgrid(*[np.arange(k) for k in n], indexing='ij'), -1).astype('f4')
         self.P = self.low + g * cell
         self.pieces = []
+        self.thin = []       # too fine for the grid: (vertices, triangles, material, part)
+        self.hands = []      # laid whole on the rest: (wrist, towards, palm, side, curl, part, weight)
 
     def add(self, d, material, part=BODY, weight=None, k=0.):
         self.pieces.append([d.astype('f4'), material, part, weight, k])
@@ -94,11 +96,13 @@ HEM = [(0.03, .275, .25), (.25, .245, .225), (.55, .21, .19), (.85, .19, .165), 
 
 
 def folds(x, y, z, strength, seed=0):
-    a = np.arctan2(x, y)
+    """Round pleats and sharp hollows between them, that wander a little on their way down."""
     r = np.random.default_rng(seed)
-    p = r.uniform(0, 6.28, 6)
-    s = np.sin(7 * a + p[0] + 1.1 * z) * .5 + np.sin(11 * a + p[1] - 1.6 * z) * .35 + np.sin(17 * a + p[2] + 2.3 * z) * .25
-    return strength * (np.abs(s) ** .8 * np.sign(s))
+    p = r.uniform(0, 6.28, 9)
+    a = np.arctan2(x, y) + .07 * np.sin(3.3 * z + p[6]) + .035 * np.sin(7.9 * z + p[7])
+    pleat = lambda k, q: 1 - 2 * np.abs(np.sin(.5 * k * a + q)) ** .75
+    s = pleat(9, p[0] + .5 * z) * .5 + pleat(14, p[1] - .7 * z) * .36 * (.6 + .4 * np.sin(2 * z + p[8])) + pleat(23, p[2] + 1.1 * z) * .17
+    return -strength * s
 
 
 def robe(P, rows=HEM, lift=0., centre=lambda z: 0 * z, hem=.03, folded=.024, waist=1.02, seed=0, scapular=True, belt=None):
@@ -147,26 +151,16 @@ def elbow(a, b, side, upper=.29, lower=.27, out=A(.55, -.45, -.6)):
     return a + d * k + o / np.linalg.norm(o) * h
 
 
-def hand(F, wrist, to, part, weight, side, curl=.5, palm=A(0, 0, -1)):
-    to = to / np.linalg.norm(to)
-    palm = palm - to * (palm @ to)
-    palm = palm / np.linalg.norm(palm)
-    across = np.cross(to, palm)
-    c = wrist + to * .05
-    d = limb(F.P, wrist - to * .05, wrist + to * .02, .024, .026)
-    for q in (-.026, -.009, .009, .026):
-        base = c + across * q + to * .02
-        tip1 = base + to * .036 * (1 - .3 * curl) + palm * .03 * curl
-        tip2 = tip1 + to * .03 * (1 - 1.5 * curl) + palm * .034 * curl
-        d = blend(d, limb(F.P, c + across * q * .8 - to * .035, base, .0135), .012)
-        d = np.minimum(d, np.minimum(limb(F.P, base, tip1, .0098, .009), limb(F.P, tip1, tip2, .009, .0075)))
-    t = c - to * .02 - across * .03 * side
-    d = blend(d, limb(F.P, t, t - across * .02 * side + to * .035 + palm * .02, .0115, .0085), .008)
-    F.add(d, SKIN, part, weight)
-
-
-def arm(F, shoulder, wrist, side, to=None, wide=1., cloth=MAIN, k=.05, out=None, curl=.5, palm=A(0, 0, -1), hands=True, moving=True):
-    """A sleeve from the shoulder to the wrist, wide open, and the hand coming out of it."""
+def arm(F, shoulder, wrist, side, to=None, wide=1., cloth=MAIN, k=.05, out=None, curl=.5, palm=A(0, 0, -1), hands=True, moving=True, grip=None):
+    """A sleeve from the shoulder to the wrist, wide open, and the hand coming out of it.
+    grip: (a point of a handle, its direction) that the hand closes on, instead of the place of the wrist."""
+    if grip is not None:
+        point, axis = np.asarray(grip[0], 'f4'), np.asarray(grip[1], 'f4')
+        axis = axis / np.linalg.norm(axis)
+        to = np.asarray(to, 'f4') - axis * (np.asarray(to, 'f4') @ axis)
+        to = to / np.linalg.norm(to)
+        palm = np.cross(axis, to) * np.sign(np.cross(axis, to) @ palm)
+        wrist = point - to * .083 - palm * .031
     e = elbow(shoulder, wrist, side, **({} if out is None else {'out': out}))
     part = RIGHT if side > 0 else LEFT
     axis = e - shoulder
@@ -183,7 +177,7 @@ def arm(F, shoulder, wrist, side, to=None, wide=1., cloth=MAIN, k=.05, out=None,
     d = np.maximum(d, -inside)
     F.add(d, cloth, part, weight, k)
     if hands:
-        hand(F, wrist, l if to is None else np.asarray(to, 'f4'), part, weight, side, curl, palm)
+        F.hands.append((wrist - l * .012, l if to is None else np.asarray(to, 'f4'), palm, side, curl, part, weight))
     return e
 
 
@@ -257,6 +251,28 @@ def tool(F, a, b, r, material=WOOD, part=RIGHT):
     F.add(limb(F.P, a, b, r), material, part)
 
 
+def held(F, k=0):
+    """Between the thumb and the first finger of a hand already laid."""
+    from hands import hand
+    wrist, to, palm, side, curl, *_ = F.hands[k]
+    return hand(wrist, to, palm, side, curl)[3]
+
+
+def spun(F, centres, radii, material, part=RIGHT, flat=1.):
+    """A thin thing round a line: its radius at each point; flat: how thin it is one way."""
+    c, sides = np.array(centres, float), 8
+    d = c[-1] - c[0]
+    d = d / np.linalg.norm(d)
+    x = np.cross(d, [0, 0, 1.] if abs(d[2]) < .9 else [1., 0, 0])
+    x = x / np.linalg.norm(x)
+    y = np.cross(d, x)
+    a = np.arange(sides) * 2 * np.pi / sides
+    ring = np.cos(a)[:, None] * x + np.sin(a)[:, None] * y * flat
+    v = (c[:, None] + np.array(radii)[:, None, None] * ring).reshape(-1, 3)
+    f = [t for i in range(len(c) - 1) for j in range(sides) for p, q in [(i * sides + j, i * sides + (j + 1) % sides)] for t in ((p, q, q + sides), (p, q + sides, p + sides))]
+    F.thin.append((v, np.array(f), material, part))
+
+
 # ---- the bodies
 def walk():
     F = standing('walk', seed=1)
@@ -290,8 +306,8 @@ def sweeper():
     top, end = A(.1, .2, 1.36), A(-.12, .78, .05)
     d = end - top
     a, b = top + d * .1, top + d * .42
-    arm(F, R, a + A(.05, -.05, 0), 1, to=(-.6, .5, -.1), wide=1.05, curl=.9, palm=A(0, .5, -1))
-    arm(F, L, b + A(-.06, -.05, .02), -1, to=(.6, .5, -.2), wide=1.05, curl=.9, palm=A(0, .5, -1))
+    arm(F, R, a, 1, to=(-.6, .5, -.1), wide=1.05, curl=.78, palm=A(0, .5, -1), grip=(a, d))
+    arm(F, L, b, -1, to=(.6, .5, -.2), wide=1.05, curl=.78, palm=A(0, .5, -1), grip=(b, d))
     tool(F, top, top + d * .84, .0125)
     u = d / np.linalg.norm(d)
     q = (F.P - (top + d * .8))
@@ -307,8 +323,8 @@ def digger():
     R, L = F.shoulders
     top, end = A(.12, .4, 1.08), A(-.04, 1.0, .06)
     d = end - top
-    arm(F, R, top + d * .06 + A(.05, -.05, .0), 1, to=(-.6, .6, -.1), curl=.9, palm=A(0, .3, -1))
-    arm(F, L, top + d * .45 + A(-.06, -.05, .02), -1, to=(.6, .5, -.2), curl=.9, palm=A(0, .3, -1))
+    arm(F, R, top, 1, to=(-.6, .6, -.1), curl=.78, palm=A(0, .3, -1), grip=(top + d * .06, d))
+    arm(F, L, top, -1, to=(.6, .5, -.2), curl=.78, palm=A(0, .3, -1), grip=(top + d * .45, d))
     tool(F, top, end, .0135)
     F.add(block(F.P, end + A(0, -.07, -.01), (.075, .085, .006), .004, tilt(.45)), IRON, RIGHT)
     return F
@@ -317,11 +333,11 @@ def digger():
 def cook():
     F = standing('cook', .14, seed=6, belt=1, scapular=False)
     R, L = F.shoulders
-    arm(F, R, A(.12, .4, 1.02), 1, to=(-.3, .8, -.25), curl=.8)
+    arm(F, R, A(.12, .4, 1.02), 1, to=(-.3, .8, -.25), curl=.85, palm=A(-1, 0, -.2), grip=(A(.082, .499, 1.02), A(-.06, .07, -.22)))
     arm(F, L, A(-.17, .4, .97), -1, to=(.5, .7, -.2), curl=.4)
     # The apron, and a long spoon.
     P = F.P
-    F.add(np.maximum(robe(bent(P, .98, .14), seed=6, scapular=False, folded=.012) - .009, np.maximum(np.maximum(np.abs(P[..., 0]) - .19, -P[..., 1]), np.maximum(P[..., 2] - 1.04, .32 - P[..., 2]))), SECOND)
+    F.add(np.maximum(robe(bent(P, .98, .14), seed=6, scapular=False, folded=.012) - .013, np.maximum(np.maximum(np.abs(P[..., 0]) - .19, -P[..., 1]), np.maximum(P[..., 2] - 1.04, .32 - P[..., 2]))), SECOND)
     tool(F, A(.09, .49, 1.05), A(.03, .56, .83), .008)
     return F
 
@@ -367,18 +383,19 @@ def sit_rest():
 
 def sit_write():
     def quill(F):
-        a = A(.085, .47, .81)
-        tool(F, a, a + A(.05, -.05, .15), .003, PAGE)
-        F.add(block(F.P, a + A(.047, -.045, .13), (.004, .016, .07), .002, tilt(.3)), PAGE, RIGHT)
-    return sitter('sit_write', ((.17, .36, .81), (-.5, .8, -.1), dict(curl=.75)), ((-.18, .4, .8), (.5, .8, -.1), dict(curl=.2, moving=False)), .2, 13, quill)
+        p = held(F)
+        up = A(.03, -.055, .15)
+        spun(F, [p - up * .32, p - up * .2, p + up * .3, p + up * .6], [.0006, .002, .0022, .0018], PAGE)
+        spun(F, [p + up * q for q in (.35, .45, .7, 1., 1.2, 1.3)], [.002, .009, .013, .012, .007, .001], PAGE, flat=.12)
+    return sitter('sit_write', ((.17, .36, .83), (-.5, .8, -.1), dict(curl=.5, palm=A(-.5, 0, -1))), ((-.18, .4, .8), (.5, .8, -.1), dict(curl=.2, moving=False)), .2, 13, quill)
 
 
 def sit_eat():
     def spoon(F):
-        a = A(.09, .4, .85)
-        tool(F, a, a + A(-.09, .06, .02), .004)
-        F.add(egg(F.P, a + A(-.105, .07, .02), (.02, .014, .007)), WOOD, RIGHT)
-    return sitter('sit_eat', ((.17, .32, .84), (-.6, .7, -.05), dict(curl=.8)), ((-.17, .38, .8), (.5, .8, -.1), dict(curl=.4, moving=False)), .12, 14, spoon)
+        p, d = held(F), A(-.12, .06, .01)
+        spun(F, [p - d * .45, p, p + d * .6], [.005, .0035, .0035], WOOD)
+        spun(F, [p + d * q for q in (.55, .62, .75, .9, 1., 1.03)], [.003, .010, .017, .017, .010, .001], WOOD, flat=.45)
+    return sitter('sit_eat', ((.17, .32, .84), (-.6, .7, -.05), dict(curl=.5, palm=A(-.4, 0, -1))), ((-.17, .38, .8), (.5, .8, -.1), dict(curl=.4, moving=False)), .12, 14, spoon)
 
 
 def kneeler():
@@ -418,11 +435,11 @@ def pilgrim():
     P = F.P
     # A short cape, a bag slung across, a staff.
     q = P - NECK
-    cape = np.maximum((np.sqrt((q[..., 0] / (.135 - .74 * np.minimum(q[..., 2], 0))) ** 2 + (q[..., 1] / (.105 - .52 * np.minimum(q[..., 2], 0))) ** 2) - 1) * .15 - folds(q[..., 0], q[..., 1], q[..., 2] * 3, .008, 8), np.maximum(-q[..., 2] - .3, q[..., 2] - .01))
+    cape = np.maximum((np.sqrt((q[..., 0] / (.195 - .72 * np.minimum(q[..., 2], 0))) ** 2 + (q[..., 1] / (.135 - .54 * np.minimum(q[..., 2], 0))) ** 2) - 1) * .15 - folds(q[..., 0], q[..., 1], q[..., 2] * 3, .008, 8), np.maximum(-q[..., 2] - .3, q[..., 2] - .01))
     F.add(cape, LEATHER, k=.01)
     F.add(block(P, (-.24, .02, .88), (.05, .11, .1), .04), LEATHER)
     R, L = F.shoulders
-    arm(F, R, A(.3, .26, 1.12), 1, to=(-.2, .9, .1), curl=.9, palm=A(-1, 0, 0), k=.03)
+    arm(F, R, A(.3, .26, 1.12), 1, to=(-.2, .9, .1), curl=.78, palm=A(-1, 0, 0), k=.03, grip=(A(.29, .35, 1.13), A(0, 0, 1)))
     arm(F, L, A(-.27, .1, .86), -1, to=(0, .3, -1), curl=.4, palm=A(1, 0, 0), k=.03)
     tool(F, A(.29, .35, .01), A(.29, .35, 1.6), .014)
     F.add(egg(P, (.29, .35, 1.61), (.024, .024, .03)), WOOD, RIGHT)
@@ -445,78 +462,13 @@ def woman():
     F = standing('woman', .02, scapular=False, rows=rows, belt=1, cowled=False, seed=33)
     P = F.P
     R, L = F.shoulders
-    arm(F, R, A(.2, .2, .98), 1, to=(-.6, .7, 0), curl=.8, palm=A(0, 0, 1), moving=False)
+    arm(F, R, A(.2, .2, .98), 1, to=(1, .1, 0), curl=.8, palm=A(0, 0, 1), moving=False, grip=(A(.2, .27, .985), A(0, 1, 0)))
     arm(F, L, A(-.25, .06, .88), -1, to=(0, .25, -1), curl=.4, palm=A(1, 0, 0))
-    F.add(np.maximum(robe(P, rows, seed=33, scapular=False, folded=.014) - .008, np.maximum(np.maximum(np.abs(P[..., 0]) - .17, -P[..., 1]), np.maximum(P[..., 2] - 1.02, .2 - P[..., 2]))), SECOND)
+    F.add(np.maximum(robe(P, rows, seed=33, scapular=False, folded=.014) - .013, np.maximum(np.maximum(np.abs(P[..., 0]) - .17, -P[..., 1]), np.maximum(P[..., 2] - 1.02, .2 - P[..., 2]))), SECOND)
     q = P - A(.2, .27, .8)
     r = np.hypot(q[..., 0], q[..., 1] / 1.25)
     F.add(np.maximum(np.minimum(np.abs(r - .11 - .12 * q[..., 2]) - .008, np.maximum(r - .115, q[..., 2] + .06)), np.abs(q[..., 2]) - .08), STRAW)
     F.add(np.maximum(np.hypot(np.hypot(q[..., 1], q[..., 2] - .06) - .13, q[..., 0]) - .008, .06 - q[..., 2]), STRAW)
-    return F
-
-
-# ---- the heads: the origin is the foot of the neck
-def head(hair='tonsure', beard=False, cover=None, soft=False, fine=.0046):
-    size = (-.24, -.27, -.08, .24, .3, .4) if cover in ('hat',) else (-.17, -.22, -.14 if cover in ('veil', 'hood') else -.07, .17, .19, .34)
-    F = Figure(size[:3], size[3:], fine)
-    P = F.P - A(0, .018, .165)
-    m = P.copy()
-    m[..., 0] = np.abs(m[..., 0])
-    x, y, z = P[..., 0], P[..., 1], P[..., 2]
-    skull = egg(P, (0, -.012, .035), (.074, .094, .088))
-    jaw = egg(P, (0, .022, -.04), (.056 if not soft else .052, .066, .072))
-    d = blend(skull, jaw, .045)
-    d = blend(d, egg(P, (0, .068, -.09), (.024, .02, .018) if not soft else (.018, .017, .015)), .03)
-    d = blend(d, egg(m, (.038, .056, -.022), (.022, .02, .018)), .03)
-    d = blend(d, limb(m, (.012, .083, .024), (.05, .064, .025), .009, .008), .018)
-    d = dig(d, np.linalg.norm(m - A(.031, .092, .004), axis=-1) - .013, .016)
-    d = blend(d, limb(P, (0, .08, .02), (0, .106, -.022), .0065, .0105), .012)
-    d = blend(d, np.linalg.norm(m - A(.0115, .092, -.027), axis=-1) - .0075, .008)
-    d = dig(d, np.linalg.norm(m - A(.007, .1, -.036), axis=-1) - .0045, .004)
-    d = blend(d, limb(m, (0, .087, -.0535), (.02, .078, -.055), .0065, .003), .007)
-    d = blend(d, limb(m, (0, .085, -.064), (.017, .078, -.062), .0068, .003), .007)
-    d = dig(d, limb(m, (0, .096, -.0585), (.024, .078, -.058), 0) - .0022, .004)
-    ear = np.maximum(egg(m, (.079, -.008, -.002), (.0095, .02, .031)), -egg(m, (.0875, -.003, 0), (.005, .011, .02)))
-    d = blend(d, ear, .007)
-    d = blend(d, limb(P, (0, -.012, -.06), (0, -.018, -.21), .05, .056), .025)
-    F.add(d, SKIN)
-    # The eyes: the lids half down over them.
-    eye = np.linalg.norm(m - A(.031, .0725, .0035), axis=-1) - .0128
-    F.add(np.where(z >= .0044, np.linalg.norm(m - A(.031, .0722, .0035), axis=-1) - .0142, 1), SKIN)
-    F.add(np.where(z < .0052, eye, eye + .004), PAGE)
-    F.add(np.maximum(np.linalg.norm(m - A(.031, .0735, .0035), axis=-1) - .0128, np.hypot(m[..., 0] - .0305, z - .0035) - .0058), DARK)
-    F.add(limb(m, (.017, .0885, .0215), (.047, .0755, .0235), .0032, .002), HAIR)
-    F.add(np.maximum(d - .0005, np.maximum(np.abs(z + .0585) - .008, np.maximum(m[..., 0] - .019, -y + .07))), LIPS)
-    tuft = .0025 * np.sin(np.arctan2(x, y) * 38 + z * 60) + .0015 * np.sin(np.arctan2(x, y) * 71 - z * 90)
-    line = .052 + .02 * step(.0, .07, m[..., 0])                       # where hair starts on the forehead
-    if hair == 'tonsure':
-        shell = skull - .011 - tuft
-        crown = np.linalg.norm(P - A(0, -.035, .13), axis=-1) - .075
-        F.add(np.maximum(np.maximum(shell, -crown), np.maximum(np.maximum(line * step(.0, .05, y) - z, y - .072), np.where(y > -.01, .03 - z + .9 * np.maximum(y, 0), -.055 - z + np.maximum(y + .03, 0) * 2.2))), HAIR)
-    elif hair == 'full':
-        shell = skull - .013 - tuft
-        F.add(np.maximum(shell, np.maximum(line * step(.0, .05, y) - z, np.where(y > -.005, .02 - z, -.075 - z + np.maximum(y + .03, 0) * 2.2))), HAIR)
-    if beard:
-        b = blend(jaw - .013, egg(P, (0, .062, -.105), (.036, .03, .05)), .03) - tuft * 1.3
-        lip = np.maximum(np.abs(z + .058) - .009, np.maximum(m[..., 0] - .021, .05 - y))
-        F.add(np.maximum(np.maximum(b, z + .035 - .75 * np.maximum(m[..., 0] - .03, 0)), np.maximum(-lip, -.01 - y)), HAIR)
-        F.add(limb(m, (.004, .094, -.0455), (.026, .081, -.056), .0062, .004), HAIR)
-    if cover == 'hood':
-        out = blend(egg(P, (0, -.025, .035), (.112, .135, .135)), egg(P, (0, -.12, .06), (.05, .075, .06)), .09)
-        out = blend(out, limb(P, (0, -.03, -.07), (0, -.02, -.2), .098, .125), .06) - .003 * np.sin(x * 60 + z * 45) * np.sin(y * 50)
-        inner = np.minimum(egg(P, (0, 0, .03), (.093, .115, .115)), limb(P, (0, .045, -.02), (0, .16, -.045), .082, .09))
-        F.add(np.maximum(np.maximum(out, -inner), -.27 - z), MAIN)
-    if cover == 'veil':
-        out = blend(egg(P, (0, -.02, .035), (.095, .115, .108)), limb(P, (0, -.05, -.05), (0, -.05, -.21), .085, .125), .06) - .004 * np.sin(np.arctan2(x, y) * 13 + z * 20) * step(.05, -.1, z)
-        F.add(np.maximum(np.maximum(out, -egg(P, (0, .09, -.025), (.066, .09, .085))), -.24 - z), SECOND)
-    if cover == 'coif':
-        F.add(np.maximum(skull - .02, np.maximum(-egg(P, (0, .1, -.01), (.075, .09, .068)), np.maximum(-.055 - z, y - .075))), SECOND)
-    if cover == 'hat':
-        r = np.hypot(x, y + .012)
-        brim = np.abs(z - .068 + .12 * (r - .09) + .012 * np.sin(np.arctan2(x, y) * 2 + 1)) - .006
-        F.add(np.maximum(brim, r - .185), STRAW if hair == 'full' and not beard else LEATHER)
-        F.add(np.maximum(egg(P, (0, -.012, .066), (.09, .108, .085)), .062 - z), STRAW if hair == 'full' and not beard else LEATHER, k=.012)
-    F.neck, F.lean, F.shoulders = A(0, 0, 0), 0, [A(0, 0, 0)] * 2
     return F
 
 
@@ -596,20 +548,30 @@ def hen():
     return F
 
 
-HEADS = {
-    'h_tonsure': lambda: head('tonsure'), 'h_beard': lambda: head('tonsure', True), 'h_hood': lambda: head('none', cover='hood'), 'h_hood_beard': lambda: head('none', True, 'hood'),
-    'h_veil': lambda: head('none', cover='veil', soft=True), 'h_coif': lambda: head('full', cover='coif'), 'h_hat': lambda: head('full', True, 'hat'), 'h_straw': lambda: head('full', False, 'hat'),
-}
 BODIES = dict(walk=walk, reader=reader, talker=talker, sweeper=sweeper, digger=digger, cook=cook, bearer=bearer, sit_book=sit_book, sit_rest=sit_rest, sit_write=sit_write, sit_eat=sit_eat, kneeler=kneeler, pilgrim=pilgrim, villager=villager, woman=woman)
 BEASTS = dict(sheep=sheep, donkey=donkey, hen=hen)
-ALL = {**BODIES, **HEADS, **BEASTS}
+ALL = {**BODIES, **BEASTS}
 
 
 def make(job):
+    from hands import hand
+    from heads import normals, smoothed
     name, folder = job
     F = ALL[name]()
     v, f, m, b, w = F.mesh()
-    np.savez(Path(folder) / f'{name}.npz', v=v, f=f, m=m, b=b, w=w, neck=F.neck, lean=F.lean, shoulders=np.array(F.shoulders))
+    if name in BODIES:
+        v = np.where(np.isin(m, (MAIN, SECOND))[:, None], smoothed(v, f, 4), v)
+    parts = [(v, normals(v, f), f, np.zeros((len(v), 2)), m, b, w)]
+    count = len(v)
+    for wrist, to, palm, side, curl, part, weight in F.hands:
+        hv, hf, uv, _ = hand(wrist, to, palm, side, curl, sex='female' if name == 'woman' else 'male')
+        parts.append((hv, normals(hv, hf), hf + count, uv, np.full(len(hv), SKIN), np.full(len(hv), part), weight(hv)))
+        count += len(hv)
+    for tv, tf, material, part in F.thin:
+        parts.append((tv, normals(tv, tf), tf + count, np.zeros((len(tv), 2)), np.full(len(tv), material), np.full(len(tv), part), np.ones(len(tv))))
+        count += len(tv)
+    v, n, f, uv, m, b, w = map(np.concatenate, zip(*parts))
+    np.savez(Path(folder) / f'{name}.npz', v=v.astype('f4'), n=n, f=f.astype('u4'), uv=uv, m=m, b=b, w=w, neck=F.neck, lean=F.lean, shoulders=np.array(F.shoulders))
     return name, len(v), len(f)
 
 
