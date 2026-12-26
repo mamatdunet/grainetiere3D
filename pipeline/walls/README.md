@@ -58,6 +58,7 @@ Les murs en couleurs paraissaient boursouflés : le maillage lissait le relevé,
 - `ouv.py`, `pa3.py` : les ouvertures de chaque façade, puis leur contour calé sur le laser.
 - `walls.py` : façades, embrasures, remplages, portes ouvertes, vitres et portail, à la place de l'ancien maillage (`s5` vers `s6`).
 - `rooms_un.mjs`, `rooms.py`, `rooms_pk.mjs` : ouvre les modèles des salles, retire ce qui bouche les portes, écrit les `creux`, met un sol sous les bâtiments, et referme. `ground_head.bin` est le `ground.bin` de départ.
+- `relight.py`, en dernier, après les ruines : la lumière du ciel sur ces façades, recalculée depuis chaque point. Elles gardaient celle de l'ancien maillage, prise au plus près, d'où des nuages sombres au-dessus de la salle capitulaire.
 
 ## Ruines sans trous
 

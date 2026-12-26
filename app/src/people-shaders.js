@@ -71,7 +71,7 @@ void main(){if(plein<.999&&h1(ivec3(gl_FragCoord.xy,7))>plein)discard;vec3 n=nor
  vec3 b=autour(n)*mix(.16,1.,l);
  if(M==1)b=mix(b,(cube[0]+cube[1]+cube[2]+cube[3]+cube[4]+cube[5])/6.*mix(.3,1.,l),vec3(.26,.18,.13));
  float d=dot(n,L),e=d>-.3?ombreA(P+L*.07+n*.04):0.;vec3 k=max(vec3(d),0.);if(M==1)k=max((vec3(d)+vec3(.26,.15,.10))/vec3(1.26,1.15,1.10),0.);k*=mix(.55,1.,l);
- vec3 c=a*(b+SOL*k*e);float f=pow(1.-max(dot(n,v),0.),3.);vec3 h=normalize(L+v);
+ e*=retenu();vec3 c=a*(b+SOL*k*e);float f=pow(1.-max(dot(n,v),0.),3.);vec3 h=normalize(L+v);
 #ifdef POIL
  // Light runs along the strands.
  vec3 t=normalize(vec3(0.,0.,-1.)+n*(.45+.5*(m-.5))+n.z*vec3(n.xy,0.));float x=dot(t,h),y=dot(t,normalize(v+vec3(0.,0.,.8)));

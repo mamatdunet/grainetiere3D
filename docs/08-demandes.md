@@ -10,7 +10,7 @@ Toutes les consignes écrites par le responsable du projet, dans l’ordre et mo
 
 Aucun mot de passe ni aucune clé ne figurait dans ces messages. Le recueil commence le 22 décembre 2026 : les demandes précédentes ont été faites dans d’autres conversations et n’y sont pas.
 
-Il y a 56 demandes et 29 feux verts. L’IA ne met rien en ligne sans feu vert.
+Il y a 58 demandes et 31 feux verts. L’IA ne met rien en ligne sans feu vert.
 
 ## 22 décembre 2026
 
@@ -380,3 +380,17 @@ Il y a 56 demandes et 29 feux verts. L’IA ne met rien en ligne sans feu vert.
 > Crée un mode fpv où on incarne un moine qui peut se balader dans l'abbaye. Ajoute une capacité à discuter à l'oral avec les autres personnes avec choix multiples écrits côté questions / affirmations. Tu peux utiliser ElevenLabs avec le dernier modèle pour les voix, en français. S'il n'y a plus de crédit, dis-moi.
 
 - Feu vert : « Oui »
+
+### 57
+
+> C'est quoi le moteur de jeu que tu utilises ? Il n'y aurait pas moyen de l'améliorer pour avoir un rendu plus réaliste ?
+
+> Fais gaffe à bien orienter le soleil tout de même par rapport à l'abbaye et sa localisation (les herbiers en France)
+
+- Feu vert : « Oui »
+
+### 58
+
+> Au dessus de la salle capitulaire, il y a une ombre sur le mur qui me semble malvenue
+
+- Feu vert : « Fusionne et mets en prod »

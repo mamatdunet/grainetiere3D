@@ -10,6 +10,7 @@ Le code tient dans ces fichiers :
 | [`app/src/voice.js`](../app/src/voice.js) | 67 | Voix off de la visite guidée |
 | [`app/src/captions.js`](../app/src/captions.js) | 113 | Sous-titres, chiffres animés, photos et leurs crédits |
 | [`app/src/color.js`](../app/src/color.js), `color-shaders.js`, `color-files.js` | 880 | Visite en couleurs |
+| [`app/src/lens.js`](../app/src/lens.js) | 206 | « Développement » de l'image de l'abbaye reconstruite |
 | [`app/src/church.js`](../app/src/church.js) | 125 | Église, galeries, réfectoire et aile ouest reconstitués |
 | [`app/src/people.js`](../app/src/people.js), `people-shaders.js` | 419 | Habitants inventés de l'abbaye reconstituée |
 | [`app/src/monk.js`](../app/src/monk.js), `dialogues.json` | 585 | Marche d'un moine dans l'abbaye reconstituée, conversations avec les habitants |
@@ -164,7 +165,7 @@ Il demande WebGL 2 et `EXT_color_buffer_float`, sinon le bouton est désactivé.
 
 ## Le ciel
 
-- **`sunDirection`** calcule la position réelle du soleil à l'abbaye (46,84° N, 1,03° O). Contrôle à l'abbaye : 27,4° à midi le 5 novembre, 66,6° au solstice.
+- **`sunDirection`** calcule la position réelle du soleil à l'abbaye (46,8303° N, 1,0592° O). Hauteur contrôlée : 66,6° au solstice. Le relevé n'est pas calé sur le vrai nord : ses murs en sont à 19°, contre 13,5° sur le plan des bâtiments (BD TOPO) et sur la photo aérienne de l'IGN. `SURVEY_NORTH` tourne donc le soleil de 5,5° dans le sens des aiguilles d'une montre.
 - **`SKY_STAGES`** donne les couleurs selon la hauteur du soleil, à −18°, −6°, 0°, 8°, 25° et 60°, avec interpolation entre deux paliers. La nuit, l'ambiante reste assez forte pour lire le bâtiment.
 - **`abbeyHour`** utilise le fuseau `Europe/Paris`, quel que soit celui du visiteur.
 - **Par défaut,** un jour d'été, le 21 juin à 12 h 30 (`summerDay`, `SUMMER_HOUR`). Le soleil y est assez haut pour entrer dans le cloître et éclaire à la fois les arcades et le mur nord. Le curseur choisit une autre heure du même jour. Le bouton « Heure réelle » suit le ciel de l'abbaye, rafraîchi chaque minute (`SKY_REFRESH`).
@@ -350,7 +351,9 @@ Un second modèle, en triangles, remplace les points par défaut. Le bouton « E
 - **Verre :** les parties `verre*` de `scene.json`, transparentes et sans ombre (`GLASS_FRAGMENT`) : une teinte légère, un reflet pâle en biais et le ciel vu de côté. Pas de barres dans les vitres de la salle capitulaire, de la salle Saint-Benoît et de la boutique : il n'y en a pas sur place.
 - **Passage :** `watchColor`, dans `main.js`, décide à chaque image. Le changement tombe sous le fondu de la visite guidée quand il y en a un, sinon il a son propre fondu.
 - **Chargement :** 40 Mo, téléchargés après le clic d'accueil, sauf si le visiteur était revenu aux points. Si le modèle tarde, la visite commence dans les points et passe aux couleurs quand le modèle est prêt. En cas d'échec, elle continue dans les points avec un message. Les parties reconstituées suivent, puis les salles ; tant que l'une manque, elle reste en points.
-- **Soleil fixe :** celui du jour d'été par défaut, dont les ombres sont calculées une fois au chargement. La lumière du ciel est enregistrée dans le modèle ; `CIEL` et `FOND`, dans `color-shaders.js`, règlent la clarté des ombres. Le panneau de réglages, qui n'agit que sur les points, est masqué en couleurs.
+- **Abbaye reconstruite :** `lens.js` reprend l'image une fois dessinée : ombre douce là où les choses se touchent, rayons de soleil dans la nef, le chœur et le réfectoire, halo autour des clartés, contraste, et rebouchage des fentes entre deux morceaux. Sur téléphone et en qualité « Fluide », ni ombre douce ni rayons. Le relief des pierres, des carreaux et du bois est calculé dans `color-shaders.js` (`RELIEF`).
+- **Soleil de l'abbaye reconstruite :** celui du 28 septembre à 15 h (`AUTUMN_LIGHT`), 39° de hauteur, qui entre par les grandes fenêtres du sud. La lumière intérieure enregistrée par `lightbake.py` garde le soleil d'été.
+- **Soleil fixe de l'abbaye d'aujourd'hui :** celui du jour d'été par défaut, dont les ombres sont calculées une fois au chargement. La lumière du ciel est enregistrée dans le modèle ; `CIEL` et `FOND`, dans `color-shaders.js`, règlent la clarté des ombres. Le panneau de réglages, qui n'agit que sur les points, est masqué en couleurs.
 - **Qualité (`DETAILS`, `setDetail`) :** « Fluide » dessine moins de pixels. « Auto » en retire quand l'image saccade et en rend quand elle est à l'aise, sans remonter au-dessus de ce que la machine n'a pas tenu. « Haute » suit la finesse de l'écran et dessine 1,5 fois plus de pixels dans chaque sens, au plus 9 millions, remplace chaque feuille par trois plus petites et épaissit l'herbe ; rien n'est retiré, sauf si l'image devient inutilisable, auquel cas retour à « Auto » avec un message. Le choix n'est pas proposé sur écran tactile.
 - **Fichiers absents :** sans les trois fichiers de `app/src/color/`, le bouton n'apparaît pas.
 
