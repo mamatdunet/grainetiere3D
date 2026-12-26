@@ -49,7 +49,7 @@ const LIGHT_PHOTOS = '-2048';
 const JUMP = 3;
 const NEAR = 0.12;
 const FAR = 4000;
-const QUALITY = { min: 0.5, step: 0.8, slow: 30, sample: 45, fast: 19, patience: 5, hopeless: 90 };
+const QUALITY = { min: 0.5, step: 0.8, slow: 30, sample: 45, fast: 19, patience: 5, hopeless: 90, idle: 0.6 };
 // What the visitor may ask for. sharp: pixels drawn for each of the screen's, across; most: the limit, in all.
 const DETAILS = {
   fluide: { sharp: 0.7 },
@@ -90,6 +90,12 @@ export class ColorScene {
     this.openRooms = new Map();
     this.church = null;
     this.standing = null;
+    // The people of the rebuilt abbey: whether they are wanted, whether they stay still, whether one in sight moves.
+    this.peopled = true;
+    this.steady = false;
+    this.alive = false;
+    // Drawn for them alone, at a slower pace.
+    this.idle = false;
     this.shadows = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera();
     // Several samples per pixel: the page's own canvas has none, the points having no use for them.
@@ -167,6 +173,7 @@ export class ColorScene {
       sendPicture(this.renderer, made);
       return made;
     };
+    this.picture = (name) => picture(name, true);
     let [data, ground, , murs, pierre] = await Promise.all([
       read('scene.bin', 0), read('ground.bin', 1), MeshoptDecoder.ready, picture('murs.jpg', false), picture('pierre.jpg', true)]);
 
@@ -199,6 +206,9 @@ export class ColorScene {
       pas0: { value: 0.001 },
       creux: { value: Array.from({ length: MAX_HOLES }, () => new THREE.Matrix4()) },
       creuxN: { value: 0 },
+      ombreG: { value: noMask },
+      matG: { value: new THREE.Matrix4() },
+      gens: { value: 0 },
       murs: { value: murs },
       pierre: { value: pierre },
       mursT: { value: new THREE.Vector2(...plan.murs.size) },
@@ -285,6 +295,19 @@ export class ColorScene {
     await this.renderer.compileAsync(church.drawn, this.camera, this.scene);
     this.uniforms.masque.value = church.mask;
     this.church = church;
+    this.onChange();
+    this.loadPeople().catch((error) => console.error('habitants', error));
+  }
+
+  // Who lives in the rebuilt abbey: without them, it is only empty.
+  async loadPeople() {
+    if (!FILES['./color/gens.json']) return;
+    const { People } = await import('./people.js');
+    const people = await People.load({ renderer: this.renderer, material: this.material, uniforms: this.uniforms, light: this.light, picture: this.picture });
+    await this.renderer.compileAsync(people.group, this.camera, this.scene);
+    this.people = people;
+    this.alive = true;
+    this.scene.add(people.group);
     this.onChange();
   }
 
@@ -631,6 +654,7 @@ export class ColorScene {
     this.lastDraw = now;
     this.exposure = arrived ? wanted : this.exposure + (wanted - this.exposure) * (1 - Math.exp(-elapsed * this.adapting));
     uniforms.expo.value = this.exposure;
+    this.alive = Boolean(this.people?.update(this.steady ? 0 : now / 1000, camera, this.peopled && this.standing === 'all')) && !this.steady;
     this.renderer.setRenderTarget(this.target);
     this.renderer.clear();
     this.renderer.render(this.scene, camera);
@@ -649,7 +673,7 @@ export class ColorScene {
 
   // Too slow for this machine: fewer pixels, until it has been at ease for a while.
   followPace(now) {
-    const gap = now - this.lastPicture;
+    const gap = (now - this.lastPicture) * (this.idle ? QUALITY.idle : 1);
     this.lastPicture = now;
     // A pause between two pictures means the view was at rest.
     if (gap > 250) return;

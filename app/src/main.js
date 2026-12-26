@@ -2288,6 +2288,7 @@ function runPass(material, output) {
 function draw() {
   if (colorShown) {
     if (colorScene.draw(camera, target.width, target.height, (material) => runPass(material, null), colorShown)) dirty = true;
+    lastLively = performance.now();
     return;
   }
   renderer.setRenderTarget(target);
@@ -2353,6 +2354,9 @@ let previous = performance.now();
 let lastUpdate = 0;
 let frames = 0;
 let lastFps = previous;
+// The people of the rebuilt abbey move even when nothing else does: thirty pictures a second are enough for them.
+const LIVELY_PACE = 30;
+let lastLively = 0;
 let fps = 0;
 function frame(now) {
   requestAnimationFrame(frame);
@@ -2374,8 +2378,13 @@ function frame(now) {
     stale = false;
     dirty = true;
   }
-  if (!dirty) return;
+  const forThem = !dirty && Boolean(colorShown) && colorScene.alive && now - lastLively > LIVELY_PACE;
+  if (!dirty && !forThem) return;
   dirty = false;
+  if (colorScene) {
+    colorScene.idle = forThem;
+    colorScene.steady = steady.matches;
+  }
   draw();
   cleanup?.drawOver();
   if (colorShown) return;
@@ -2409,7 +2418,7 @@ const REBUILT_NOTES = {
   church: ['Église reconstituée : une interprétation', 'Ce n’est pas la vraie église. Voûtes, toits, façade, vitraux et mobilier sont supposés.'],
   galleries: ['Galeries reconstituées : interprétation', 'Ce ne sont pas les vraies galeries. Elles sont imaginées d’après celle de l’ouest.'],
   west: ['Aile ouest reconstituée : interprétation', 'Ce n’est pas la vraie aile ouest. Les pièces suivent le plan des parties détruites ; hauteurs, toit et meubles sont supposés.'],
-  all: ['Abbaye reconstituée : interprétation', 'Ce n’est pas la vraie abbaye. Église, galeries, réfectoire et aile ouest sont en grande partie supposés.'],
+  all: ['Abbaye reconstituée : interprétation', 'Ce n’est pas la vraie abbaye. Église, galeries, réfectoire et aile ouest sont en grande partie supposés. Meubles, objets et habitants sont inventés.'],
   refectory: ['Réfectoire reconstitué : interprétation', 'Ce n’est pas le vrai réfectoire. Voûtes, toit, vitraux et mobilier sont supposés.'],
 };
 const COLOR_NOTE_TIME = 7000;
@@ -2544,6 +2553,15 @@ async function setColor(wanted) {
   showColorButton();
   dirty = true;
 }
+
+// Who would rather see the rebuilt abbey empty, or still.
+const peopleButton = document.getElementById('people');
+peopleButton.addEventListener('click', () => {
+  if (!colorScene) return;
+  colorScene.peopled = !colorScene.peopled;
+  peopleButton.textContent = colorScene.peopled ? 'Masquer les habitants' : 'Montrer les habitants';
+  dirty = true;
+});
 
 // How fine the coloured picture is: kept from one visit to the next. A phone adapts by itself.
 function setColorQuality(quality) {

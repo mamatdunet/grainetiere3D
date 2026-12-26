@@ -5,12 +5,15 @@
 // nothing else is drawn inside. L: towards the sun, ombre: shadow map, pas: size of its texel, expo: exposure, cam: the eye, pas0: angle of a pixel.
 
 export const COMMON = /* glsl */ `precision highp float;precision highp int;precision highp sampler2D;
-uniform vec3 L;uniform sampler2D masque;uniform float restit;uniform sampler2D ombre;uniform mat4 matO;uniform float pas,expo;uniform vec3 cam;uniform mat4 creux[20];uniform int creuxN;
+uniform vec3 L;uniform sampler2D masque;uniform float restit;uniform sampler2D ombre;uniform mat4 matO;uniform float pas,expo;uniform vec3 cam;uniform mat4 creux[20];uniform int creuxN;uniform sampler2D ombreG;uniform mat4 matG;uniform float gens;
+// The shadows of the people of the rebuilt abbey, around the eye (see people.js).
+float ombreGens(vec3 p){if(gens<.5)return 1.;vec3 s=(matG*vec4(p,1.)).xyz*.5+.5;if(s.x<.01||s.y<.01||s.x>.99||s.y>.99||s.z>1.)return 1.;vec2 n=vec2(textureSize(ombreG,0)),t=s.xy*n-.5,i=floor(t),f=t-i;float a=0.;
+ for(int y=0;y<2;y++)for(int x=0;x<2;x++)a+=(x==0?1.-f.x:f.x)*(y==0?1.-f.y:f.y)*step(s.z-.0004,texelFetch(ombreG,ivec2(i)+ivec2(x,y),0).r);return a;}
 float h1(ivec3 p){uint h=uint(p.x)*374761393u+uint(p.y)*668265263u+uint(p.z)*1274126177u;h=(h^(h>>13))*1274126177u;h^=h>>16;return float(h&0xffffffu)/16777216.;}
 float vn(vec3 p){ivec3 i=ivec3(floor(p));vec3 f=fract(p);f=f*f*(3.-2.*f);
  return mix(mix(mix(h1(i),h1(i+ivec3(1,0,0)),f.x),mix(h1(i+ivec3(0,1,0)),h1(i+ivec3(1,1,0)),f.x),f.y),mix(mix(h1(i+ivec3(0,0,1)),h1(i+ivec3(1,0,1)),f.x),mix(h1(i+ivec3(0,1,1)),h1(i+ivec3(1,1,1)),f.x),f.y),f.z);}
 float ombreA(vec3 p){vec4 q=matO*vec4(p,1.);vec3 s=q.xyz*.5+.5;if(s.x<.002||s.y<.002||s.x>.998||s.y>.998)return 1.;
- vec2 t=s.xy/pas-.5,i=floor(t),f=t-i;float a=0.,w=0.;for(int y=-1;y<=2;y++)for(int x=-1;x<=2;x++){vec2 d=1.9-abs(vec2(x,y)-f);if(d.x<=0.||d.y<=0.)continue;float k=d.x*d.y;w+=k;a+=k*step(s.z,texture(ombre,(i+vec2(x,y)+.5)*pas).r);}return a/w;}
+ vec2 t=s.xy/pas-.5,i=floor(t),f=t-i;float a=0.,w=0.;for(int y=-1;y<=2;y++)for(int x=-1;x<=2;x++){vec2 d=1.9-abs(vec2(x,y)-f);if(d.x<=0.||d.y<=0.)continue;float k=d.x*d.y;w+=k;a+=k*step(s.z,texture(ombre,(i+vec2(x,y)+.5)*pas).r);}return a/w*ombreGens(p);}
 vec2 enUV(vec2 p){return vec2(p.x*.94552-p.y*.32556,p.x*.32556+p.y*.94552);}
 // Which part a place belongs to; d widens the church and the refectory, whose walls face the galleries.
 float bat(vec2 q,float d){return q.y>29.4-d||(q.x>11.4-d&&q.y>20.)||(d>0.&&q.x>8.5&&q.y>27.5)?1.:q.y<-3.9+d*.5&&q.x<4.8?3.:2.;}
@@ -151,7 +154,10 @@ export const CHURCH_VERTEX = /* glsl */ `in vec3 pos;in vec3 nor;in float mat;in
 void main(){P=lo+pos*sp;N=nor;B=amb*amb*2.;M=int(mat+.5);gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}
 `;
 
-export const CHURCH_FRAGMENT = /* glsl */ `in vec3 P,N,B;flat in int M;uniform sampler2D enduit,granit;out vec4 o;
+export const CHURCH_FRAGMENT = /* glsl */ `in vec3 P,N,B;flat in int M;uniform sampler2D enduit,granit,pierre;out vec4 o;
+// The real masonry of the abbey, as on the surveyed walls, so that what is rebuilt is of the same stone.
+float vraie(vec3 q,vec3 w){vec4 a=vec4(q.y+.7,q.x+2.3,-q.z,q.z)/4.4;float t=texture(pierre,a.xz).r*w.x+texture(pierre,a.yz).r*w.y+texture(pierre,q.xy/4.4).r*w.z,
+ u=texture(pierre,a.xz*.61+.37).r*w.x+texture(pierre,a.yz*.61+.37).r*w.y+texture(pierre,q.xy/7.2).r*w.z;t=mix(t,u,smoothstep(.35,.65,vn(q*.45)));return 1.+1.05*clamp((t*255.-128.)/210.,-.5,.45);}
 vec3 tri(sampler2D t,vec3 q,vec3 w,float s){return (texture(t,q.yz*s).rgb*w.x+texture(t,q.xz*s).rgb*w.y+texture(t,q.xy*s).rgb*w.z)*2.;}
 float trait(float x,float w,float fp){float d=abs(fract(x+.5)-.5);return (1.-smoothstep(w,w+fp*1.4,d))*min(1.,w*2./(fp+1e-5)+.12);}
 void main(){vec3 n=normalize(N);vec2 nq=enUV(n.xy),pq=enUV(P.xy);
@@ -162,21 +168,35 @@ void main(){vec3 n=normalize(N);vec2 nq=enUV(n.xy),pq=enUV(P.xy);
  float s=abs(m.x)>abs(m.y)?q.y:q.x;
  if(M==10){a=vec3(.66,.60,.50)*mix(vec3(1.),tri(enduit,q,w,.42),.38);a*=1.+.16*(vn(q*.55)+.5*vn(q*1.7)-.75);
   float mur=1.-smoothstep(.3,.5,abs(m.z));if(mur>0.){float z=(q.z+.22)/.34,r=floor(z);float t=q.x>28.?atan(q.y-35.62,q.x-28.)*4.36:s;float j=max(trait(z,.013,fp/.34),trait(t/.78+.5*mod(r,2.),.006,fp/.78)*step(.02,fract(z)));a=mix(a,vec3(.40,.17,.095),j*.42*mur*smoothstep(.2,.7,vn(q*1.3)+.35));}}
- else if(M==11){a=vec3(.36,.315,.25)*mix(vec3(1.),tri(granit,q,w,.8),.8);float fd=clamp(1.5-fp*11.,0.,1.);vec3 p=q*vec3(3.3,3.3,7.);
-  if(fd>0.){vec3 e=p*1.3;p.x+=vn(e)*.6;p.z+=vn(e+vec3(9,4,7))*.6;ivec3 c=ivec3(floor(p));float d1=9.,d2=9.,id=0.;for(int z=-1;z<=1;z++)for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ivec3 g=c+ivec3(x,y,z);uint h=uint(g.x)*374761393u+uint(g.y)*668265263u+uint(g.z)*1274126177u;h=(h^(h>>13))*1274126177u;h^=h>>16;vec3 r=vec3(g)+.1+.8*vec3(h&1023u,(h>>10)&1023u,(h>>20)&1023u)/1023.-p;float d=dot(r,r);if(d<d1){d2=d1;d1=d;id=float((h>>5)&255u)/255.;}else if(d<d2)d2=d;}
-   float j=clamp((sqrt(d2)-sqrt(d1))/.14,0.,1.);vec3 t=id<.2?vec3(.86,.91,.95):id>.82?vec3(1.14,1.02,.86):vec3(1.);a*=mix(vec3(1.),t*(.84+.3*id)*mix(vec3(1.14,1.1,1.02),vec3(.96),j),fd);}
-  a*=.92+.22*(vn(q*.4)+vn(q*vec3(1.1,1.1,.25))-1.)+.08;a*=1.-.28*smoothstep(1.6,-.7,q.z)*vn(q*1.9);}
- else if(M==12){a=vec3(.50,.44,.345)*mix(vec3(1.),tri(granit,q,w,.9),.95);float z=(q.z+.22)/.36,r=floor(z);float j=abs(m.z)<.6?max(trait(z,.012,fp/.36),trait(s/.62+.5*mod(r,2.),.006,fp/.62)*0.):0.;a*=(.88+.24*h1(ivec3(int(r),int(floor(q.x*.9)),int(floor(q.y*.9)))))*(1.-.42*j);}
+ else if(M==11){a=vec3(.305,.252,.170)*vraie(q,w)*mix(vec3(1.),tri(granit,q,w,.8),.35);float fd=clamp(1.5-fp*9.,0.,1.);vec3 p=q*vec3(3.1,3.1,6.6);
+  // Small stones laid flat, nearly of one colour, in a pale lime mortar.
+  if(fd>0.){p+=.28*vec3(vn(p*1.1),vn(p*1.1+5.),vn(p*1.1+9.));ivec3 c=ivec3(floor(p));float d1=9.,d2=9.,id=0.;for(int z=-1;z<=1;z++)for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ivec3 g=c+ivec3(x,y,z);uint h=uint(g.x)*374761393u+uint(g.y)*668265263u+uint(g.z)*1274126177u;h=(h^(h>>13))*1274126177u;h^=h>>16;vec3 r=vec3(g)+vec3(.12,.12,.32)+vec3(.76,.76,.36)*vec3(h&1023u,(h>>10)&1023u,(h>>20)&1023u)/1023.-p;float d=dot(r,r);if(d<d1){d2=d1;d1=d;id=float((h>>5)&255u)/255.;}else if(d<d2)d2=d;}
+   float j=clamp((sqrt(d2)-sqrt(d1))/.17,0.,1.);a*=mix(vec3(1.),mix(vec3(1.09,1.08,1.06),vec3(.98)*(.84+.29*id)*mix(vec3(1.05,1.,.92),vec3(.98,1.,1.04),fract(id*7.)),j),fd);}
+  a*=.90+.24*(vn(q*.4)+vn(q*vec3(1.1,1.1,.25))-1.)+.08;a*=1.-.26*smoothstep(1.6,-.7,q.z)*vn(q*1.9);}
+ else if(M==12){a=vec3(.395,.328,.226)*mix(1.,vraie(q,w),.55)*mix(vec3(1.),tri(granit,q,w,.9),.6);float z=(q.z+.22)/.36,r=floor(z);float j=abs(m.z)<.6?trait(z,.012,fp/.36):0.;a*=(.88+.24*h1(ivec3(int(r),int(floor(q.x*.9)),int(floor(q.y*.9)))))*(1.-.42*j);}
  else if(M==3){vec2 h=normalize(vec2(-n.y,n.x)+1e-5);float t=dot(P.xy,h)/.21,l=length(vec2(dot(P.xy,normalize(n.xy+1e-5)),P.z))/.36,f=clamp(1.4-fp*14.,0.,1.);float id=h1(ivec3(int(floor(t)),int(floor(l)),1)),x=fract(t)-.5;a=vec3(.36,.17,.09)*(.72+.6*id)*mix(vec3(1.),vec3(1.05,.92,.8),h1(ivec3(int(floor(t)),int(floor(l)),5)));a*=mix(1.,(.62+.5*cos(x*6.28))*(.75+.25*smoothstep(0.,.18,fract(l))),f);n=normalize(n+vec3(h,0.)*sin(x*6.28)*.55*f);a*=.8+.4*vn(q*.8);}
  else if(M==13){vec2 t=q.xy/.17;ivec2 c=ivec2(floor(t));float id=h1(ivec3(c,2)),j=max(trait(t.x,.028,fp/.17),trait(t.y,.028,fp/.17));vec3 e=((c.x+c.y)&1)==0?vec3(.40,.175,.095):vec3(.29,.135,.08);if(id>.93)e=vec3(.16,.10,.075);a=e*(.78+.44*id)*mix(vec3(1.),tri(enduit,q,w,1.1),.6);a=mix(a,vec3(.30,.25,.19),j*.7);a*=.85+.3*vn(q*1.1);}
- else if(M==17){vec2 t=q.xy/vec2(.82,.55);float r=floor(t.y);t.x+=.37*mod(r*1.7,2.)+.3*h1(ivec3(int(r),4,4));ivec2 c=ivec2(floor(t.x),r);float id=h1(ivec3(c,2)),j=max(trait(t.x,.010,fp/.82),trait(t.y,.014,fp/.55));a=vec3(.33,.295,.24)*mix(vec3(1.),tri(granit,q,w,.8),.9)*(.80+.4*id)*(.85+.3*vn(q*1.2));a=mix(a,vec3(.12,.115,.08),j*.75);}
+ else if(M==17){vec2 t=q.xy/vec2(.82,.55);float r=floor(t.y);t.x+=.37*mod(r*1.7,2.)+.3*h1(ivec3(int(r),4,4));ivec2 c=ivec2(floor(t.x),r);float id=h1(ivec3(c,2)),j=max(trait(t.x,.010,fp/.82),trait(t.y,.014,fp/.55));a=vec3(.32,.278,.212)*mix(vec3(1.),tri(granit,q,w,.8),.9)*(.80+.4*id)*(.85+.3*vn(q*1.2));a=mix(a,vec3(.12,.115,.08),j*.75);}
  else if(M==15){a=vec3(.115,.062,.032)*(1.+.8*(vn(q*vec3(26.,26.,2.5))-.5))*(1.+.4*(vn(q*vec3(4.,4.,60.))-.5));}
+ else if(M>17){float t=vn(q*7.)-.5,g=vn(q*vec3(90.,90.,90.))-.5;
+  // What an abbey at work holds: linen, red and blue cloth, straw, bread, leaves, soil, wax, flames, brass, sacking, fruit, leather.
+  if(M==18)a=vec3(.62,.58,.49)*(1.+.12*t);else if(M==19)a=vec3(.30,.045,.035)*(1.+.3*t+.3*g);else if(M==27)a=vec3(.075,.12,.22)*(1.+.3*t+.3*g);
+  else if(M==20)a=vec3(.42,.30,.13)*(1.+.9*(vn(q*vec3(38.,38.,110.))-.5));else if(M==21)a=mix(vec3(.46,.27,.11),vec3(.27,.13,.05),vn(q*24.));
+  else if(M==22)a=mix(vec3(.09,.16,.04),vec3(.16,.23,.07),vn(q*5.))*(1.+.6*g);else if(M==23)a=vec3(.10,.062,.038)*(.45+.75*vn(q*13.)+.6*vn(q*31.)+.5*g);
+  else if(M==24)a=vec3(.62,.53,.36)*(1.+.2*t);else if(M==26)a=vec3(.42,.29,.10)*(1.+.3*t);else if(M==28)a=vec3(.35,.28,.19)*(1.+.5*(vn(q*vec3(160.,160.,160.))-.5)+.25*t);
+  else if(M==29){float id=h1(ivec3(floor(q*9.)));a=id<.45?vec3(.36,.07,.03):id<.75?vec3(.42,.22,.07):vec3(.34,.33,.08);}
+  else a=vec3(.15,.075,.038)*(1.+.7*t+.3*g);}
  else a=vec3(.02);
- float nl=dot(n,L),d=max(nl,0.),e=d>0.?d*ombreA(P+L*.05+normalize(N)*.03):0.;bool in_=M==10||M==13||((M==12||M==15)&&B.g<(q.y<20.?.03:.13));
+ // A flame shines the same whatever the eye is used to.
+ if(M==25){o=vec4(ton(mix(vec3(1.9,.62,.10),vec3(2.3,1.5,.55),smoothstep(.2,.9,abs(dot(n,normalize(cam-P)))))/expo),1.);return;}
+ float nl=dot(n,L),d=max(nl,0.),e=d>0.?d*ombreA(P+L*.05+normalize(N)*.03):0.;bool in_=M==10||M==13||((M==12||M==15)&&B.g<(q.y<20.?.03:.13))||(M>17&&B.g<.3);
  bool abri=(M==11||M==12)&&q.z<4.3&&((q.y>29.3&&q.y<30.3&&q.x<11.8)||(q.x>11.25&&q.x<11.9&&q.y>20.)||(q.y>27.&&q.y<28.6&&q.x>8.5&&q.x<11.4&&q.z<-.2));
  // The rooms of the west range, the corner of the galleries and the bell chamber, whose light is computed with what the walls send back.
  bool salle=q.z<1.47&&q.y>-13.8&&q.y<28.5&&q.x>-29.1-.0235*(q.y+11.)&&q.x<-21.2,angleG=q.x>-21.6&&q.x<-15.&&q.y>22.3&&q.y<29.44&&q.z<6.,cloches=q.z>20.4&&q.z<25.6&&length(q.xy-vec2(16.8,35.62))<5.;
- vec3 c=a*(salle?(B*CIEL+FOND*.12)*vec3(1.08,1.,.88)+SOL*e:angleG?B*CIEL+FOND+SOL*e:cloches?(B*1.5+.12)*vec3(1.5,1.4,1.25)+SOL*e:abri?(B*CIEL+FOND)*sousToit(P)+SOL*e:in_?B*vec3(1.09,1.01,.89)+SOL*vec3(.42,.38,.30)*e:B*CIEL+FOND+SOL*e);
+ // Under the galleries, one light for the four sides, as grey as on the surveyed walls.
+ if((M==11||M==12)&&!salle&&!angleG&&q.z<4.3&&q.x>-15.5&&q.x<11.9&&q.y>-4.9&&q.y<30.3)a*=mix(vec3(.96,1.,1.13),vec3(1.),smoothstep(0.,.3,e));
+ vec3 c=a*(salle?(B*CIEL+FOND*.12)*vec3(1.08,1.,.88)+SOL*e:angleG?B*CIEL+FOND+SOL*e:cloches?(B*1.5+.12)*vec3(1.5,1.4,1.25)+SOL*e:abri?(mix(B,dot(B,vec3(.33,.45,.22))*vec3(.97,1.02,.93),.85)*CIEL+FOND)*sousToit(P)+SOL*e:in_?B*vec3(1.09,1.01,.89)+SOL*vec3(.42,.38,.30)*e:B*CIEL+FOND+SOL*e);
+ if(M==26){vec3 v=normalize(cam-P);c+=vec3(.9,.62,.22)*(B*CIEL+.02)*pow(1.-abs(dot(v,n)),2.)+vec3(1.2,.9,.4)*B*pow(max(dot(reflect(-v,n),normalize(L+vec3(0.,0.,.6))),0.),12.)*2.;}
  if(M==13||M==15){vec3 v=normalize(cam-P),r=reflect(-v,n);float f=.03+.35*pow(1.-max(dot(v,n),0.),5.);c+=f*B*.55;}
  o=vec4(ton(brume(c,P)),1.);}
 `;

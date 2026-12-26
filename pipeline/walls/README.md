@@ -45,6 +45,10 @@ Scripts de travail de décembre 2026, gardés tels quels : réglages écrits dan
 - **Croix et arceau du puits :** sur le clocher et le pignon de l'église (`links.py`), au-dessus du puits du cloître.
 - **Ce qui disparaît sous ces toits :** `haut`, dans `app/src/color-shaders.js`, et la même règle dans `pipeline/fly_drone.py`. Les grands arbres devant le réfectoire sont aussi masqués.
 
+## Mobilier et objets d'une abbaye en activité
+
+`life.py` les pose, avec la même suite d'étapes : `python3 life.py <ground.bin>`, puis `life` à la fin des arguments de `lightbake.py`. Tables mises, autel, livres, réserves, feu et chaudron, écritoires, carrés de simples, potager, ruches, bergerie. Tout est inventé, d'après l'usage courant des abbayes. Le drone passe à 50 cm au moins de chaque objet. Les habitants viennent de [`../life`](../life/README.md).
+
 ## Toits, façades, portes et vitres
 
 Les murs en couleurs paraissaient boursouflés : le maillage lissait le relevé, et des pierres inventées étaient dessinées dessus avec un faux relief. Les façades sont maintenant des plans, avec leurs vraies pierres, prises dans l'intensité du laser. Dans l'ordre, depuis un dossier de travail qui contient les nuages `all/` et le modèle ouvert :

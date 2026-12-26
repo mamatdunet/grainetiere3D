@@ -10,7 +10,7 @@ Toutes les consignes écrites par le responsable du projet, dans l’ordre et mo
 
 Aucun mot de passe ni aucune clé ne figurait dans ces messages. Le recueil commence le 22 décembre 2026 : les demandes précédentes ont été faites dans d’autres conversations et n’y sont pas.
 
-Il y a 50 demandes et 24 feux verts. L’IA ne met rien en ligne sans feu vert.
+Il y a 53 demandes et 26 feux verts. L’IA ne met rien en ligne sans feu vert.
 
 ## 22 décembre 2026
 
@@ -344,3 +344,21 @@ Il y a 50 demandes et 24 feux verts. L’IA ne met rien en ligne sans feu vert.
 ### 50
 
 > Pour la version de l'abbaye reconstruite, un proche m'a envoyé le dessin suivant et son interprétation par IA suivante. Sans tout refaire de 0, est-ce que tu peux me lister les grandes différences et remodéliser la version reconstruite uniquement, en prenant en compte les grandes modifications de cette version reconstruite (Tours pointues notamment)
+
+- Feu vert : « Fusionne et mets en prod oui avec tout ça »
+
+## 26 décembre 2026
+
+### 51
+
+> Tu peux essayer d'ajouter du réalisme sur la version reconstruite avec plus de mobilier et d'objets dans les salles comme si c'était une abbaye en pleine activité , quelques moines et personnes en PNJ qui semblent travailler, prier, marcher dans les galeries ou le cloître ou se reposer...
+
+### 52
+
+> Je pense que tu devrais aussi faire un travail sur les textures des pierres notamment des murs extérieurs de l'abbaye. J'ai l'impression que la pierre de certaines galeries n'est pas la même que d'autres. Par exemple, la galerie Nord de mémoire à une pierre bleuté alors que les autres galeries ont une pierre plus grise.
+
+### 53
+
+> Est-ce qu'il y aurait moyen que tu fasses un rendu plus réaliste des personnages ?
+
+- Feu vert : « Fusionne et mets en prod »

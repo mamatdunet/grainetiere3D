@@ -298,7 +298,7 @@ select {
   font-size: 12px;
 }
 select.rebuilt, select .rebuilt { color: var(--rebuilt); }
-#whole[hidden] { display: none; }
+#whole[hidden], body:not(.whole) #people { display: none; }
 .whole-button { border-color: var(--rebuilt); color: var(--rebuilt); }
 .whole-button[aria-pressed='true'] { background: var(--rebuilt); color: #14202b; }
 select.rebuilt { border-color: var(--rebuilt); }

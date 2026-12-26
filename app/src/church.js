@@ -2,7 +2,8 @@
 // the great refectory; and the west range with its rooms, whose inner wall alone still stands. A hypothesis, not a survey:
 // the plan follows the walls measured by laser, the heights of the church come from old prints, the arcades from the west
 // gallery, the west range from its torn stumps, a plan of 1978 and a print of 1843, the rest is supposed.
-// The pointed roofs of the two round towers and the higher east range follow an artist's drawing of 2026. The page says so
+// The pointed roofs of the two round towers and the higher east range follow an artist's drawing of 2026. Its furniture (part `life`) and
+// its people (people.js) are invented. The page says so
 // whenever it is shown. It is added to the coloured scene, in the same coordinates, and a mask hides the ruins it stands on.
 import * as THREE from 'three';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';

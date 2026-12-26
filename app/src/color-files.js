@@ -1,6 +1,6 @@
 // The files of the model in colour, and the places of the tour it covers: enough for the page to offer it, without
 // loading anything of it before the visitor asks (see color.js).
-export const FILES = import.meta.glob('./color/*.{json,bin,jpg}', { eager: true, query: '?url', import: 'default' });
+export const FILES = import.meta.glob('./color/*.{json,bin,jpg,webp}', { eager: true, query: '?url', import: 'default' });
 // Without its three files, the site offers the points only.
 export const colorAvailable = ['scene.json', 'scene.bin', 'ground.bin'].every((name) => FILES[`./color/${name}`]);
 export const COLOR_PLACES = new Set([

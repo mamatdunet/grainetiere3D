@@ -11,6 +11,7 @@ Le code tient dans ces fichiers :
 | [`app/src/captions.js`](../app/src/captions.js) | 113 | Sous-titres, chiffres animés, photos et leurs crédits |
 | [`app/src/color.js`](../app/src/color.js), `color-shaders.js`, `color-files.js` | 880 | Visite en couleurs |
 | [`app/src/church.js`](../app/src/church.js) | 125 | Église, galeries, réfectoire et aile ouest reconstitués |
+| [`app/src/people.js`](../app/src/people.js), `people-shaders.js` | 419 | Habitants inventés de l'abbaye reconstituée |
 | [`app/src/drone.js`](../app/src/drone.js) | 77 | Vol simulé en drone : position à chaque instant, bruit des moteurs |
 | [`app/src/gpu.js`](../app/src/gpu.js) | 42 | Envoi à la carte graphique, sans copie gardée dans la page |
 | [`app/historique.html`](../app/historique.html), `historique.css`, `historique.js` | 268 | Page « Historique », à `/historique` : les versions du site, date par date. Images dans `app/src/history/`, prises dans chaque version reconstruite depuis Git. La section `#atelier` montre les images de travail (`atelier-*.webp`) |
@@ -344,7 +345,21 @@ Un second modèle, en triangles, remplace les points par défaut. Le bouton « E
 - **Qualité (`DETAILS`, `setDetail`) :** « Fluide » dessine moins de pixels. « Auto » en retire quand l'image saccade et en rend quand elle est à l'aise, sans remonter au-dessus de ce que la machine n'a pas tenu. « Haute » suit la finesse de l'écran et dessine 1,5 fois plus de pixels dans chaque sens, au plus 9 millions, remplace chaque feuille par trois plus petites et épaissit l'herbe ; rien n'est retiré, sauf si l'image devient inutilisable, auquel cas retour à « Auto » avec un message. Le choix n'est pas proposé sur écran tactile.
 - **Fichiers absents :** sans les trois fichiers de `app/src/color/`, le bouton n'apparaît pas.
 
+### Ses habitants : `people.js`
+
+98 figures, visibles seulement avec l'abbaye reconstituée entière : moines, convers, voyageurs, villageois, moutons, âne et poules. Elles prient, chantent, lisent, écrivent, cuisinent, jardinent, marchent ou se reposent.
+
+- **Visages et mains :** 12 visages tirés au hasard dans les formes du corps humain MakeHuman (CC0), avec leur peau. Les yeux ont un iris, une pupille et un reflet.
+- **Cheveux et barbes :** la même surface dessinée plusieurs fois, un peu plus loin à chaque fois et avec moins de mèches (`COATS`, 16 couches de près, 9 sur téléphone).
+- **Mouvement :** calculé dans le shader (`people-shaders.js`), d'après l'heure et le métier de chacun. Un marcheur suit un chemin échantillonné tous les 35 cm.
+- **Lumière :** six valeurs par lieu, calculées d'avance, une ombre portée autour de l'œil et une tache sombre sous les pieds.
+- **Cadence :** la page se redessine jusqu'à 30 fois par seconde tant qu'une figure est en vue. Sinon, elle reste au repos comme avant. La mesure de fluidité en tient compte (`QUALITY.idle`).
+- **« Masquer les habitants » :** ce bouton apparaît dans l'abbaye reconstituée. Si l'appareil demande moins d'animations, les figures restent immobiles.
+
 ### L'abbaye reconstituée : `church.js`
+
+Sa pierre a la teinte médiane des murs relevés et reprend leur vraie maçonnerie (`pierre.jpg`). Sous les galeries, la lumière du ciel est ramenée au même gris sur les quatre côtés.
+
 
 L'église, les galeries sud, est et nord du cloître, le grand réfectoire et l'aile ouest (cellier, hôtellerie, entrée, cuisine). Une hypothèse, tirée du même projet que le modèle en couleurs et dans le même repère, sauf l'aile ouest, bâtie ici (`pipeline/walls`). Ce qui a été bâti ici : l'aile ouest et ses pièces, l'angle des galeries nord et ouest, le toit de la salle Saint-Benoît, la chambre des cloches, et, d'après un dessin de restitution de 2026, les toits pointus des deux tours rondes et l'étage de l'aile est. Le plan suit les murs relevés, les hauteurs de l'église viennent de gravures anciennes, les arcades de la galerie ouest, le reste est supposé. Une seule partie se relève à la fois, celle dont parle la voix (`choose`), sauf en drone et avec le bouton « Abbaye reconstruite » (`#whole`, et `#enter-whole` à l'accueil), qui relève tout (`all`) et laisse le visiteur s'y promener librement ; le même bouton rend les ruines.
 
@@ -353,7 +368,7 @@ L'église, les galeries sud, est et nord du cloître, le grand réfectoire et l'
 - **Comment :** `watchChurch`, dans `main.js`, appelle `raiseChurch`. Un masque retire les ruines, les feuillages et l'herbe qu'elle recouvre, et les ombres sont recalculées.
 - **Où elle manque :** dans le relevé laser, un message la signale. Dans le casque, qui n'a pas les couleurs, la voix en parle sans la montrer.
 - **Lumière :** `roomAt` dit dans quelle pièce est la caméra, et `CHURCH_EXPOSURE` règle l'exposition.
-- **Chargement :** 7 Mo, après les salles.
+- **Chargement :** 9,4 Mo après les salles, puis 3,2 Mo pour les habitants.
 
 ### Le vol en drone : `drone.js`
 

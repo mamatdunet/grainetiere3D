@@ -37,7 +37,9 @@ Dans `app/src/color/`, livré avec le site. Il vient du projet « Visite libre d
 | `murs.jpg`, `pierre.jpg` | 1,1 Mo | Vraies pierres des façades, et échantillon répété sur les autres murs |
 | `scene.bin` | 37,4 Mo | Surfaces et feuillages, compressés par meshoptimizer |
 | `ground.bin` | 2,3 Mo | Hauteur et nature du sol |
-| `eglise.bin`, `eglise.json` | 7 Mo | L'église et sa chambre des cloches, trois galeries du cloître, le grand réfectoire, l'aile ouest et ses pièces reconstitués : surfaces rangées par bâtiment (`parts` : début, longueur, longueur sans les vitraux), puis la hauteur du sol et le masque des ruines qu'ils recouvrent |
+| `eglise.bin`, `eglise.json` | 9,4 Mo | L'église et sa chambre des cloches, trois galeries du cloître, le grand réfectoire, l'aile ouest et ses pièces reconstitués : surfaces rangées par bâtiment (`parts` : début, longueur, longueur sans les vitraux), puis la hauteur du sol et le masque des ruines qu'ils recouvrent |
+| `peaux.webp` | 0,1 Mo | Peau de 12 visages inventés et des mains, tirée de MakeHuman (CC0). Écrite en part de la teinte moyenne, pour prendre n'importe quel teint |
+| `gens.bin`, `gens.json` | 3,1 Mo | Les habitants inventés de l'abbaye reconstituée : corps, têtes et cheveux en deux finesses, puis la place, le chemin, la lumière et les couleurs de chacun |
 | `eglise-enduit.jpg`, `eglise-granit.jpg` | 0,2 et 0,3 Mo | Ses matières |
 | `salles.json` | 1 Ko | Index des salles : position, échelle, tailles des morceaux. Pour une salle ouverte, `creux` (les boîtes ou cylindres où le grand modèle s'efface) et `expo` (l'exposition à laquelle elle s'affiche telle quelle). Pour un mobilier, `avec` (la salle qu'il meuble) |
 | `boutique.bin`, `saint-benoit.bin` | 0,8 et 0,9 Mo | Surfaces de chaque salle ; pour la seconde, une carte d'obstacles suit, que le site n'utilise pas |
