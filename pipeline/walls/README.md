@@ -47,7 +47,7 @@ Scripts de travail de décembre 2026, gardés tels quels : réglages écrits dan
 
 ## Mobilier et objets d'une abbaye en activité
 
-`life.py` les pose, avec la même suite d'étapes : `python3 life.py <ground.bin>`, puis `life` à la fin des arguments de `lightbake.py`. Tables mises, autel, livres, réserves, feu et chaudron, écritoires, carrés de simples, potager, ruches, bergerie. Tout est inventé, d'après l'usage courant des abbayes. Le drone passe à 50 cm au moins de chaque objet. Les habitants viennent de [`../life`](../life/README.md).
+`life.py` les pose, avec la même suite d'étapes : `python3 life.py <ground.bin>`, puis `life` à la fin des arguments de `lightbake.py`. Tables mises, autel, livres, réserves, feu et chaudron, écritoires, potager, ruches, bergerie, poulailler. Tout est inventé, d'après l'usage courant des abbayes. Rien n'est posé sur un chemin. Le cloître est une simple pelouse avec son puits : aucune source trouvée n'y atteste de plantations. Le potager est à l'est, vers l'étang, où les textes du site placent le jardin. Le sentier et les massifs d'aujourd'hui y sont masqués par `preau` et `recule`, dans `app/src/color-shaders.js`. Le drone passe à 50 cm au moins de chaque objet. Les habitants viennent de [`../life`](../life/README.md).
 
 ## Toits, façades, portes et vitres
 
