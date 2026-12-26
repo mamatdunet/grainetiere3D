@@ -115,6 +115,14 @@ Quand les points en mémoire dépassent le double du budget (une fois et demie s
 - Quand les couleurs s'affichent, `cloud.rest` libère presque tous les points (`POINTS_AT_REST`) et les images de travail du relevé.
 - Si la carte graphique perd son contexte, tout est rechargé.
 - La visite note sa position toutes les 2 secondes dans `sessionStorage` (`noteTour`). La note est effacée quand on quitte la page volontairement. Si elle est encore là à l'ouverture, la page a été coupée : l'accueil propose de reprendre au même endroit, avec moins de détail (`cutShort`).
+- sur téléphone, seules les deux salles les plus proches sont chargées (`follow` dans `color.js`) : celles où l'on est, à moins de 9 m, ou où la visite va. Elles sont libérées à plus de 14 m, ou quand une autre prend leur place ;
+- sur téléphone, l'abbaye reconstruite n'est chargée que si elle va être montrée, et ses habitants que si elle est debout tout entière (`wantChurch`) ;
+- `scene.bin` est décodé morceau par morceau pendant le téléchargement, chaque fois au même endroit de la mémoire (`readPieces`, `unpackVertices`) ;
+- les 271 000 blocs du nuage de points calculent leur boîte et leur centre à la demande (`Node` dans `cloud.js`) ;
+- pendant le chargement des couleurs, un téléphone se contente de 1,5 million de points, puis de 3 millions au plus ;
+- si la page est tout de même fermée, une note dans `localStorage` (`colourOpen`) le dit à l'ouverture suivante, qui s'allège pendant sept jours : une seule salle, ombres deux fois moins fines, habitants à la demande. Après trois fermetures, les couleurs attendent qu'on les demande.
+
+Mesuré le 26 décembre 2026 sur un iPhone simulé (page et carte graphique, au plus fort) : 938 Mo avant, environ 600 Mo après ; au repos dans une salle, 460 Mo au lieu de 775
 
 ### Taille d'un point
 
@@ -368,7 +376,7 @@ L'église, les galeries sud, est et nord du cloître, le grand réfectoire et l'
 - **Comment :** `watchChurch`, dans `main.js`, appelle `raiseChurch`. Un masque retire les ruines, les feuillages et l'herbe qu'elle recouvre, et les ombres sont recalculées.
 - **Où elle manque :** dans le relevé laser, un message la signale. Dans le casque, qui n'a pas les couleurs, la voix en parle sans la montrer.
 - **Lumière :** `roomAt` dit dans quelle pièce est la caméra, et `CHURCH_EXPOSURE` règle l'exposition.
-- **Chargement :** 9,4 Mo après les salles, puis 3,2 Mo pour les habitants.
+- **Chargement :** 9,4 Mo après les salles, puis 3,2 Mo pour les habitants. Sur téléphone, seulement quand on va les voir.
 
 ### Le vol en drone : `drone.js`
 

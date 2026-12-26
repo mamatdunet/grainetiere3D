@@ -1,5 +1,6 @@
 // What the graphics card holds, without keeping a second copy in the page: a phone closes a page that takes too much.
 import * as THREE from 'three';
+import { MeshoptDecoder } from 'meshoptimizer/decoder';
 
 const SHORT_INDEX = 65_536;
 
@@ -33,9 +34,42 @@ export function sendVertices(renderer, bytes, stride, { instanced = false } = {}
   return Object.assign(describe(1), { repeated: describe });
 }
 
-// On two bytes each where the vertices are few enough, instead of four.
-export function makeIndex(indices, vertexCount) {
-  return forgetAfterUpload(new THREE.BufferAttribute(vertexCount < SHORT_INDEX ? Uint16Array.from(indices) : indices, 1));
+// Sent at once too: left to three.js, it would wait in the page for the first picture. On two bytes each where the
+// vertices are few enough, instead of four.
+export function sendIndex(renderer, indices, vertexCount) {
+  const short = vertexCount < SHORT_INDEX;
+  const values = short && indices.BYTES_PER_ELEMENT > 2 ? Uint16Array.from(indices) : indices;
+  const gl = renderer.getContext();
+  const buffer = gl.createBuffer();
+  // Such a buffer, once bound, belongs to the shape being drawn: not to the one three.js was at.
+  const shape = gl.getParameter(gl.VERTEX_ARRAY_BINDING);
+  gl.bindVertexArray(null);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buffer);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, values, gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null);
+  gl.bindVertexArray(shape);
+  return new THREE.GLBufferAttribute(buffer, short ? gl.UNSIGNED_SHORT : gl.UNSIGNED_INT, 1, values.BYTES_PER_ELEMENT, values.length);
+}
+
+// Pieces are unpacked one after the other in the same place: a new one each time would pile up until the browser tidies.
+const places = {};
+function placeFor(name, bytes) {
+  if (!(places[name]?.byteLength >= bytes)) places[name] = new ArrayBuffer(bytes);
+  return new Uint8Array(places[name], 0, bytes);
+}
+export function unpackVertices(count, stride, packed) {
+  const bytes = placeFor('vertices', count * stride);
+  MeshoptDecoder.decodeVertexBuffer(bytes, count, stride, packed);
+  return bytes;
+}
+export function unpackIndex(renderer, count, vertexCount, packed) {
+  const size = vertexCount < SHORT_INDEX ? 2 : 4;
+  const bytes = placeFor('indices', count * size);
+  MeshoptDecoder.decodeIndexBuffer(bytes, count, size, packed);
+  return sendIndex(renderer, new (size === 2 ? Uint16Array : Uint32Array)(bytes.buffer, 0, count), vertexCount);
+}
+export function forgetPlaces() {
+  for (const name of Object.keys(places)) delete places[name];
 }
 
 // Pictures are decoded in the page's memory: send them at once, then let them go.

@@ -295,6 +295,54 @@ class BinaryHeap {
 const RETRY_DELAY = 1000;
 const TROUBLE_AFTER = 48;
 
+// There are 270,000 of them: each holds as little as it can, and works out the rest when asked. The box and the centre
+// are lent, until those of another node are asked for.
+const NO_CHILDREN = Object.freeze([]);
+const lentBox = new THREE.Box3();
+const lentCenter = new THREE.Vector3();
+class Node {
+  constructor(home, key, x, y, z, size, count, chunk, offset, length) {
+    this.home = home;
+    this.key = key;
+    this.x = x;
+    this.y = y;
+    this.z = z;
+    this.size = size;
+    this.count = count;
+    this.chunk = chunk;
+    this.offset = offset;
+    this.length = length;
+    this.children = NO_CHILDREN;
+    this.parent = null;
+    this.mesh = null;
+    this.state = 'idle';
+    this.shown = false;
+    this.lastUsed = 0;
+    this.cleanCount = 0;
+    this.keptCount = 0;
+    this.drawSpacing = 0;
+  }
+
+  get zone() { return this.home.id; }
+
+  get base() { return this.home.base; }
+
+  get spacing() { return this.size / this.home.grid; }
+
+  get radius() { return (this.size * Math.sqrt(3)) / 2; }
+
+  get box() {
+    lentBox.min.set(this.x, this.y, this.z);
+    lentBox.max.set(this.x + this.size, this.y + this.size, this.z + this.size);
+    return lentBox;
+  }
+
+  get center() {
+    const half = this.size / 2;
+    return lentCenter.set(this.x + half, this.y + half, this.z + half);
+  }
+}
+
 export class PointCloud {
   constructor(abbey, baseUrl, { pointBudget, concurrency = 24, kept = 2, keepArrays = false, onChange, onTrouble }) {
     this.abbey = abbey;
@@ -358,6 +406,7 @@ export class PointCloud {
 
   buildTree(zone) {
     const half = this.abbey.rootSize / 2;
+    zone.grid = this.abbey.grid;
     const tree = new Map();
     const makeNode = (key, count = 0, chunk = 0, offset = 0, length = 0) => {
       let size = this.abbey.rootSize, x = -half, y = -half, z = -half;
@@ -368,19 +417,7 @@ export class PointCloud {
         if (c & 2) y += size;
         if (c & 4) z += size;
       }
-      const min = new THREE.Vector3(x, y, z);
-      const node = {
-        zone: zone.id, base: zone.base, key, count, chunk, offset, length, size,
-        spacing: size / this.abbey.grid,
-        box: new THREE.Box3(min, min.clone().addScalar(size)),
-        center: min.clone().addScalar(size / 2),
-        radius: (size * Math.sqrt(3)) / 2,
-        children: [],
-        parent: null,
-        mesh: null,
-        state: 'idle',
-        lastUsed: 0,
-      };
+      const node = new Node(zone, key, x, y, z, size, count, chunk, offset, length);
       tree.set(key, node);
       return node;
     };
@@ -396,6 +433,7 @@ export class PointCloud {
     for (const node of tree.values()) {
       if (!node.key) continue;
       node.parent = tree.get(node.key.slice(0, -1));
+      if (node.parent.children === NO_CHILDREN) node.parent.children = [];
       node.parent.children.push(node);
     }
     delete zone.nodes;
