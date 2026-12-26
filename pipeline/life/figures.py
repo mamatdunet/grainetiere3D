@@ -482,8 +482,8 @@ def head(hair='tonsure', beard=False, cover=None, soft=False, fine=.0046):
     F.add(d, SKIN)
     # The eyes: the lids half down over them.
     eye = np.linalg.norm(m - A(.031, .0725, .0035), axis=-1) - .0128
-    F.add(np.where(z >= .0028, np.linalg.norm(m - A(.031, .0722, .0035), axis=-1) - .0142, 1), SKIN)
-    F.add(np.where(z < .0035, eye, eye + .004), PAGE)
+    F.add(np.where(z >= .0044, np.linalg.norm(m - A(.031, .0722, .0035), axis=-1) - .0142, 1), SKIN)
+    F.add(np.where(z < .0052, eye, eye + .004), PAGE)
     F.add(np.maximum(np.linalg.norm(m - A(.031, .0735, .0035), axis=-1) - .0128, np.hypot(m[..., 0] - .0305, z - .0035) - .0058), DARK)
     F.add(limb(m, (.017, .0885, .0215), (.047, .0755, .0235), .0032, .002), HAIR)
     F.add(np.maximum(d - .0005, np.maximum(np.abs(z + .0585) - .008, np.maximum(m[..., 0] - .019, -y + .07))), LIPS)

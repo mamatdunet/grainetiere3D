@@ -163,10 +163,12 @@ ground_kind = np.concatenate([np.zeros(n1, 'u1'), cm, nm, np.zeros(len(gv), 'u1'
 flat = np.isin(ground_kind[FF[:, 0]], (13, 17)) & (np.abs(normal[:, 2]) > .9)
 floors = o3d.t.geometry.RaycastingScene()
 floors.add_triangles(VV.astype('f4'), FF[flat].astype('u4'))
+rebuilt = o3d.t.geometry.RaycastingScene()
+rebuilt.add_triangles(VV.astype('f4'), FF[(FF[:, 0] >= n1) & (FF[:, 0] < n3)].astype('u4'))
 cast_rays = lambda o, d: scene.cast_rays(o3d.core.Tensor(np.concatenate([o, np.broadcast_to(d, o.shape)], -1).astype('f4')))
 
 
-def floor(u, v):
+def floor(u, v, seat=False):
     """Under the vaults, the floor; outside, the finer of the grids of the ground."""
     x, y, _ = xy(np.array([[u, v, 0.]]))[0]
     i, j = (x + 49.9) / .2, (y + 39.9) / .2
@@ -174,8 +176,8 @@ def floor(u, v):
     s, t = i - a, j - b
     land = float((heights[b, a] * (1 - s) + heights[b, a + 1] * s) * (1 - t) + (heights[b + 1, a] * (1 - s) + heights[b + 1, a + 1] * s) * t)
     top = .75 if v > 29.6 and u > -23 else -.75
-    if top < 0:
-        z = top + .15 - floors.cast_rays(o3d.core.Tensor(np.array([[u, v, top + .15, 0, 0, -1]], 'f4')))['t_hit'].numpy()[0]
+    if top < 0:                     # a bench for who sits, else the floor
+        z = top + .15 - (rebuilt if seat else floors).cast_rays(o3d.core.Tensor(np.array([[u, v, top + .15, 0, 0, -1]], 'f4')))['t_hit'].numpy()[0]
         if np.isfinite(z):
             return float(z)
     hit = [top - cast_rays(np.array([[u + p, v + q, top]]), [0, 0, -1])['t_hit'].numpy()[0] for p, q in ((0, 0), (.09, 0), (-.09, 0), (0, .09), (0, -.09))]
@@ -240,7 +242,7 @@ samples, lights, told = [], [], []
 for one in cast:
     path = rounded([one['at'], *one['move']['to']], one['move'].get('round', False)) if one['move'] else np.array([one['at']])
     start = len(samples)
-    z = np.array([floor(*p) for p in path])
+    z = np.array([floor(*p, one['body'].startswith('sit_')) for p in path])
     if len(z) > 6:
         z = np.convolve(np.pad(z, 1, 'edge'), [.25, .5, .25], 'valid')
     if one['body'].startswith('sit_'):          # what is found under a seated figure is the seat
