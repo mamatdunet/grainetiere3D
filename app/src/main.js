@@ -415,7 +415,10 @@ let occlusionAt = 0;
 const look = { yaw: 0, pitch: 0 };
 const velocity = new THREE.Vector3();
 const keys = new Set();
-let speed = 1.6;
+// Metres per second: flying freely, then on foot, in a headset or beside the guide.
+const FREE_SPEED = 10;
+const WALKING_SPEED = 1.6;
+let speed = FREE_SPEED;
 let flight = null;
 let dirty = true;
 let cleanup = null;
@@ -668,8 +671,6 @@ function viewpointsOf(zone) {
     return { ...station, label: total > 1 ? `${names[i]} ${seen.get(names[i])}` : names[i] };
   });
 }
-const OVERVIEW_SPEED = 6;
-const WALKING_SPEED = 1.6;
 
 let showZone = () => {};
 let goToOnMap = () => {};
@@ -818,7 +819,7 @@ function visitRebuilt(choice) {
   standIn(null);
   const [x, y, z] = choice.to.map((value, axis) => value - choice.from[axis]);
   showZone(null, true);
-  setSpeed(choice.part === 'all' ? OVERVIEW_SPEED : WALKING_SPEED);
+  setSpeed(FREE_SPEED);
   goTo(choice.from, 1.6, { yaw: Math.atan2(y, x), pitch: Math.atan2(z, Math.hypot(x, y)) });
   setCurrentPlace(choice.place);
   if (!colorWanted) setColor(true);
@@ -827,7 +828,6 @@ function visitRebuilt(choice) {
 function buildUi(abbey, startZone, overview) {
   const select = document.getElementById('zone');
   const list = document.getElementById('stations');
-  const descend = () => { if (speed === OVERVIEW_SPEED) setSpeed(WALKING_SPEED); };
   showZone = (zone, keepChoice = false) => {
     if (!keepChoice) select.value = zone?.id ?? '';
     document.getElementById('stations-row').hidden = !zone || Boolean(tour);
@@ -835,7 +835,7 @@ function buildUi(abbey, startZone, overview) {
       const button = document.createElement('button');
       button.textContent = station.label;
       button.title = `Position du scanner ${station.name.match(/(\d+)$/)?.[1] ?? station.name}`;
-      button.addEventListener('click', () => { stopTour(); descend(); goTo(station.position); });
+      button.addEventListener('click', () => { stopTour(); goTo(station.position); });
       return button;
     }));
   };
@@ -858,7 +858,6 @@ function buildUi(abbey, startZone, overview) {
       const place = tourPlan.places.find((p) => `${PLACE_PREFIX}${p.id}` === select.value);
       const [x, y, z, yaw, pitch] = groundKeys(place)[place.from];
       showZone(null, true);
-      descend();
       goTo([x, y, z], 1.6, { yaw, pitch });
       setCurrentPlace(place.id);
       return;
@@ -866,10 +865,9 @@ function buildUi(abbey, startZone, overview) {
     const zone = abbey.zones.find((z) => z.id === select.value);
     showZone(zone);
     if (zone) {
-      descend();
       goTo(zone.stations[0].position, 1.6, viewInto(zone));
     } else {
-      setSpeed(OVERVIEW_SPEED);
+      setSpeed(FREE_SPEED);
       goTo(overview.position, 1.6, overview);
     }
   });
@@ -892,7 +890,6 @@ function buildUi(abbey, startZone, overview) {
     select.value = `${REBUILT_PLACE_PREFIX}${linkOf(chosen)}`;
     standIn(chosen);
     showZone(null, true);
-    descend();
     if (view) {
       stand(view);
     } else {
@@ -1314,7 +1311,7 @@ function stopTour() {
   fadeLayer.classList.remove('dark');
   freezeLayer.classList.remove('held');
   closeDetail();
-  setSpeed(WALKING_SPEED);
+  setSpeed(FREE_SPEED);
   fovGoal = NORMAL_FOV;
   showTourButton();
   tourProgress.hidden = true;
@@ -2831,7 +2828,6 @@ const cockpit = document.getElementById('cockpit');
 const steady = matchMedia('(prefers-reduced-motion: reduce)');
 let droneSound = true;
 // Speed, height and horizon: only for who asks for them.
-let droneOsd = false;
 const DRONE_JUMP = 5;
 
 async function startDrone(lap = 'today') {
@@ -2842,7 +2838,7 @@ async function startDrone(lap = 'today') {
   }
   leaveMonk();
   // From the click itself, or browsers would refuse the sound.
-  const { LAPS, lengthOf, poseAt, roomAt, nameAt, Motors } = droneTools ?? await import('./drone.js');
+  const { LAPS, lengthOf, poseAt, roomAt, bellAt, Motors } = droneTools ?? await import('./drone.js');
   if (drone || headset?.active) return;
   stopTour();
   forgetTour();
@@ -2851,7 +2847,7 @@ async function startDrone(lap = 'today') {
   keys.clear();
   pointers.clear();
   velocity.set(0, 0, 0);
-  drone = { LAPS, lengthOf, poseAt, roomAt, nameAt, motors: null, lap, time: 0, held: false, ended: false, wasColour: colorWanted, seen: '' };
+  drone = { LAPS, lengthOf, poseAt, roomAt, bellAt, motors: null, lap, time: 0, held: false, ended: false, wasColour: colorWanted, seen: '' };
   try { drone.motors = new Motors(); } catch (error) { console.error('moteurs', error); }
   document.getElementById('zone').value = '';
   showZone(null);
@@ -2877,6 +2873,7 @@ function leaveDrone() {
   closeEnding();
   drone = null;
   motors?.close();
+  if (colorScene?.church) colorScene.church.bell.value = 0;
   if (colorScene) colorScene.adapting = 1.6;
   cockpit.hidden = true;
   document.body.classList.remove('flying');
@@ -2885,7 +2882,7 @@ function leaveDrone() {
   // Level again, where the flight stopped.
   look.pitch = THREE.MathUtils.clamp(look.pitch, -0.6, 0.6);
   applyLook();
-  setSpeed(camera.position.z > OVERVIEW_HEIGHT ? OVERVIEW_SPEED : WALKING_SPEED);
+  setSpeed(FREE_SPEED);
   // One stays in the abbey one flew through.
   if (lap === 'rebuilt') chooseRebuilt(WHOLE);
   else if (!wasColour) setColor(false);
@@ -2934,8 +2931,6 @@ function showDroneButtons() {
   cockpit.classList.toggle('of-rebuilt', drone.lap === 'rebuilt');
   document.getElementById('drone-lap').textContent = drone.lap === 'rebuilt' ? 'Vol dans l’abbaye reconstruite' : 'Vol dans l’abbaye d’aujourd’hui';
   document.getElementById('drone-seek').max = String(drone.lengthOf(drone.lap));
-  document.getElementById('osd').hidden = !droneOsd;
-  document.getElementById('drone-osd').setAttribute('aria-pressed', String(droneOsd));
   document.getElementById('drone-sound').setAttribute('aria-pressed', String(droneSound));
 }
 
@@ -2957,6 +2952,7 @@ function stepDrone(dt) {
   drone.moved = false;
   drone.pace = (drone.pace ?? pace) + (pace - (drone.pace ?? pace)) * Math.min(6 * dt, 1);
   drone.motors?.follow(drone.pace, Math.min(Math.abs(lean) * 1.5 + Math.max(z - camera.position.z, 0) / (dt * 12 || 1), 1), droneSound && !drone.held && !drone.ended && !document.hidden);
+  ringBell(x, y, z, flying);
   if (gone > 0 || dirty || !dt) {
     camera.position.set(x, y, z);
     look.yaw = yaw;
@@ -2965,10 +2961,23 @@ function stepDrone(dt) {
     if (!steady.matches) camera.rotateZ(lean);
     camera.updateMatrixWorld();
   }
-  showCockpit(z, pitch, steady.matches ? 0 : lean);
+  showCockpit();
 }
 
-function showCockpit(z, pitch, lean) {
+// The bell swings with the flight, stops with it, and is heard at each end of its swing.
+function ringBell(x, y, z, flying) {
+  const { lean, strokes } = drone.bellAt(drone.lap, drone.time);
+  const bell = colorScene?.church?.bell;
+  if (bell && bell.value !== lean) {
+    bell.value = lean;
+    dirty = true;
+  }
+  drone.motors?.hearBell(x, y, z, droneSound && flying && !document.hidden);
+  if (flying && strokes === drone.strokes + 1) drone.motors?.strike(strokes < 2 ? 0.6 : 1);
+  drone.strokes = strokes;
+}
+
+function showCockpit() {
   const { lap, time, lengthOf } = drone;
   const waiting = !colorScene?.ready ? `Chargement des couleurs : ${Math.floor((colorScene?.progress ?? 0) * 99)} %`
     : !colorScene.church && lap === 'rebuilt' ? 'Chargement de l’abbaye reconstruite…' : '';
@@ -2977,18 +2986,6 @@ function showCockpit(z, pitch, lean) {
   if (!drone.seeking) seek.value = String(time);
   setText(document.getElementById('drone-clock'), `${formatClock(time)} / ${formatClock(lengthOf(lap))}`);
   seek.setAttribute('aria-valuetext', `${LAP_NAMES[lap]}, ${formatClock(time)}`);
-  if (!droneOsd) return;
-  setText(document.getElementById('osd-lap'), LAP_NAMES[lap]);
-  setText(document.getElementById('osd-clock'), `${formatClock(time)} / ${formatClock(lengthOf(lap))}`);
-  setText(document.getElementById('osd-speed'), String(Math.round(drone.pace * 3.6)));
-  const ground = colorScene?.heights ? colorScene.onGround(colorScene.heights, 1, 0, camera.position.x, camera.position.y) : 0;
-  // Up in the air, one is over the abbey rather than in one of its places.
-  const place = drone.nameAt(lap, time) || (z - ground < 5 && placeTexts.places[placeAt(camera.position)]?.title) || '';
-  setText(document.getElementById('osd-height'), Math.max(z - ground, 0).toFixed(1).replace('.', ','));
-  setText(document.getElementById('osd-place'), place);
-  // One degree of the view is this many pixels in its middle.
-  const rise = (Math.tan(pitch) / Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)) * (innerHeight / 2);
-  document.getElementById('osd-horizon').style.transform = `rotate(${lean}rad) translateY(${THREE.MathUtils.clamp(rise, -innerHeight / 3, innerHeight / 3)}px)`;
 }
 
 let droneTools = null;
@@ -3001,11 +2998,6 @@ function setupDrone() {
   seek.addEventListener('input', () => seekFlight(Number(seek.value)));
   // Wherever the finger is lifted, the flight goes on from there.
   for (const end of ['pointerup', 'pointercancel']) addEventListener(end, () => { if (drone) drone.seeking = false; });
-  document.getElementById('drone-osd').addEventListener('click', () => {
-    droneOsd = !droneOsd;
-    showDroneButtons();
-    dirty = true;
-  });
   document.getElementById('drone-quit').addEventListener('click', leaveDrone);
   document.getElementById('drone-sound').addEventListener('click', () => {
     droneSound = !droneSound;
@@ -3077,7 +3069,6 @@ async function startMonk() {
     return;
   }
   colorScene.peopled = true;
-  mine.hintFrom = performance.now();
   dirty = true;
   canvas.focus();
 }
@@ -3096,13 +3087,14 @@ function leaveMonk() {
   resize();
   look.pitch = THREE.MathUtils.clamp(look.pitch, -0.6, 0.6);
   applyLook();
-  setSpeed(WALKING_SPEED);
+  setSpeed(FREE_SPEED);
   if (!mine.wasColour) setColor(false);
   showPlaceInAddress(null);
   canvas.focus();
 }
 
-const MONK_HINT = 20000;
+// Seconds the keys stay on screen, conversations apart.
+const MONK_HINT = 40;
 function stepMonk(dt) {
   const people = colorScene?.standing === 'all' ? colorScene.people : null;
   if (people && !people.embodied) people.embody(true);
@@ -3110,7 +3102,8 @@ function stepMonk(dt) {
   setText(monkWait, there ? '' : `Vous revêtez la coule… ${colorScene?.ready ? '' : `${Math.floor((colorScene?.progress ?? 0) * 99)} %`}`);
   // Walls and floor first: he would walk on nothing.
   if (!there) return;
-  document.getElementById('monk-hint').hidden = !(performance.now() - monk.hintFrom < MONK_HINT && monk.strides < 2) || Boolean(monk.talk);
+  if (!monk.talk) monk.hinted = (monk.hinted ?? 0) + dt;
+  document.getElementById('monk-hint').hidden = monk.hinted > MONK_HINT || Boolean(monk.talk) || !document.getElementById('monk-hurry').hidden;
   if (monk.step(dt)) dirty = true;
   const { x, y, z } = camera.position;
   const here = rebuiltAt({ x, y, z });
@@ -3128,8 +3121,8 @@ function walkerKey(event) {
 
 // A click on the image: with a mouse, it turns the head from then on, as in any walk of this kind, until Escape.
 function walkerClick(event) {
-  if (monk.talk) return;
-  if (monk.near) monk.speakTo();
+  if (monk.talk) monk.walkOff();
+  else if (monk.near) monk.speakTo();
   else if (event.pointerType === 'mouse' && !document.pointerLockElement) {
     // Refused right after Escape, and by some browsers: dragging still works.
     Promise.resolve(canvas.requestPointerLock?.()).catch(() => {});
@@ -3480,6 +3473,7 @@ async function setupHeadset() {
       changeOpening();
       if (improved) cloud.occlusion = null;
       flight = null;
+      if (!tour) setSpeed(FREE_SPEED);
       resize();
       stale = dirty = true;
     },
@@ -3517,8 +3511,8 @@ function enterHeadset() {
     look.yaw = yaw;
     look.pitch = pitch;
     applyLook();
-    setSpeed(WALKING_SPEED);
   }
+  if (!tour) setSpeed(WALKING_SPEED);
   cloud.occlusion = null;
   headset.enter().then(changeOpening).catch((error) => {
     console.error(error);
@@ -3562,7 +3556,7 @@ async function start() {
     camera.position.set(...overview.position);
     look.yaw = overview.yaw;
     look.pitch = overview.pitch;
-    setSpeed(OVERVIEW_SPEED);
+    setSpeed(FREE_SPEED);
   }
   resize();
   applyLook();

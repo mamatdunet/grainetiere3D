@@ -726,12 +726,11 @@ button[aria-pressed="true"] {
 /* The simulated drone: nothing on screen but what its pilot would see. */
 .cockpit[hidden], .choice[hidden] { display: none; }
 .flying .foot, .flying .side, .flying .story, .flying .help, .flying .color-note, .flying .place-title,
-.flying .subtitles { display: none; }
+.flying .subtitles, .flying #story-toggle { display: none; }
 /* Of what says that it is a hypothesis, only the title: the rest would hide the way. */
 :is(.flying, .whole) .church-note { width: max-content; max-width: calc(100vw - 32px); padding: 5px 12px; }
 :is(.flying, .whole) .church-note strong { font-size: 16px; }
 :is(.flying, .whole) .church-note span { display: none; }
-.osd[hidden] { display: none; }
 .cockpit-wait {
   position: fixed;
   top: 50%;
@@ -744,24 +743,6 @@ button[aria-pressed="true"] {
   text-shadow: 0 0 3px #000, 0 1px 2px #000;
   pointer-events: none;
 }
-.osd {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  color: #fff;
-  font: 600 16px/1.3 ui-monospace, Menlo, Consolas, monospace;
-  text-shadow: 0 0 3px #000, 0 1px 2px #000;
-}
-.osd > span { position: absolute; }
-.osd-top { top: 20px; left: 24px; }
-.osd-top i { display: inline-block; width: 10px; height: 10px; margin-right: 4px; border-radius: 50%; background: #e5402f; }
-.osd-clock { top: 20px; right: 24px; }
-.osd-speed { top: 50%; left: 24px; }
-.osd-height { top: 50%; right: 24px; }
-.osd-place { bottom: 156px; left: 24px; right: 24px; text-align: center; }
-.osd-aim, .osd-horizon { position: absolute; top: 50%; left: 50%; }
-.osd-aim { width: 14px; height: 14px; margin: -7px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 3px #000; }
-.osd-horizon { width: 220px; height: 2px; margin: -1px -110px; opacity: 0.75; background: linear-gradient(90deg, #fff 34%, transparent 34% 66%, #fff 66%); }
 .cockpit-bar {
   position: fixed;
   left: 50%;
@@ -783,12 +764,6 @@ button[aria-pressed="true"] {
 #drone-seek { grid-column: 1; min-height: 32px; margin: 0; cursor: pointer; }
 #drone-clock { grid-column: 2; min-width: 92px; text-align: right; font-variant-numeric: tabular-nums; }
 @media (max-width: 720px) {
-  .osd { font-size: 14px; }
-  .osd-top { left: 16px; }
-  .osd-clock { right: 16px; }
-  .osd-speed { left: 16px; }
-  .osd-height { right: 16px; }
-  .osd-place { bottom: 200px; }
   .cockpit-bar { left: 12px; right: 12px; width: auto; max-width: none; transform: none; }
   .cockpit-bar > button { flex: 1 1 28%; padding: 0 6px; }
   .flying .church-note { top: 48px; }
@@ -842,6 +817,9 @@ button[aria-pressed="true"] {
 #monk-people-title + button + p { margin-right: 44px; }
 .monk-dialog #monk-line { min-height: 2.9em; font-size: 18px; color: var(--ink); }
 .monk-dialog > .icon { position: absolute; top: 8px; right: 8px; width: 44px; }
+.monk-dialog .monk-away { margin: 10px 0 0; font-size: 13px; }
+.monk-foot .monk-hurry { border-color: var(--rebuilt); font-size: 18px; }
+.monk-hurry kbd { padding: 3px 12px; font-size: 18px; }
 .monk-choices { display: grid; gap: 6px; }
 .monk-choices button { padding: 8px 12px; font-size: 15px; line-height: 1.3; text-align: left; }
 .monk-choices .asked { color: var(--muted); }

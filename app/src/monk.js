@@ -29,6 +29,8 @@ const ASIDE = [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.2, -1.2, 1.45, -1.45];
 const DETOUR = { ahead: 1.2, aside: 0.8, steps: 3.2, turned: 0.6 };
 const REPLY_TIME = { least: 1.6, each: 0.055 };
 const GESTURE_TIME = 5;
+// Seconds of walk before one is reminded of the quicker pace, of rest that start the count again, and how long it shows.
+const REMINDER = { after: 10, pause: 1.5, shown: 6, times: 2 };
 // Seconds the lips take to go most of the way to their next shape, and how far ahead of the voice they are.
 const LIPS = { ease: 0.035, ahead: 0.04 };
 // What is said takes the bottom of the picture: the face goes above it, by this share of its height over the middle.
@@ -131,6 +133,7 @@ export class Monk {
     this.stick = { x: 0, y: 0 };
     this.going = 0;
     this.strides = 0; // two steps each
+    this.reminder = { walked: 0, still: 0, left: 0, times: REMINDER.times };
     this.pace = [0, 0];
     this.sound = true;
     this.facing = 0;
@@ -193,6 +196,7 @@ export class Monk {
     on(part('talk'), 'click', () => this.speakTo());
     on(part('meet'), 'click', () => this.showPeople(part('people').hidden));
     on(part('people-close'), 'click', () => this.showPeople(false));
+    on(part('dialog-close'), 'click', () => this.endTalk());
     on(part('sound'), 'click', () => {
       this.sound = !this.sound;
       part('sound').setAttribute('aria-pressed', String(this.sound));
@@ -243,11 +247,14 @@ export class Monk {
       return true;
     }
     if (code === 'Escape' && (this.talk || !part('people').hidden)) {
-      if (this.talk) this.farewell();
+      this.endTalk();
       this.showPeople(false);
       return true;
     }
     if (!/^(Key[WASD]|Arrow\w+|Shift\w+)$/.test(code)) return false;
+    // Walking off ends a conversation; not a key still held from before it.
+    if (this.talk && (event.repeat || code.startsWith('Shift'))) return true;
+    this.walkOff();
     this.keys.add(code);
     return true;
   }
@@ -291,6 +298,7 @@ export class Monk {
     const before = this.strides;
     const haste = THREE.MathUtils.clamp((moved / Math.max(dt, 1e-3) - PACE) / (HURRY - PACE), 0, 1);
     this.strides += moved / (STRIDE.walking + (STRIDE.hurrying - STRIDE.walking) * haste);
+    this.remind(dt, moved > 0, haste > 0.3);
     const steady = this.steady();
     this.going += (Math.min(moved / Math.max(dt, 1e-3) / PACE, 1) - this.going) * (1 - Math.exp(-dt * 8));
     if (this.going < 0.01) this.going = 0;
@@ -305,6 +313,21 @@ export class Monk {
     if (busy) this.place(steady ? 0 : this.going * 0.022 * Math.cos(this.strides * 4 * Math.PI));
     this.wear();
     return this.mingle(dt) || busy;
+  }
+
+  // Whoever has walked for long at the usual pace is told, twice at most, that there is a quicker one.
+  remind(dt, walking, hurrying) {
+    if (this.isTouch) return;
+    const { reminder } = this;
+    // Known already.
+    if (hurrying) Object.assign(reminder, { left: 0, times: 0 });
+    if (hurrying || this.talk) reminder.walked = 0;
+    reminder.still = walking ? 0 : reminder.still + dt;
+    if (reminder.still > REMINDER.pause) reminder.walked = 0;
+    else if (walking && reminder.left <= 0) reminder.walked += dt;
+    if (reminder.times > 0 && reminder.walked > REMINDER.after) Object.assign(reminder, { walked: 0, times: reminder.times - 1, left: REMINDER.shown });
+    if (reminder.left > 0) reminder.left -= dt;
+    part('hurry').hidden = !(reminder.left > 0) || Boolean(this.talk);
   }
 
   // Straight on, or along what stands in the way. Returns how far.
@@ -465,11 +488,12 @@ export class Monk {
       part('gesture').hidden = false;
       return;
     }
-    if (document.pointerLockElement) document.exitPointerLock();
+    const locked = Boolean(document.pointerLockElement);
+    if (locked) document.exitPointerLock();
     part('gesture').hidden = true;
     this.gesture = null;
     this.keys.clear();
-    this.talk = { one, lines, asked: new Set(), settling: 1.4, pitch: this.look.pitch };
+    this.talk = { one, lines, asked: new Set(), settling: 1.4, pitch: this.look.pitch, locked };
     met.add(lines.id);
     part('name').textContent = lines.name;
     part('role').textContent = lines.role;
@@ -577,6 +601,14 @@ export class Monk {
     this.answer(this.talk.lines.choices.length + 1);
   }
 
+  // Without a word: by a step, or a click on the image. The mouse turns the head again if it did before.
+  walkOff() {
+    if (!this.talk) return;
+    const { locked } = this.talk;
+    this.endTalk();
+    if (locked) Promise.resolve(document.getElementById('view').requestPointerLock?.()).catch(() => {});
+  }
+
   endTalk() {
     if (!this.talk) return;
     this.audio.pause();
@@ -670,7 +702,7 @@ export class Monk {
     people?.embody(false);
     for (const one of people?.everyone ?? []) Object.assign(one, { heed: 0, speaking: false, lips: [0, 0] });
     if (document.pointerLockElement) document.exitPointerLock();
-    for (const id of ['talk', 'gesture', 'dialog', 'people']) part(id).hidden = true;
+    for (const id of ['talk', 'gesture', 'hurry', 'dialog', 'people']) part(id).hidden = true;
     part('meet').setAttribute('aria-expanded', 'false');
   }
 }

@@ -59,8 +59,10 @@ export class Church {
       return made;
     };
     // Arrays: only the pieces chosen are drawn, one after the other.
-    this.drawn = mesh([material(CHURCH_VERTEX, CHURCH_FRAGMENT, { ...box, enduit: { value: plaster }, granit: { value: granite } })]);
-    this.caster = mesh([material(CHURCH_VERTEX, DEPTH_ONLY, box)]);
+    // How far the bell leans, set by who makes it ring (see main.js). Its shadow stays still.
+    this.bell = { value: 0 };
+    this.drawn = mesh([material(CHURCH_VERTEX, CHURCH_FRAGMENT, { ...box, cloche: this.bell, enduit: { value: plaster }, granit: { value: granite } })]);
+    this.caster = mesh([material(CHURCH_VERTEX, DEPTH_ONLY, { ...box, cloche: { value: 0 } })]);
     this.parts = plan.parts;
     this.granite = granite;
 

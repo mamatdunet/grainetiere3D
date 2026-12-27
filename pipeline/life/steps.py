@@ -1,8 +1,9 @@
 """The sound of a monk's steps on each kind of ground, and of his robe: python3 steps.py <sounds> [out folder]
 
 sounds: `public/sounds` of the npm package `game-sound-effects` 0.2.6, where Kenney's packs « Impact Sounds » and « RPG Audio »
-are (kenney.nl, CC0 1.0). His recordings give the heel and the toe; what grinds, rustles or rings under them is drawn here,
-always the same way. Writes app/src/steps/pas.mp3: one row of VARIANTS slots of SLOT seconds for each of the surfaces of walk.py,
+are (kenney.nl, CC0 1.0), and beside them `gravier-530589.mp3`: ten real steps on gravel, « Footsteps_Boots_Gritty_Ground_(Gravel) » by
+Nox_Sound (freesound.org/s/530589, CC0 1.0). On gravel, only these are heard: drawn grains sounded electronic. Elsewhere Kenney's
+recordings give the heel and the toe; what rustles or rings under them is drawn here, always the same way. Writes app/src/steps/pas.mp3: one row of VARIANTS slots of SLOT seconds for each of the surfaces of walk.py,
 in its order, then one for the robe. The first sound of the file is a click, for the player to find where it starts.
 """
 import subprocess
@@ -41,21 +42,6 @@ def band(x, low, high):
     return signal.sosfilt(signal.butter(2, [low, high], 'band', fs=RATE, output='sos'), x)
 
 
-def grains(count, low, high, start, end, weight=2.):
-    """What cracks under the sole: many short knocks, more of them while the foot comes down and when it leaves."""
-    slot = np.zeros(N)
-    for _ in range(count):
-        toe = R.uniform() < .4
-        at = np.clip(R.normal(start + (.62 if toe else .22) * (end - start), .13 * (end - start)), 0, end)
-        n = int(R.uniform(.0015, .007) * RATE)
-        k = np.arange(n * 3) / RATE
-        f = np.exp(R.uniform(np.log(low), np.log(high)))
-        i = int(at * RATE)
-        knock = np.sin(2 * np.pi * f * k + R.uniform(0, 6.28)) * np.exp(-k / (n / RATE)) * R.uniform(.1, 1) ** weight
-        slot[i:i + len(knock)] += knock[:N - i]
-    return slot
-
-
 def swish(low, high, spans):
     noise = band(R.normal(size=N), low, high)
     shape = sum(g * np.exp(-((t - at) / wide) ** 2) for at, wide, g in spans)
@@ -76,6 +62,21 @@ def level(x, target):
 
 leather = [read(f'rpg-audio/footstep0{k}') for k in range(10)]
 wood, grass, snow, carpet = ([read(f'impact-sounds/footstep_{name}_00{k}') for k in range(5)] for name in ('wood', 'grass', 'snow', 'carpet'))
+# The recording is ten steps apart from each other, with nothing in between.
+walk = read('gravier-530589')
+loud = np.convolve(np.abs(walk), np.ones(441) / 441, 'same') > 8e-4
+edges = np.flatnonzero(np.diff(np.r_[0, loud.astype(int), 0]))
+cuts = [(a, b) for a, b in zip(edges[::2], edges[1::2])]
+groups = [cuts[0]]
+for a, b in cuts[1:]:
+    if a - groups[-1][1] < .25 * RATE:
+        groups[-1] = (groups[-1][0], b)
+    else:
+        groups.append((a, b))
+gravels = [walk[max(a - 200, 0):b] for a, b in groups if b - a > .2 * RATE]
+assert len(gravels) == 10, len(gravels)
+# From those whose heel strikes least beside what crunches.
+SOFT = sorted(range(10), key=lambda k: np.abs(gravels[k]).max() / np.sqrt((gravels[k][:int(.45 * RATE)] ** 2).mean()))
 cloth = [read(f'rpg-audio/cloth{k}') for k in (1, 2, 3, 4)]
 creaks = [read(f'rpg-audio/creak{k}') for k in (1, 2, 3)]
 
@@ -94,20 +95,27 @@ def plank(k):
     return x + (put(creaks[k % 3], .06, .1, .62) if k in (1, 4) else 0)
 
 
+def crisp(x):
+    """What cracks in a step, without its weight."""
+    return signal.sosfilt(signal.butter(2, 1200, 'high', fs=RATE, output='sos'), x)
+
+
 def gravel(k):
-    return put(signal.sosfilt(signal.butter(1, 260, 'high', fs=RATE, output='sos'), snow[k % 5]), gain=.7, pitch=1.3) + .32 * grains(150, 1100, 7000, .0, .3) + swish(1500, 6000, [(.05, .035, .05), (.19, .04, .035)])
+    # A sandal, not a boot: the heel weighs less. Of the ten, the six that crunch most evenly.
+    x = gravels[SOFT[k]]
+    return put(x - .55 * signal.sosfilt(signal.butter(1, 220, 'low', fs=RATE, output='sos'), x))
 
 
 def lawn(k):
-    return .5 * put(grass[k % 5], pitch=.9) + swish(1400, 6500, [(.045, .04, .05), (.17, .06, .06)]) + .05 * grains(26, 2500, 8000, .02, .32)
+    return .5 * put(grass[k % 5], pitch=.9) + .5 * put(grass[(k + 2) % 5], .1, .5, 1.05) + swish(1400, 6500, [(.045, .04, .03), (.17, .06, .035)])
 
 
 def earth(k):
-    return .8 * put(carpet[(k * 2) % 5], pitch=.8) + .3 * put(snow[k % 5], pitch=.85) + .1 * grains(34, 500, 2600, .0, .26)
+    return .8 * put(carpet[(k * 2) % 5], pitch=.8) + .3 * put(snow[k % 5], pitch=.85) + .25 * put(crisp(gravels[k]), pitch=.9)
 
 
 def straw(k):
-    return .5 * put(carpet[k % 5], pitch=.9) + .26 * grains(120, 2600, 9500, .0, .34, 3.) + swish(3000, 9000, [(.06, .05, .03), (.2, .06, .04)])
+    return .5 * put(carpet[k % 5], pitch=.9) + .5 * put(grass[k % 5], .03, 1., 1.2) + .3 * put(crisp(gravels[9 - k]), pitch=1.25)
 
 
 def robe(k):

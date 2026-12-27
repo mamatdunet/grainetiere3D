@@ -4,7 +4,7 @@ Le code tient dans ces fichiers :
 
 | Fichier | Lignes | Contenu |
 | --- | --- | --- |
-| [`app/src/main.js`](../app/src/main.js) | 3 496 | Rendu, caméra, visite, ciel, interface |
+| [`app/src/main.js`](../app/src/main.js) | 3 607 | Rendu, caméra, visite, ciel, interface |
 | [`app/src/cloud.js`](../app/src/cloud.js) | 692 | Octree, sélection, chargement, filtres, mémoire |
 | [`app/src/music.js`](../app/src/music.js) | 101 | Lecteur audio |
 | [`app/src/voice.js`](../app/src/voice.js) | 67 | Voix off de la visite guidée |
@@ -13,8 +13,8 @@ Le code tient dans ces fichiers :
 | [`app/src/lens.js`](../app/src/lens.js) | 206 | « Développement » de l'image de l'abbaye reconstruite |
 | [`app/src/church.js`](../app/src/church.js) | 125 | Église, galeries, réfectoire et aile ouest reconstitués |
 | [`app/src/people.js`](../app/src/people.js), `people-shaders.js` | 419 | Habitants inventés de l'abbaye reconstituée |
-| [`app/src/monk.js`](../app/src/monk.js), `dialogues.json` | 585 | Marche d'un moine dans l'abbaye reconstituée, conversations avec les habitants |
-| [`app/src/drone.js`](../app/src/drone.js) | 77 | Vol simulé en drone : position à chaque instant, bruit des moteurs |
+| [`app/src/monk.js`](../app/src/monk.js), `dialogues.json` | 708 | Marche d'un moine dans l'abbaye reconstituée, conversations avec les habitants |
+| [`app/src/drone.js`](../app/src/drone.js) | 111 | Vol simulé en drone : position à chaque instant, bruit des moteurs, cloche |
 | [`app/src/gpu.js`](../app/src/gpu.js) | 42 | Envoi à la carte graphique, sans copie gardée dans la page |
 | [`app/historique.html`](../app/historique.html), `historique.css`, `historique.js` | 268 | Page « Historique », à `/historique` : les versions du site, date par date. Images dans `app/src/history/`, prises dans chaque version reconstruite depuis Git. La section `#atelier` montre les images de travail (`atelier-*.webp`) |
 | [`app/index.html`](../app/index.html), [`style.css`](../app/src/style.css) | 240 + 753 | Interface |
@@ -273,11 +273,12 @@ Sur un appareil qui rame, le son avance plus vite que l'image. La caméra rattra
 Deux règles, les mêmes sur ordinateur et sur téléphone :
 
 - **La barre (`#bar`)** ne montre que ce qui sert à la visite en cours. Pendant la visite guidée : pause, avancement, lieu précédent et suivant. En exploration libre : « Aujourd'hui » ou « Reconstruite », et « Se rendre à ». La classe `touring` de la page choisit.
+- **Vitesse** : 10 m/s par défaut en exploration libre (`FREE_SPEED`), 1,6 m/s dans le casque (`WALKING_SPEED`), 0,6 m/s en visite guidée (`TOUR_SPEED`).
 - **Le menu (`#menu`)** contient tout le reste, en trois groupes : changer de visite, son et textes, image et vitesse. C'est un panneau au-dessus de son bouton sur ordinateur, une feuille en bas de l'écran sur téléphone. Il se ferme par la croix, Échap ou un clic dans l'image.
 
 Les visites y sont rangées comme à l’accueil, en deux sections, une par abbaye. « Se rendre à » ne liste que les lieux de l’abbaye affichée (`listPlaces`).
 
-Le même bouton « Menu » ouvre le même menu pendant le vol en drone et dans la peau du moine. Il n'y propose que les visites, car ces modes ont leurs propres boutons. La visite en cours est marquée (`aria-current`).
+Le même bouton « Menu » ouvre le même menu pendant le vol en drone et dans la peau du moine. Il n'y propose que les visites, car ces modes ont leurs propres boutons ; « Explications » y est masqué pendant le vol. La visite en cours est marquée (`aria-current`).
 
 Les réglages en oui ou non sont des interrupteurs (`.switch`) : leur nom ne change jamais, seul leur état change (`aria-pressed`).
 
@@ -392,10 +393,10 @@ Un second modèle, en triangles, remplace les points par défaut. Le bouton « E
 
 Une marche à hauteur d'homme (1,60 m) dans l'abbaye reconstituée. Le module et sa carte (`marche.bin`, 400 Ko) ne se chargent qu'avec ce mode.
 
-- **Marcher :** Z, Q, S, D ou ↑ ↓, Maj pour presser le pas, ← → pour tourner. Un clic dans l'image capture la souris pour tourner la tête, Échap la libère. Sur écran tactile, un rond à gauche pour marcher et un doigt pour regarder.
+- **Marcher :** Z, Q, S, D ou ↑ ↓, Maj pour presser le pas, ← → pour tourner. Les commandes restent affichées 40 secondes, hors conversations (`MONK_HINT`). Après 10 secondes de marche sans parler à personne ni utiliser Maj, un rappel la montre, deux fois au plus (`REMINDER`). Un clic dans l'image capture la souris pour tourner la tête, Échap la libère. Sur écran tactile, un rond à gauche pour marcher et un doigt pour regarder.
 - **Obstacles :** `Floor` donne la hauteur du sol tous les 10 cm, et rien là où se dresse un mur, une table ou une haie. Le moine glisse le long des obstacles et contourne les gens. S’il bute contre un poteau ou manque une porte de peu, il cherche seul le court détour qui mène devant lui (`findDetour`). On sort par le portail ouest, l’église, le passage aux champs et la salle commune. Les marcheurs s'arrêtent devant lui. Le reste de l’angle sud-est et la sacristie sont fermés.
 - **Bruit des pas (`steps.js`) :** sept sols, chacun avec six bruits qui ne se répètent jamais deux fois de suite : dalles, carreaux, bois, gravier, herbe, terre du potager, paille. S'y ajoute le frottement de la coule. Le lieu répond : rien dehors, un peu dans les pièces, davantage sous les galeries et au réfectoire, longuement dans l'église. La carte donne la matière et la résonance sous chaque pas (`Floor.underfoot`). L'écho est calculé, pas mesuré sur place.
-- **Parler :** à moins de 2,70 m d'une personne en vue, un bouton « Parler à… » apparaît (touche E). 76 personnages sur 91 répondent à deux ou trois questions ou affirmations écrites, au choix (touches 1 à 4). Tous parlent de vive voix. Au réfectoire, on chuchote. Quinze se taisent et répondent d'un signe, décrit par une phrase : le chœur pendant l'office, le lecteur et quatre moines à table, celui qui prie devant l'autel.
+- **Parler :** à moins de 2,70 m d'une personne en vue, un bouton « Parler à… » apparaît (touche E). 76 personnages sur 91 répondent à deux ou trois questions ou affirmations écrites, au choix (touches 1 à 4). Tous parlent de vive voix. Au réfectoire, on chuchote. On quitte la conversation en marchant, d'un clic dans l'image, par la croix ou par Échap ; « Prendre congé » (`farewell`) ajoute un mot d'adieu. Quinze se taisent et répondent d'un signe, décrit par une phrase : le chœur pendant l'office, le lecteur et quatre moines à table, celui qui prie devant l'autel.
 - **« Qui rencontrer ? » :** la liste des 76 personnages, rangée par lieu, ouverte au lieu où l'on est. Un clic mène auprès d'eux.
 - **Corps :** en baissant les yeux, on voit la coule du moine et son ombre (`people.embody`).
 - **Textes :** `dialogues.json`. Ce qui est entre parenthèses au début d'une réplique est un geste, écrit mais jamais enregistré. `voice` est la voix prévue. `who` est le rang du personnage dans `cast.py` ; `from`, l'endroit où se placer quand un objet le cacherait. Les personnages et leurs paroles sont inventés. Les faits viennent des textes des lieux et de la Règle de saint Benoît.
@@ -425,11 +426,10 @@ Deux vols simulés, vus par la caméra d'un drone de course : l’un dans l'abba
 - **`stepDrone`** : avance dans le tour en cours, place et penche la caméra. Le drone attend sur place tant que les couleurs ou les parties reconstituées ne sont pas chargées.
 - **Tout est debout dans le vol reconstruit**, contrairement au reste de la visite : `watchChurch` demande `all`. La mention « interprétation » reste affichée, réduite à son titre.
 - **`roomAt`** dit à quelles secondes le drone est dans la boutique. Il ne sert que si elle redevient une salle fermée.
-- **`nameAt`** : le nom affiché, là où le lieu de visite le plus proche ne serait pas le bon.
 - **`DIM_PLACES`**, dans `color.js` : l'exposition sous les voûtes du passage aux champs et de la salle capitulaire, et en haut de la tour de l'abbé.
-- **`Motors`** : le bruit est fabriqué par le navigateur, sans fichier son.
+- **`Motors`** : le bruit des moteurs est fabriqué par le navigateur, sans fichier son.
+- **`bellAt`, `ringBell`** : la cloche se balance (`cloche`, dans `CHURCH_VERTEX`) à l'heure du vol, et `cloche.mp3` part à chaque bout du balancement, plus fort de près. Pause et « Son » la font taire.
 - **`seekFlight`** : le curseur couvre le vol en cours. On peut le glisser en vol, en pause ou après la fin ; le vol attend tant que le doigt est posé.
-- **`droneOsd`** : vitesse, hauteur, horizon et viseur ne s'affichent que si on les demande, avec le bouton « Indicateurs ».
 - **Clavier** : Espace met en pause, les flèches gauche et droite reculent et avancent de 5 secondes, Échap quitte. Si le système demande moins d'animations, le drone ne penche pas.
 
 ### Sous-titres, chiffres et photos : `captions.js`

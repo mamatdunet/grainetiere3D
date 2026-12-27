@@ -1,15 +1,27 @@
 // A simulated flight by a racing drone: a first lap through the abbey as it stands, a second one through what has been
 // rebuilt. The way was computed ahead, clear of the walls (see pipeline/fly_drone.py).
 import laps from './drone.json';
+import bellSound from './steps/cloche.mp3?url';
 
 const { rate } = laps;
 export const LAPS = ['today', 'rebuilt'];
 export const lengthOf = (lap) => (laps[lap].length - 1) / rate;
 
-// At a second of a lap: the room it is in, when that room has a model of its own, and what to call the place.
+// At a second of a lap: the room it is in, when that room has a model of its own.
 const during = (spans, seconds) => spans.find(([, from, to]) => seconds >= from && seconds <= to)?.[0];
 export const roomAt = (lap, seconds) => during(laps.rooms[lap], seconds);
-export const nameAt = (lap, seconds) => during(laps.names[lap], seconds);
+
+// The bell of the rebuilt tower: it starts to swing before the drone is there, and strikes at each end of its swing.
+const BELL = { at: [16.8 * 0.94552 + 35.62 * 0.32556, -16.8 * 0.32556 + 35.62 * 0.94552, 22.9], swing: 0.2, every: 1.7, before: 3, after: 2 };
+export function bellAt(lap, seconds) {
+  const [, from, to] = laps.bell[lap][0] ?? [];
+  const since = seconds - from + BELL.before;
+  const left = to + BELL.after - seconds;
+  if (!(since > 0 && left > 0)) return { lean: 0, strokes: 0 };
+  const ease = (x) => { const k = Math.min(x / 2.5, 1); return k * k * (3 - 2 * k); };
+  const swings = since / BELL.every;
+  return { lean: BELL.swing * ease(since) * ease(left) * Math.sin(Math.PI * swings), strokes: Math.floor(swings + 0.5) };
+}
 
 // Where the drone is at a second of a lap: position, yaw, pitch and lean, on a smooth curve between the positions kept.
 export function poseAt(lap, seconds) {
@@ -59,6 +71,28 @@ export class Motors {
     this.wind.gain.value = 0;
     wind.connect(this.band).connect(this.wind).connect(this.out);
     wind.start();
+    // One stroke of a bell, played again at each (see pipeline/make_bell.py). Without it, the bell only swings.
+    this.ringing = this.ctx.createGain();
+    this.ringing.gain.value = 0;
+    this.ringing.connect(this.ctx.destination);
+    fetch(bellSound).then((answer) => answer.arrayBuffer()).then((data) => this.ctx.decodeAudioData(data)).then((stroke) => { this.stroke = stroke; }).catch((error) => console.error('cloche', error));
+  }
+
+  // One stroke more, never quite the same as the one before.
+  strike(loud) {
+    if (!this.stroke) return;
+    const blow = this.ctx.createBufferSource();
+    blow.buffer = this.stroke;
+    const force = this.ctx.createGain();
+    force.gain.value = (0.8 + 0.2 * Math.random()) * loud;
+    blow.connect(force).connect(this.ringing);
+    blow.start();
+  }
+
+  // Louder as one comes near.
+  hearBell(x, y, z, heard) {
+    const away = Math.hypot(x - BELL.at[0], y - BELL.at[1], z - BELL.at[2]);
+    this.ringing.gain.setTargetAtTime(heard ? 0.55 * Math.min(1, 5 / away) : 0, this.ctx.currentTime, 0.15);
   }
 
   // speed in m/s, effort from 0 to 1: turns and climbs make the motors work.
@@ -71,7 +105,7 @@ export class Motors {
   }
 
   close() {
-    this.out.gain.setTargetAtTime(0, this.ctx.currentTime, 0.08);
+    for (const { gain } of [this.out, this.ringing]) gain.setTargetAtTime(0, this.ctx.currentTime, 0.08);
     setTimeout(() => this.ctx.close(), 400);
   }
 }

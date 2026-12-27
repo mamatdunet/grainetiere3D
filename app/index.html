@@ -199,15 +199,6 @@
     <!-- The simulated drone: what a pilot sees in the goggles, and the few buttons of the flight (see drone.js). -->
     <section class="cockpit" id="cockpit" aria-label="Vol en drone, simulation" hidden>
       <p class="cockpit-wait" id="cockpit-wait" role="status"></p>
-      <div class="osd" id="osd" aria-hidden="true" hidden>
-        <span class="osd-top"><i></i> Vol simulé · <span id="osd-lap"></span></span>
-        <span class="osd-clock" id="osd-clock"></span>
-        <span class="osd-speed"><span id="osd-speed"></span> km/h</span>
-        <span class="osd-height"><span id="osd-height"></span> m</span>
-        <span class="osd-place" id="osd-place"></span>
-        <div class="osd-aim"></div>
-        <div class="osd-horizon" id="osd-horizon"></div>
-      </div>
       <div class="panel cockpit-bar">
         <div class="cockpit-time">
           <strong class="cockpit-lap" id="drone-lap"></strong>
@@ -217,7 +208,6 @@
         <button id="drone-menu" class="menu-toggle" aria-controls="menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg><span>Menu</span></button>
         <button id="drone-pause">Pause</button>
         <button id="drone-sound" aria-pressed="true">Son</button>
-        <button id="drone-osd" aria-pressed="false" title="Vitesse, hauteur, horizon et viseur, comme dans les lunettes d’un pilote">Indicateurs</button>
         <button id="drone-quit" title="Rester ici et se promener librement">Quitter</button>
       </div>
     </section>
@@ -227,12 +217,15 @@
       <div class="monk-aim" aria-hidden="true"></div>
       <div class="monk-foot">
         <p class="monk-note" id="monk-hint" hidden><span class="desktop"><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> pour marcher, <kbd>Maj</kbd> pour presser le pas. Cliquez dans l’image pour tourner la tête à la souris, <kbd>Échap</kbd> pour la libérer.</span><span class="touch">Le rond de gauche pour marcher, un doigt dans l’image pour regarder.</span></p>
+        <p class="monk-note monk-hurry" id="monk-hurry" role="status" hidden>Maintenez <kbd>Maj</kbd> pour aller plus vite</p>
         <p class="monk-note" id="monk-gesture" role="status" hidden></p>
         <button class="monk-talk" id="monk-talk" hidden>Parler à <strong id="monk-talk-name"></strong> <kbd class="desktop">E</kbd></button>
         <div class="monk-dialog" id="monk-dialog" role="dialog" aria-labelledby="monk-name" hidden>
           <h2><span id="monk-name"></span> <small id="monk-role"></small></h2>
+          <button id="monk-dialog-close" class="icon" aria-label="Quitter la conversation" title="Quitter la conversation">×</button>
           <p id="monk-line" aria-live="polite"></p>
           <div class="monk-choices" id="monk-choices"></div>
+          <p class="monk-away"><span class="desktop">Pour partir : marchez, cliquez dans l’image ou appuyez sur <kbd>Échap</kbd>.</span><span class="touch">Pour partir : touchez l’image.</span></p>
         </div>
         <div class="monk-dialog" id="monk-people" role="dialog" aria-labelledby="monk-people-title" hidden>
           <h2 id="monk-people-title">Qui rencontrer&nbsp;?</h2>
@@ -283,8 +276,8 @@
         <dd>Personnages inventés. Visages, mains et peaux tirés de <a href="https://static.makehumancommunity.org" target="_blank" rel="noopener">MakeHuman</a>, licence CC0.</dd>
         <dt>Arbres et haies</dt>
         <dd>Générés avec <a href="https://github.com/dgreenheck/ez-tree" target="_blank" rel="noopener">EZ-Tree</a> de Daniel Greenheck, licence MIT. Écorce de <a href="https://polyhaven.com/a/bark_brown_02" target="_blank" rel="noopener">Poly Haven</a>, licence CC0. Place et taille d'après le laser, espèces supposées.</dd>
-        <dt>Bruits de pas</dt>
-        <dd>D'après des enregistrements de <a href="https://kenney.nl" target="_blank" rel="noopener">Kenney</a>, licence CC0.</dd>
+        <dt>Bruits de pas et cloche</dt>
+        <dd>D'après des enregistrements de <a href="https://kenney.nl" target="_blank" rel="noopener">Kenney</a> et, pour le gravier, de <a href="https://freesound.org/s/530589/" target="_blank" rel="noopener">Nox_Sound</a>, licence CC0. La cloche est celle du <a href="https://commons.wikimedia.org/wiki/File:Friedhof_Witikon,_Glocke.ogg" target="_blank" rel="noopener">cimetière de Witikon</a>, à Zurich, rendue plus grave : enregistrement de PT Official, licence CC0.</dd>
         <dt>Textes des lieux</dt>
         <dd>Philippe Gaury.</dd>
         <dt>Voix off</dt>
@@ -336,7 +329,7 @@
               <h3 id="enter-rebuilt-title">L’abbaye reconstruite</h3>
               <p>Telle qu’elle a pu être : une interprétation.</p>
               <button id="enter-monk" class="choice"><strong>Dans la peau d’un moine</strong><span>Marchez et parlez avec les habitants.</span></button>
-              <button id="enter-drone-rebuilt" class="choice"><strong>Vol en drone</strong><span>Deux minutes de vol.</span></button>
+              <button id="enter-drone-rebuilt" class="choice"><strong>Vol en drone</strong><span>Trois minutes et demie de vol.</span></button>
               <button id="enter-whole" class="choice"><strong>Exploration libre</strong><span>À votre rythme.</span></button>
             </section>
           </div>

@@ -228,8 +228,10 @@ export const RUINS_DEPTH = /* glsl */ `in vec3 P;out vec4 o;
 void main(){if(cache(P)||debris(P))discard;o=vec4(1.);}
 `;
 
-export const CHURCH_VERTEX = /* glsl */ `in vec3 pos;in vec3 nor;in float mat;in vec3 amb;uniform vec3 lo,sp;uniform mat4 viewMatrix,projectionMatrix;out vec3 P,N,B;flat out int M;
-void main(){P=lo+pos*sp;N=nor;B=amb*amb*2.;M=int(mat+.5);gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}
+export const CHURCH_VERTEX = /* glsl */ `in vec3 pos;in vec3 nor;in float mat;in vec3 amb;uniform vec3 lo,sp;uniform mat4 viewMatrix,projectionMatrix;uniform float cloche;out vec3 P,N,B;flat out int M;
+// cloche: how far the bell leans, in radians. All that is of metal around its axle goes with it (see pipeline/walls/links.py), the
+// clapper a little further. It is of bronze.
+void main(){P=lo+pos*sp;N=nor;B=amb*amb*2.;M=int(mat+.5);if(M==16&&P.z>22.2&&P.z<23.9){vec2 e=vec2(.94552,-.32556),f=vec2(.32556,.94552),d=vec2(dot(P.xy,e)-16.8,dot(P.xy,f)-35.62);if(dot(d,d)<.42){M=26;float t=cloche*(dot(d,d)<.012?1.35:1.),c=cos(t),s=sin(t),h=P.z-23.85,l=dot(N.xy,f);P.xy+=f*(d.y*c-h*s-d.y);P.z=23.85+d.y*s+h*c;N=vec3(e*dot(N.xy,e)+f*(l*c-N.z*s),l*s+N.z*c);}}gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}
 `;
 
 export const CHURCH_FRAGMENT = /* glsl */ `in vec3 P,N,B;flat in int M;uniform sampler2D enduit,granit,pierre;out vec4 o;

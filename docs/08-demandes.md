@@ -10,7 +10,7 @@ Toutes les consignes écrites par le responsable du projet, dans l’ordre et mo
 
 Aucun mot de passe ni aucune clé ne figurait dans ces messages. Le recueil commence le 22 décembre 2026 : les demandes précédentes ont été faites dans d’autres conversations et n’y sont pas.
 
-Il y a 67 demandes et 36 feux verts. L’IA ne met rien en ligne sans feu vert.
+Il y a 71 demandes et 37 feux verts. L’IA ne met rien en ligne sans feu vert.
 
 ## 22 décembre 2026
 
@@ -453,3 +453,32 @@ Il y a 67 demandes et 36 feux verts. L’IA ne met rien en ligne sans feu vert.
 > Fais évoluer la bouche des personnages avec qui on discute pour qu'elle s'anime lorsqu'on les fait parler.
 
 - Feu vert, pour le site et le dépôt GitHub : « Oui, mets en ligne »
+
+### 68
+
+> Le bruit des pas sur les graviers fait trop éléctronique, revois le quitte à piocher dans des bibliothèques de son libres de droit.
+>
+> En vol de drone, en version reconstruite :
+>
+> * prend le temps de passer lentement dans le choeur notamment derrière l'encens suspendu au plafond
+> * il faudrait aussi qu'on voit plus les absidioles
+> * il faudrait que la cloche sonne lorsque le drone passe dans le clocher et qu'on la voit quelques secondes.
+> * Passe dans la salle capitulaire et dans la salle commune et sa cheminée qu'on vient de refaire, l'ancienne cuisine
+
+### 69
+
+> supprime le bouton "Explications" et le bouton "Indicateurs" du vol de drone
+
+### 70
+
+> En exploration libre, mets la vitesse par défaut à 10m/s
+
+### 71
+
+> En mode dans la peau d'un moine :
+>
+> * Affiche les commandes plus longtemps je pense.
+> * Quand une personne marche longtemps sans interagir (genre 10 secondes) affiche lui la touche maj une ou deux fois en guise de rappel pour lui dire qu'il peut aller plus vite.
+> * Facilite le fait de quitter une discussion. Ne pas être obligé d'appuyer sur "Prendre congé"
+
+- Feu vert, pour les demandes 68 à 71, le site et le dépôt GitHub : « Oui, mets en ligne »

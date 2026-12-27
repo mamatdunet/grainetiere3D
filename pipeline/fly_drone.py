@@ -4,7 +4,7 @@ The coloured model (the one the page shows) is turned into a grid of obstacles, 
 names the places to go through; the shortest free way between them is found, then bent into a smooth flight that keeps
 off the walls, and flown as fast as its turns and the room around it allow. The drone leans into its turns.
 Both laps start and end at the same spot, so that the second follows the first without a cut.
-Reads app/src/color, writes app/src/drone.json: python pipeline/fly_drone.py [folder for the opened model]
+Reads app/src/color, writes app/src/drone.json: python pipeline/fly_drone.py [folder for the opened model] [the lap to fly again, the other being kept]
 """
 import heapq
 import json
@@ -17,7 +17,7 @@ from pathlib import Path
 
 import numpy as np
 from scipy.interpolate import CubicSpline
-from scipy.ndimage import distance_transform_edt, gaussian_filter1d, map_coordinates
+from scipy.ndimage import binary_opening, distance_transform_edt, gaussian_filter1d, label, map_coordinates
 from scipy.optimize import minimize
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -53,17 +53,24 @@ ROUTES = {
               (-15.8, -4.4, -0.7), (-14.5, -1, 0.5), (-8, 0, 6), (-6, -10, 12), (-13, -26, 11), (-22, -31, 8), (-26.9, -25.7, 7),
               (-29.2, -20.1, 6.9), (-30.2, -17.8, 6.9), (-31.4, -14.6, 6.8), (-33.2, -15.4, 6.8), (-32.6, -17.4, 6.8),
               (-30.4, -17.4, 6.9), (-29.2, -20.1, 6.9), (-26.9, -25.7, 7), (-20, -42, 14), (-24, -61, 23), HOME],
-    # Along the front of the west range, the church, the garth's galleries, the refectory, the rooms of the west range, the
-    # north gallery by the corner, back through the church; then around it, and into the bell chamber by its east window:
-    # a stop at the one over the cloister, and out by it.
-    "rebuilt": [HOME, (-41, -22, 11), (-39, -4, 3.5), (-37.8, 10, 1.8), (-36.5, 24, 2.4), (-33.5, 33.5, 2.8), (-29, 35.8, 1.8), (-23.4, 35.8, 1.2), (-6, 35.8, 5), (12, 35.8, 7), (24, 35.8, 4.5), (17, 27, 2), (11.9, 27.8, 0.8), (9.7, 20, -0.6),
-                (9.9, 6, -0.6), (4, -2, -0.6), (-14, -2, -0.6), (-16.3, -4.9, -1.3), (-14, -9.5, 0.5), (-2, -9.5, 2),
-                (1, -7.8, 2), (-13, -8.5, 0), (-16.3, -4.9, -1.3), (-18.4, -2.6, -0.8), (-21.5, -2.5, -0.85), (-24.6, -2.5, -0.7), (-26.2, -1.6, -0.8), (-26.2, -0.4, -0.9),
+    # Along the front of the west range, the church, slowly around the censer hung before the altar, along the four
+    # apsidal chapels, the chapter house, the monks' warmed room and its fireplace, the refectory, the old kitchen and the other rooms of
+    # the west range, the north gallery by the corner, back through the church; then around it, and into the bell chamber by its
+    # east window, around the bell, and out over the cloister.
+    "rebuilt": [HOME, (-41, -22, 11), (-39, -4, 3.5), (-37.8, 10, 1.8), (-36.5, 24, 2.4), (-33.5, 33.5, 2.8), (-29, 35.8, 1.8), (-23.4, 35.8, 1.2), (-6, 35.8, 5), (10, 35.8, 5.5),
+                (18, 36.6, 4.4), (22.6, 38, 3.7), (26, 38.6, 3.5), (29, 37.3, 3.4), (29.8, 35.6, 3.4), (28.8, 33.7, 3.4), (25.6, 32.8, 3.5), (21.6, 34.2, 3.6),
+                (17.2, 39.5, 3.4), (15.2, 44, 2.8), (15.6, 47.6, 2.5), (18, 47.9, 2.3), (18.4, 43.2, 2.3), (17.6, 39.6, 3), (17.4, 35.6, 3.3), (16.8, 31.4, 3), (15.4, 28.6, 2.6), (17.6, 27.9, 2.3), (17.8, 23.6, 2.2),
+                (15.6, 23, 1.9), (13.9, 25.4, 1.2), (11.9, 27.8, 0.8), (9.7, 20, -0.6),
+                (9.5, 11, -0.3), (11, 9, -0.2), (13.4, 9, -0.2), (15, 12.2, 0), (18, 12.6, 0), (21.2, 10.4, 0), (21.2, 7, 0), (18, 5.9, 0), (15, 6.2, 0), (13.4, 8.9, -0.2), (11, 8.6, -0.3), (9.9, 5, -0.6),
+                (9.3, -2, -0.7), (9.2, -3.9, -0.75), (8.4, -5.6, -0.6), (7.4, -8, -0.3), (8.2, -10.6, -0.3), (10.6, -10.3, -0.4), (10.7, -7.6, -0.5), (10.2, -5.4, -0.65), (9.2, -3.9, -0.75), (8, -2.2, -0.65),
+                (4, -2, -0.6), (-14, -2, -0.6), (-16.3, -4.9, -1.3), (-14, -9.5, 0.5), (-2, -9.5, 2),
+                (1, -7.8, 2), (-13, -8.5, 0), (-16.3, -4.9, -1.3), (-18.4, -2.6, -0.8), (-21.5, -2.5, -0.85), (-24.6, -2.7, -0.8), (-26.2, -3.8, -0.9), (-26.2, -5.3, -0.95),
+                (-25.2, -6.9, -0.2), (-23.2, -8.2, 0), (-22.6, -10.2, 0.1), (-23.6, -12.3, 0.2), (-26, -12.2, 0.2), (-27.4, -10, 0.1), (-27, -7.4, -0.2), (-26.2, -5.3, -0.95), (-26.2, -3, -0.85), (-26.2, -0.4, -0.9),
                 (-26.6, 1.8, -0.3), (-27.4, 4.4, 0), (-25.6, 6, 0), (-24.2, 3.4, -0.1), (-25.8, 0.8, -0.5), (-26.2, -0.4, -0.9), (-25, -2.3, -0.8), (-21.5, -2.5, -0.85), (-19.2, -0.5, -0.6),
                 (-19.4, 9, -0.5), (-19.9, 18.6, -0.6), (-21.8, 20.5, -0.75), (-23.6, 20.2, -0.5), (-24.4, 16, -0.2), (-26.4, 12.6, -0.1), (-28.3, 16, -0.2), (-28, 22, -0.2), (-25.2, 22.8, -0.3), (-23.6, 20.8, -0.5), (-21.8, 20.5, -0.75), (-19.8, 22.4, -0.6),
                 (-18.6, 26, -0.6), (-15.6, 27.4, -0.5), (-6.2, 27.2, -0.5), (4, 27.2, -0.4), (11.9, 27.8, 0.8), (16.5, 32, 3), (10, 35.8, 4.5), (-8, 35.8, 3.5), (-23.4, 35.8, 1.2),
-                (-30, 37, 2.5), (-34, 48, 11), (-16, 62, 20), (14, 64, 25), (40, 52, 26.5), (43, 38, 25), (30, 35.7, 23.2), (22.4, 35.6, 22.8), (20.4, 35, 22.7),
-                (18, 32.8, 22.6), (15.9, 33.1, 22.6), (14, 32.8, 22.65), (12.6, 31.4, 22.5), (4, 20, 17), (-3, 0, 15.5), (-12, -34, 19),
+                (-30, 37, 2.5), (-34, 48, 11), (-16, 62, 20), (14, 64, 25), (40, 52, 26.5), (43, 38, 25), (30, 35.7, 23.2), (22.4, 35.6, 22.8), (20, 34.8, 22.75),
+                (18.4, 33, 22.8), (16.4, 32.6, 22.8), (14, 32.8, 22.65), (12.6, 31.4, 22.5), (4, 20, 17), (-3, 0, 15.5), (-12, -34, 19),
                 (-24, -61, 23), HOME],
 }
 # Real openings that the grid is too coarse for, or that the survey left half closed: from, to, and half the width cleared.
@@ -73,21 +80,27 @@ OPENINGS = {
               ((-28.7, -21.4, 6.9), (-30.0, -18.3, 6.9), 0.5)],
     # Two windows of the bell chamber; the doors of the west range: to the cloister, to the guest house, of the store-room.
     "rebuilt": [((20.3, 35.6, 22.8), (22.6, 35.6, 22.8), 0.35), ((14.3, 33.1, 22.65), (12.7, 31.5, 22.6), 0.35),
-                ((-22.6, -2.5, -0.9), (-20.2, -2.5, -0.9), 0.45), ((-26.2, -1, -0.9), (-26.2, 0.2, -0.9), 0.4), ((-23, 20.5, -0.8), (-20.8, 20.5, -0.8), 0.45)],
+                ((-22.6, -2.5, -0.9), (-20.2, -2.5, -0.9), 0.45), ((-26.2, -1, -0.9), (-26.2, 0.2, -0.9), 0.4), ((-23, 20.5, -0.8), (-20.8, 20.5, -0.8), 0.45),
+                ((-26.2, -4.6, -1), (-26.2, -6, -1), 0.35), ((9.2, -2.8, -0.75), (9.2, -4.8, -0.75), 0.45), ((11.6, 9, -0.2), (13.6, 9, -0.2), 0.5)],
 }
-# What the screen says there, where the nearest stop of the tour would not be the right one: from, to.
-NAMES = {
-    "today": [("La galerie ouest", (-21.6, -1.8, -3), (-16.9, 22.6, 2)), ("La boutique", (-20, -14.5, -3), (-13, -5, 4)),
-              ("Le dernier étage de la tour de l’abbé", (-35.5, -20.4, 5), (-26.5, -11.5, 8))],
-    "rebuilt": [("La chambre des cloches, au sommet du clocher", (11.8, 30.6, 20.4), (21.8, 40.6, 25.5)), ("L’hôtellerie de l’aile ouest", (-30, -0.4, -3), (-22, 8.6, 1.5)),
-                ("Le cellier de l’aile ouest", (-31, 9, -3), (-22.2, 28.5, 1.5)), ("L’entrée de l’abbaye", (-31, -5.2, -3), (-21, -0.4, 1.5)),
-                ("La galerie ouest", (-21.6, -1.8, -3), (-16.9, 25.6, 2)), ("Le grand réfectoire", (-17.5, -15, -3), (5, -5.2, 9)),
-                ("La galerie nord", (-21, 25.6, -3), (8.4, 29.2, 2)), ("La galerie sud", (-15.5, -4.5, -3), (8, -0.4, 2)),
-                ("La galerie est", (8, -4.5, -3), (13, 25.6, 2)), ("Le jardin du cloître", (-16.9, -0.4, -3), (8, 25.6, 4))],
+# Slower in the rooms, to have the time to look around: from, to, metres per second.
+CALM = {
+    "today": [((-20, -14.5, -3), (-13, -5, 4), 2.3), ((-35, -20, 5), (-27, -12, 8), 2.3)],
+    # The choir, the apsidal chapels, the bell chamber; the chapter house, the warmed room; the kitchen, the guest house, the store-room.
+    "rebuilt": [((20.8, 31, 1), (32, 40.4, 9), 1.5), ((12.6, 21, 1.5), (20.9, 50.4, 6), 1.5), ((11.8, 30.6, 20.4), (21.8, 40.6, 25.5), 0.9), ((13, 4, -3), (24, 15, 3), 2.0), ((5, -13, -3), (13.4, -4.2, 1.6), 1.4),
+                ((-29.6, -13.8, -3), (-21.2, -5.2, 1.6), 1.5), ((-30, -0.4, -3), (-22, 8.6, 1.5), 2.3), ((-31, 9, -3), (-22.2, 28.5, 1.5), 2.3)],
 }
-# Slower in the shop, at the top of the tower, in the bell chamber and in the rooms of the west range, to have the time to
-# look around: from, to.
-CALM, CALM_SPEED, CALM_SPIN = [((-20, -14.5, -3), (-13, -5, 4)), ((-35, -20, 5), (-27, -12, 8)), ((11.8, 30.6, 20.4), (21.8, 40.6, 25.5)), ((-30, -0.4, -3), (-22, 8.6, 1.5)), ((-31, 9, -3), (-22.2, 28.5, 1.5))], 2.3, 1.3
+CALM_SPIN = 1.3
+# What the camera keeps to while the drone goes round it: from, to, and the spot, or a direction for the chapels, all to the east.
+LOOKS = {
+    "today": [],
+    "rebuilt": [((20.6, 31, 2), (32, 40.4, 6), (25.0, 35.6, 3.1), None), ((12.6, 34.8, 0), (20.6, 50.4, 6), None, (1, 0, -0.12)), ((14.4, 22.8, 1.95), (20.9, 34.8, 6), None, (1, 0, -0.12)),
+                ((5, -13, -3), (12, -5.2, 1.6), (12.8, -7.4, -1.1), None), ((-29.6, -13.8, -3), (-21.2, -6.4, 1.6), (-24.4, -10.8, -0.9), None),
+                ((15.9, 32, 20.4), (27, 40, 25.5), (16.8, 35.6, 22.95), None)],
+}
+LOOK_TIME = 0.9                  # seconds: how gently it turns to it, and back
+# The bell rings while the drone is there: from, to.
+BELL = ((11, 27, 20), (36, 42, 27))
 # Almost still at the window of the bell chamber: from, to, and the speed.
 STILL, STILL_SPEED = ((13.5, 32.3, 21), (14.35, 33.15, 24)), 0.42
 # There the camera looks where the drone goes, although it is high up: from the east into the bell chamber, then away
@@ -123,21 +136,23 @@ class Model:
         """Already along the abbey's axes."""
         plan = json.loads((self.folder / "boutique.json").read_text())
         words = np.fromfile(self.folder / "boutique.v", np.uint16).reshape(-1, 6)[:, :3]
-        yield from self.cover(plan["lo"] + words / 65535 * plan["sp"], "boutique")
+        yield from self.cover(plan["lo"] + words / 65535 * plan["sp"], "boutique", np.zeros(len(words)))
 
     def surface(self, name):
-        words = np.fromfile(self.folder / f"{name}.v", np.uint16).reshape(-1, 8)[:, :3]
-        yield from self.cover(along(self.low + words / 65535 * self.span), name)
+        """The points of a part, and their material."""
+        words = np.fromfile(self.folder / f"{name}.v", np.uint16).reshape(-1, 8)
+        yield from self.cover(along(self.low + words[:, :3] / 65535 * self.span), name, words[:, 4] >> 8)
 
-    def cover(self, vertices, name):
-        corners = vertices[np.fromfile(self.folder / f"{name}.i", np.uint32).reshape(-1, 3)]
+    def cover(self, vertices, name, material):
+        faces = np.fromfile(self.folder / f"{name}.i", np.uint32).reshape(-1, 3)
+        corners, material = vertices[faces], material[faces[:, 0]]
         longest = np.linalg.norm(corners - np.roll(corners, 1, axis=1), axis=2).max(1)
         pieces = np.clip(np.ceil(longest / (0.75 * STEP)), 1, 200).astype(int)
         for n in np.unique(pieces):
             a, b, c = corners[pieces == n].transpose(1, 0, 2)
             for i in range(n + 1):
                 for j in range(n + 1 - i):
-                    yield a + (b - a) * (i / n) + (c - a) * (j / n)
+                    yield a + (b - a) * (i / n) + (c - a) * (j / n), material[pieces == n]
 
     def leaves(self):
         words = np.fromfile(self.folder / "leaves", np.uint8).reshape(-1, 20)[:, :6].copy().view(np.uint16)
@@ -150,7 +165,7 @@ class Model:
         points = np.column_stack([-49.9 + i * 0.2, -39.9 + j * 0.2, height])
         return np.concatenate([along(points + [dx, dy, 0]) for dx in (0, 0.1) for dy in (0, 0.1)])
 
-    def gone(self, points):
+    def gone(self, points, material=5):
         """What the rebuilt parts hide of today's abbey: as in color-shaders.js, all parts standing."""
         u, v, z = points.T
         i, j = np.floor((u + 27.5) / 0.1).astype(int), np.floor((v + 16.5) / 0.1).astype(int)
@@ -162,7 +177,10 @@ class Model:
         east = np.where(v > 28.4, -24.8, np.where(v > -2.4, -22.09 - lean, -21.39 - lean))
         west = np.where((v > -6) & (v < 0), -32.4, -30.86 - lean)
         range_ = (z > -2.6) & (v > -15) & (v < 29.35) & (u < east) & (u > west) & (np.hypot(u + 31.4, v + 16.5) > np.where(z > 7.2, 6.6, 4.95)) & ~((u < -28.6) & (v < -10.7))
-        return (mask[:, 0] > 0.24) | ((mask[:, 1] > 0.5) & (z < 1.6)) | rubble | range_ | self.corner(u, v, z) | self.roofs(u, v, z) | self.heights(u, v, z)
+        # The monks' room was drawn anew: what the laser saw in it goes (creuxAncien, in salles.json).
+        room = (np.abs(u - 9.25 + 0.03 * (v + 8.5)) < 4.3) & (np.abs(v + 8.5 - 0.025 * (u - 9.25)) < 4.45) & (np.abs(z + 0.33) < 1.94)
+        # Walls keep to where the floor alone is redone; plants and grounds do not.
+        return room | (mask[:, 0] > np.where(material == 5, 0.75, 0.24)) | ((mask[:, 1] > 0.5) & (material > 3)) | rubble | range_ | self.corner(u, v, z) | self.roofs(u, v, z) | self.heights(u, v, z)
 
     @staticmethod
     def corner(u, v, z):
@@ -198,12 +216,12 @@ class Model:
             cell = np.floor((points - LOW) / STEP).astype(int)
             grids[name][tuple(cell[((cell >= 0) & (cell < CELLS)).all(1)].T)] = True
 
-        def both(points):
+        def both(points, material=5):
             put("today", points)
-            put("rebuilt", points[~self.gone(points)])
+            put("rebuilt", points[~self.gone(points, material)])
         for part in self.parts:
-            for points in self.surface(part):
-                both(points)
+            for points, material in self.surface(part):
+                both(points, material)
         leaves = self.leaves()
         put("today", leaves)
         # The big trees that hide the west range grow further when it stands (recule, in color-shaders.js).
@@ -213,9 +231,9 @@ class Model:
         leaves = leaves[~before]
         put("rebuilt", leaves[~self.gone(leaves)])
         both(self.ground())
-        for points in self.surface("church"):
+        for points, _ in self.surface("church"):
             put("rebuilt", points)
-        for points in self.shop():
+        for points, _ in self.shop():
             put("today", points)
         for name, grid in grids.items():
             for start, end, half in OPENINGS[name]:
@@ -347,7 +365,7 @@ def fly(space, name):
     return way
 
 
-def pace(space, way):
+def pace(space, way, name):
     """How fast at each point: by the room around, the turns, and what a drone can do in between."""
     fine = CubicSpline(np.arange(len(way)) * SPACING, way)
     at = np.arange(0, (len(way) - 1) * SPACING, 0.1)
@@ -357,9 +375,9 @@ def pace(space, way):
     room = space.around(spot)
     turn = np.maximum(turn, 1e-4)
     speed = np.minimum.reduce([np.interp(room, [0.3, 0.8, 2, 6, 14], [3.6, 5, 7.5, 12, 15]), np.sqrt(6.5 / turn), SPIN / turn])
-    for low, high in CALM:
+    for low, high, slow in CALM[name]:
         calm = ((spot > low) & (spot < high)).all(1)
-        speed[calm] = np.minimum.reduce([speed[calm], np.full(calm.sum(), CALM_SPEED), CALM_SPIN / turn[calm]])
+        speed[calm] = np.minimum.reduce([speed[calm], np.full(calm.sum(), slow), CALM_SPIN / turn[calm]])
     speed[0] = speed[-1] = HOME_SPEED
     for order in (range(1, len(speed)), range(len(speed) - 2, -1, -1)):
         for i in order:
@@ -375,7 +393,7 @@ def pace(space, way):
     return clock, spot, room
 
 
-def film(clock, spot):
+def film(clock, spot, name):
     """What the camera of the drone sees: ahead, a little into the turn, leaning with it."""
     fps = 50
     now = np.arange(0, clock[-1], 1 / fps)
@@ -401,10 +419,32 @@ def film(clock, spot):
     # It climbs without staring at the sky.
     pitch = np.where(pitch > 0, 0.4 * pitch, pitch)
     yaw, pitch = gaussian_filter1d(yaw, 0.35 * fps, mode="nearest"), gaussian_filter1d(pitch, 0.6 * fps, mode="nearest") * 0.7
+    if LOOKS[name]:
+        yaw, pitch = keep(p, yaw, pitch, LOOKS[name], fps)
     flat = np.hypot(speed[:, 0], speed[:, 1])
     side = np.gradient(np.unwrap(np.arctan2(speed[:, 1], speed[:, 0])), 1 / fps) * flat
     lean = gaussian_filter1d(np.clip(LEAN * np.arctan(side / GRAVITY), -MOST_LEAN, MOST_LEAN), 0.7 * fps, mode="nearest")
     return np.column_stack([p, yaw, pitch, lean])[fps:-fps][::fps // RATE]
+
+
+def keep(p, yaw, pitch, looks, fps):
+    """Turns to what is worth it, where LOOKS says so, and gently back."""
+    goals, held = yaw.copy(), np.zeros(len(p))
+    tilts = pitch.copy()
+    for low, high, spot, way in looks:
+        # The longest stay only: not a corner brushed, nor the way back.
+        there = binary_opening(((p > low) & (p < high)).all(1), np.ones(int(1.2 * fps)))
+        runs, count = label(there)
+        there = runs == 1 + np.argmax([(runs == k + 1).sum() for k in range(count)]) if count else there
+        aim = np.array(spot) - p if spot else np.tile(np.array(way, float), (len(p), 1))
+        goals[there] = np.arctan2(aim[there, 1], aim[there, 0])
+        tilts[there] = np.arctan2(aim[there, 2], np.hypot(aim[there, 0], aim[there, 1]))
+        held[there] = 1
+    # By the shortest side, then more gently near a change than along the way.
+    goals = np.unwrap(goals)
+    near = gaussian_filter1d(np.clip(gaussian_filter1d(held, 1.6 * LOOK_TIME * fps, mode="nearest") * 4, 0, 1), 0.5 * fps, mode="nearest")
+    soft = lambda values: gaussian_filter1d(values, LOOK_TIME * fps, mode="nearest") * near + values * (1 - near)
+    return soft(goals), soft(tilts)
 
 
 def spans(keys, boxes):
@@ -421,8 +461,8 @@ def spans(keys, boxes):
 def lap(name, solid):
     space = Space(solid)
     way = fly(space, name)
-    clock, spot, room = pace(space, way)
-    keys = film(clock, spot)
+    clock, spot, room = pace(space, way, name)
+    keys = film(clock, spot, name)
     tight = np.argsort(room)[:1][0]
     speed = np.linalg.norm(np.diff(keys[:, :3], axis=0), axis=1) * RATE
     turn = np.degrees(np.abs(np.diff(keys[:, 3]))).max() * RATE
@@ -431,7 +471,7 @@ def lap(name, solid):
     if room.min() < 0.2:
         print("  TOO CLOSE")
     shop = [(SHOP["place"], SHOP["low"], SHOP["high"])] if name == "today" else []
-    marks = {"rooms": spans(keys, shop), "names": spans(keys, NAMES[name])}
+    marks = {"rooms": spans(keys, shop), "bell": spans(keys, [("bell", *BELL)]) if name == "rebuilt" else []}
     keys[:, :3], keys[:, 3] = back(keys[:, :3]), keys[:, 3] - np.arctan2(SIN, COS)
     return name, np.round(keys, 3).tolist(), marks
 
@@ -440,9 +480,14 @@ def main():
     folder = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(tempfile.mkdtemp())
     if not (folder / "boutique.v").exists():
         subprocess.run(["node", ROOT / "pipeline" / "scene_codec.mjs", "unpack", COLOR, folder], check=True)
+    out = ROOT / "app" / "src" / "drone.json"
+    again = sys.argv[2:] or list(ROUTES)
     with ProcessPoolExecutor(2) as pool:
-        laps = list(pool.map(lap, *zip(*Model(folder).solids().items())))
-    (ROOT / "app" / "src" / "drone.json").write_text(json.dumps({"rate": RATE, **{mark: {name: marks[mark] for name, _, marks in laps} for mark in ("rooms", "names")}, **{name: keys for name, keys, _ in laps}}, separators=(",", ":")))
+        laps = list(pool.map(lap, *zip(*[(name, grid) for name, grid in Model(folder).solids().items() if name in again])))
+    kept = json.loads(out.read_text()) if len(again) < len(ROUTES) else {}
+    laps += [(name, kept[name], {mark: kept.get(mark, {}).get(name, []) for mark in ("rooms", "bell")}) for name in ROUTES if name not in again]
+    laps.sort(key=lambda one: list(ROUTES).index(one[0]))
+    out.write_text(json.dumps({"rate": RATE, **{mark: {name: marks[mark] for name, _, marks in laps} for mark in ("rooms", "bell")}, **{name: keys for name, keys, _ in laps}}, separators=(",", ":")))
 
 if __name__ == "__main__":
     main()

@@ -28,6 +28,7 @@ Vue d'ensemble :
 | `add_rebuilt.mjs` | Ajoute à l'abbaye reconstituée ce que bâtit `walls/` : aile ouest, angle des galeries, toit de Saint-Benoît, chambre des cloches, aménagement ancien des deux salles ; après `split_church.mjs` | Local | `color/eglise.bin`, `eglise.json` |
 | `life/` | Fabrique les habitants de l'abbaye reconstituée. Voir [`life/README.md`](../pipeline/life/README.md) | Local | `color/gens.bin`, `gens.json`, `peaux.webp` |
 | `make_dialogues.py` | Enregistre les réponses des habitants (Eleven v4). Sans `--record`, compte seulement les caractères | Local | `dialogues/*.mp3` |
+| `make_bell.py` | Tire le coup de cloche d'un enregistrement libre, en plus grave | Local, ffmpeg | `cloche.mp3` |
 | `make_lips.py` | Tire de chaque réponse enregistrée les mouvements des lèvres. À relancer quand un enregistrement change | Local | `lips.json` |
 | `make_voice.py` | Enregistre la voix off et la cale sur le parcours | Local | `voice/*.mp3` |
 | `make_photos.py` | Recadre et réduit les photos | Local | `photos/*.jpg`, `photos.json` |
@@ -221,14 +222,16 @@ python pipeline/aim_tour.py
 ### Le vol en drone : `fly_drone.py`
 
 ```bash
-python pipeline/fly_drone.py [dossier du modèle ouvert]
+python pipeline/fly_drone.py [dossier du modèle ouvert] [today|rebuilt]
 ```
 
-Moins d'une minute, sans secret. Le modèle en couleurs devient une grille d'obstacles de 20 cm, une fois tel quel, une fois avec les parties reconstituées. `ROUTES` nomme les points de passage de chaque tour, en mètres dans les axes de l'abbaye. Le script cherche le chemin libre entre eux, l'arrondit en s'écartant des murs, puis règle la vitesse selon les virages et la place. Il affiche la durée et la plus petite distance à un obstacle, et prévient en dessous de 20 cm.
+Moins d'une minute, sans secret. Avec le nom d'un tour, l'autre est gardé tel quel. Le modèle en couleurs devient une grille d'obstacles de 20 cm, une fois tel quel, une fois avec les parties reconstituées. `ROUTES` nomme les points de passage de chaque tour, en mètres dans les axes de l'abbaye. Le script cherche le chemin libre entre eux, l'arrondit en s'écartant des murs, puis règle la vitesse selon les virages et la place. Il affiche la durée et la plus petite distance à un obstacle, et prévient en dessous de 20 cm.
 
 - **`OPENINGS`** : de vraies ouvertures que la grille de 20 cm bouche, ou que le relevé laisse à moitié fermées (porte de la boutique, fenêtre de la tour, porte est du passage, une arche). Le drone y frôle les bords.
-- **`CALM`** : la boutique et le haut de la tour, traversés lentement.
-- **`SHOP`, `NAMES`** : où changer de modèle, et quel nom afficher.
+- **`CALM`** : ce qui se traverse lentement, avec la vitesse. Reconstruite : le chœur, les absidioles, la salle capitulaire, la salle commune, la cuisine, l'hôtellerie, le cellier et la chambre des cloches.
+- **`LOOKS`** : ce que la caméra garde en vue pendant que le drone tourne autour (l'encensoir suspendu, la cheminée, le chaudron, la cloche), ou la direction qu'elle tient (l'est, devant les quatre absidioles). Seul le plus long passage dans chaque zone compte.
+- **`BELL`** : où la cloche sonne.
+- **`SHOP`** : où changer de modèle.
 - **`LEAN`, `MOST_LEAN`** : de combien le drone penche dans les virages, au plus 9°. Un vrai drone penche bien plus, mais c'est désagréable à regarder.
 
 À relancer si le modèle en couleurs change.

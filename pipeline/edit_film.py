@@ -23,7 +23,7 @@ TITLES = {
 # When there is a roof overhead, in seconds of each lap, and how much it echoes: see again when the way changes.
 ECHOES = {
     'today': [(25, 28.6, 0.8), (31, 34.4, 0.7), (42.9, 47.5, 0.5), (48.4, 55, 0.6), (64.6, 70.1, 0.6)],
-    'rebuilt': [(11, 20.4, 1), (21.7, 31, 0.5), (31, 41.1, 0.9), (42.2, 52.6, 0.5), (53.6, 60, 1)],
+    'rebuilt': [(11, 66, 1), (67, 70, 0.5), (70.5, 83, 0.8), (85, 96, 0.3), (97, 100, 0.5), (101.5, 107, 0.9), (109, 131, 0.4), (132, 137, 0.5), (137.5, 148, 0.4), (149, 154, 0.5), (154.5, 167, 1), (181, 191, 0.4)],
 }
 ALWAYS = {'rebuilt': 'Reconstitution : interprétation'}
 
