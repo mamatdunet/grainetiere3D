@@ -58,6 +58,7 @@
           <button id="whole-off" aria-pressed="true" title="L’abbaye telle qu’elle est">Aujourd’hui</button>
           <button id="whole" aria-pressed="false" title="L’abbaye telle qu’elle a pu être : une interprétation">Reconstruite</button>
         </div>
+        <button id="color-direct" class="switch" aria-pressed="false" hidden>En couleurs</button>
         <div class="goto" id="goto"><label for="zone">Se rendre à</label><select id="zone"></select><button id="map-open">Plan</button></div>
       </nav>
     </div>
@@ -200,6 +201,7 @@
     <section class="cockpit" id="cockpit" aria-label="Vol en drone, simulation" hidden>
       <p class="cockpit-wait" id="cockpit-wait" role="status"></p>
       <div class="panel cockpit-bar">
+        <p class="cockpit-place" id="drone-place" role="status"></p>
         <div class="cockpit-time">
           <strong class="cockpit-lap" id="drone-lap"></strong>
           <input id="drone-seek" type="range" min="0" step="0.1" value="0" aria-label="Avancer ou reculer dans le vol" title="Glissez pour avancer ou reculer (flèches ← et →)" />

@@ -1132,6 +1132,8 @@ function showEnding(title, text, choices) {
     return button;
   }));
   document.exitPointerLock?.();
+  // After a flight, at the foot of the picture: the whole abbey stays in sight.
+  ending.classList.toggle('low', Boolean(drone));
   ending.hidden = false;
   endingChoices.firstElementChild.focus();
 }
@@ -2612,7 +2614,9 @@ function setupCredits() {
 
 // The visit in colour, when the visitor asks for it: another model takes the place of the points around the
 // buildings and in two rooms (see color.js). In the other rooms and in a headset, the points stay.
+// In the menu, and at hand in the bar while today's abbey is shown.
 const colorButton = document.getElementById('color');
+const colorButtons = [colorButton, document.getElementById('color-direct')];
 const colorNote = document.getElementById('color-note');
 const churchNote = document.getElementById('church-note');
 // What is told of the rebuilt parts for as long as they stand, by the part the voice describes (see VIEWS in aim_tour.py).
@@ -2667,9 +2671,11 @@ function tellColor(name) {
 
 function showColorButton() {
   const loading = colorWanted && !colorScene?.ready;
-  colorButton.setAttribute('aria-pressed', String(colorWanted));
-  colorButton.textContent = loading ? `Couleurs : ${Math.floor((colorScene?.progress ?? 0) * 99)} %` : 'En couleurs';
-  colorButton.title = colorWanted ? 'Revenir au relevé laser, en niveaux de gris' : 'Voir l’abbaye en couleurs';
+  for (const button of colorButtons) {
+    button.setAttribute('aria-pressed', String(colorWanted));
+    button.textContent = loading ? `Couleurs : ${Math.floor((colorScene?.progress ?? 0) * 99)} %` : 'En couleurs';
+    button.title = colorWanted ? 'Revenir au relevé laser, en niveaux de gris' : 'Voir l’abbaye en couleurs';
+  }
 }
 
 // Called at every picture: goes from one rendering to the other, under the fade of the tour if there is one,
@@ -2804,23 +2810,27 @@ function setupColor() {
   if (!colorAvailable || options.has('nettoyage')) return;
   for (const button of document.querySelectorAll('#color-quality button')) button.addEventListener('click', () => setColorQuality(button.dataset.quality));
   showColorQuality();
-  colorButton.hidden = false;
+  for (const button of colorButtons) button.hidden = false;
   document.getElementById('color-credit').hidden = false;
   setupDrone();
   setupMonk();
   for (const id of ['epoch', 'visit-whole']) document.getElementById(id).hidden = false;
   wholeButton.addEventListener('click', showWhole);
   todayButton.addEventListener('click', () => chooseRebuilt(null));
-  colorButton.addEventListener('click', () => {
-    setColor(!colorWanted);
-    try { localStorage.setItem('colorOff', colorWanted ? '' : '1'); } catch { /* private mode */ }
-  });
+  for (const button of colorButtons) {
+    button.addEventListener('click', () => {
+      setColor(!colorWanted);
+      try { localStorage.setItem('colorOff', colorWanted ? '' : '1'); } catch { /* private mode */ }
+    });
+  }
   showColorButton();
 }
 
 // The simulated flight of a racing drone, in colour: through the abbey as it stands, or through the rebuilt one, each on its
 // own. Both begin and end at the same spot, facing the abbey (see drone.js and pipeline/fly_drone.py).
 const LAP_NAMES = { today: 'Aujourd’hui', rebuilt: 'Reconstruite' };
+// Seconds left to the whole abbey before the choices come.
+const LOOK_AROUND = 3;
 const DRONE_FOV = { wide: 82, tall: 98 };
 const droneFov = () => (camera.aspect < 1 ? DRONE_FOV.tall : DRONE_FOV.wide);
 const cockpit = document.getElementById('cockpit');
@@ -2838,7 +2848,7 @@ async function startDrone(lap = 'today') {
   }
   leaveMonk();
   // From the click itself, or browsers would refuse the sound.
-  const { LAPS, lengthOf, poseAt, roomAt, bellAt, Motors } = droneTools ?? await import('./drone.js');
+  const { LAPS, CLIMB, lengthOf, poseAt, climbAt, roomAt, nameAt, bellAt, Motors } = droneTools ?? await import('./drone.js');
   if (drone || headset?.active) return;
   stopTour();
   forgetTour();
@@ -2847,7 +2857,7 @@ async function startDrone(lap = 'today') {
   keys.clear();
   pointers.clear();
   velocity.set(0, 0, 0);
-  drone = { LAPS, lengthOf, poseAt, roomAt, bellAt, motors: null, lap, time: 0, held: false, ended: false, wasColour: colorWanted, seen: '' };
+  drone = { LAPS, CLIMB, lengthOf, poseAt, climbAt, roomAt, nameAt, bellAt, motors: null, lap, time: 0, climb: 0, held: false, ended: false, wasColour: colorWanted, seen: '' };
   try { drone.motors = new Motors(); } catch (error) { console.error('moteurs', error); }
   document.getElementById('zone').value = '';
   showZone(null);
@@ -2880,7 +2890,7 @@ function leaveDrone() {
   camera.fov = fovGoal = NORMAL_FOV;
   resize();
   // Level again, where the flight stopped.
-  look.pitch = THREE.MathUtils.clamp(look.pitch, -0.6, 0.6);
+  look.pitch = THREE.MathUtils.clamp(look.pitch, -0.8, 0.6);
   applyLook();
   setSpeed(FREE_SPEED);
   // One stays in the abbey one flew through.
@@ -2892,7 +2902,7 @@ function leaveDrone() {
 
 function chooseLap(lap) {
   closeEnding();
-  Object.assign(drone, { lap, time: 0, held: false, ended: false, moved: true });
+  Object.assign(drone, { lap, time: 0, climb: 0, held: false, ended: false, moved: true });
   dirty = true;
   showDroneButtons();
   showPlaceInAddress(null);
@@ -2900,7 +2910,7 @@ function chooseLap(lap) {
 
 function seekFlight(seconds) {
   closeEnding();
-  Object.assign(drone, { time: THREE.MathUtils.clamp(seconds, 0, drone.lengthOf(drone.lap)), ended: false, moved: true });
+  Object.assign(drone, { time: THREE.MathUtils.clamp(seconds, 0, drone.lengthOf(drone.lap)), climb: 0, ended: false, moved: true });
   dirty = true;
   showDroneButtons();
 }
@@ -2938,14 +2948,18 @@ function stepDrone(dt) {
   const { lap, lengthOf, poseAt } = drone;
   const flying = colorShown && !drone.held && !drone.ended && !drone.seeking && (lap === 'today' || colorScene.standing === 'all');
   if (flying) drone.time += dt;
-  // Hovers there, while the visitor chooses what comes next.
-  if (drone.time >= lengthOf(lap) && !drone.ended && !drone.seeking) {
+  // The lap over, it climbs above the abbey and hovers there, while the visitor looks, then chooses what comes next.
+  const beyond = drone.time - lengthOf(lap);
+  if (beyond >= 0) {
     drone.time = lengthOf(lap);
+    if (flying) drone.climb += dt;
+  }
+  if (drone.climb > drone.CLIMB + LOOK_AROUND && !drone.ended) {
     drone.ended = true;
     showDroneButtons();
     endFlight();
   }
-  const [x, y, z, yaw, pitch, lean] = poseAt(drone.lap, drone.time);
+  const [x, y, z, yaw, pitch, lean] = drone.climb > 0 ? drone.climbAt(lap, drone.climb) : poseAt(lap, drone.time);
   const gone = Math.hypot(x - camera.position.x, y - camera.position.y, z - camera.position.z);
   // A jump along the slider is no speed.
   const pace = flying && dt > 0 && !drone.moved ? Math.min(gone / dt, 20) : drone.moved ? drone.pace ?? 0 : 0;
@@ -2956,7 +2970,8 @@ function stepDrone(dt) {
   if (gone > 0 || dirty || !dt) {
     camera.position.set(x, y, z);
     look.yaw = yaw;
-    look.pitch = pitch;
+    // Upright, the choices cover the lower part: the abbey is kept above them.
+    look.pitch = pitch - (camera.aspect < 1 ? 0.2 * THREE.MathUtils.smoothstep(drone.climb, 0, drone.CLIMB) : 0);
     applyLook();
     if (!steady.matches) camera.rotateZ(lean);
     camera.updateMatrixWorld();
@@ -2985,7 +3000,9 @@ function showCockpit() {
   const seek = document.getElementById('drone-seek');
   if (!drone.seeking) seek.value = String(time);
   setText(document.getElementById('drone-clock'), `${formatClock(time)} / ${formatClock(lengthOf(lap))}`);
-  seek.setAttribute('aria-valuetext', `${LAP_NAMES[lap]}, ${formatClock(time)}`);
+  const place = waiting ? '' : drone.nameAt(lap, time) ?? '';
+  setText(document.getElementById('drone-place'), place);
+  seek.setAttribute('aria-valuetext', `${place || LAP_NAMES[lap]}, ${formatClock(time)}`);
 }
 
 let droneTools = null;

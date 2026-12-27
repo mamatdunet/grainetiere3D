@@ -10,6 +10,29 @@ export const lengthOf = (lap) => (laps[lap].length - 1) / rate;
 // At a second of a lap: the room it is in, when that room has a model of its own.
 const during = (spans, seconds) => spans.find(([, from, to]) => seconds >= from && seconds <= to)?.[0];
 export const roomAt = (lap, seconds) => during(laps.rooms[lap], seconds);
+// What to call the place it goes through; nothing outside.
+export const nameAt = (lap, seconds) => during(laps.names[lap], seconds);
+
+// The lap over, the drone climbs to where the whole abbey is seen at once, and stays there. Along the abbey's axes, as in
+// pipeline/fly_drone.py: where, and what it faces.
+export const CLIMB = 7;
+const [COS, SIN] = [0.94552, 0.32556];
+const HOVER = { at: [-44, -38, 46], to: [-8, 2, 0] };
+export function climbAt(lap, since) {
+  const keys = laps[lap];
+  const [before, last] = keys.slice(-2);
+  const { at: [u, v, z], to } = HOVER;
+  const [du, dv, dz] = to.map((value, k) => value - HOVER.at[k]);
+  const there = [u * COS + v * SIN, v * COS - u * SIN, z, Math.atan2(dv, du) - Math.atan2(SIN, COS), Math.atan2(dz, Math.hypot(du, dv)), 0];
+  const t = Math.min(since / CLIMB, 1);
+  const s = t * t * (3 - 2 * t);
+  return last.map((from, k) => {
+    const turn = k === 3 ? Math.atan2(Math.sin(there[k] - from), Math.cos(there[k] - from)) : there[k] - from;
+    // It leaves at the speed it came with, and slows down to nothing.
+    const pace = k < 3 ? (from - before[k]) * rate * CLIMB : 0;
+    return from + turn * s + pace * t * (1 - t) * (1 - t);
+  });
+}
 
 // The bell of the rebuilt tower: it starts to swing before the drone is there, and strikes at each end of its swing.
 const BELL = { at: [16.8 * 0.94552 + 35.62 * 0.32556, -16.8 * 0.32556 + 35.62 * 0.94552, 22.9], swing: 0.2, every: 1.7, before: 3, after: 2 };

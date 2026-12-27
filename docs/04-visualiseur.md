@@ -361,7 +361,7 @@ Lecture dans un ordre aléatoire, à la suite. Le volume passe par un `GainNode`
 
 ### Visite en couleurs : `color.js`
 
-Un second modèle, en triangles, remplace les points par défaut. Le bouton « En couleurs » ramène aux points, et ce choix est retenu. Il partage le repère du relevé : le parcours, la voix et le plan ne changent pas.
+Un second modèle, en triangles, remplace les points par défaut. Le bouton « En couleurs », dans la barre et dans le menu, ramène aux points, et ce choix est retenu. Il partage le repère du relevé : le parcours, la voix et le plan ne changent pas.
 
 - **Où :** les 15 lieux de `COLOR_PLACES` ([`color-files.js`](../app/src/color-files.js)), la vue d'ensemble et les salles de `COLOR_ROOMS` : la boutique, la salle Saint-Benoît, la salle capitulaire et les trois niveaux de la tour de l'abbé. Ailleurs, le modèle est sombre et troué, et la visite revient aux points. Le casque et l'outil de nettoyage gardent toujours les points.
 - **Salles ouvertes** (salle Saint-Benoît, boutique, salle capitulaire, passage aux champs, tour) : leur modèle, habillé avec des photos, prend place dans le grand (`openRoom`), qui s'efface dans les `creux` donnés par `salles.json` (seize au plus, `MAX_HOLES`). On les voit donc aussi depuis le cloître, par les portes ouvertes, et en drone. Leur mobilier, comme l'entrée de la boutique, est un modèle à part (`avec` dans `salles.json`), ajouté juste après la salle. Leurs couleurs sont remises à la lumière de l'instant par `ROOM_FRAGMENT`. La boutique s'efface quand le grand réfectoire reconstitué, qui occupe la même place, est debout. Une salle ouverte dont les fichiers manquent reste en points. Ce qui porte `aujourdhui` dans `salles.json` (la salle Saint-Benoît et le mobilier de la salle capitulaire) s’efface dans l’abbaye reconstruite (`isOfToday`), où un aménagement ancien le remplace ; `creuxAncien` dit alors ce que le grand modèle doit y perdre, et `nu`, les endroits des murs où la pierre recouvre icônes et tableaux.
@@ -427,6 +427,8 @@ Deux vols simulés, vus par la caméra d'un drone de course : l’un dans l'abba
 - **Tout est debout dans le vol reconstruit**, contrairement au reste de la visite : `watchChurch` demande `all`. La mention « interprétation » reste affichée, réduite à son titre.
 - **`roomAt`** dit à quelles secondes le drone est dans la boutique. Il ne sert que si elle redevient une salle fermée.
 - **`DIM_PLACES`**, dans `color.js` : l'exposition sous les voûtes du passage aux champs et de la salle capitulaire, et en haut de la tour de l'abbé.
+- **`nameAt`** : le nom de la pièce traversée, toujours affiché au-dessus de la barre (`#drone-place`). Rien au-dehors.
+- **`climbAt`** : le tour fini, le drone monte en 7 s à 46 m, face à toute l’abbaye, et y reste. Trois secondes plus tard, les choix de fin s’affichent en bas de l’image.
 - **`Motors`** : le bruit des moteurs est fabriqué par le navigateur, sans fichier son.
 - **`bellAt`, `ringBell`** : la cloche se balance (`cloche`, dans `CHURCH_VERTEX`) à l'heure du vol, et `cloche.mp3` part à chaque bout du balancement, plus fort de près. Pause et « Son » la font taire.
 - **`seekFlight`** : le curseur couvre le vol en cours. On peut le glisser en vol, en pause ou après la fin ; le vol attend tant que le doigt est posé.

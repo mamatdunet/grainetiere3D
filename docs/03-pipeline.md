@@ -231,7 +231,7 @@ Moins d'une minute, sans secret. Avec le nom d'un tour, l'autre est gardé tel q
 - **`CALM`** : ce qui se traverse lentement, avec la vitesse. Reconstruite : le chœur, les absidioles, la salle capitulaire, la salle commune, la cuisine, l'hôtellerie, le cellier et la chambre des cloches.
 - **`LOOKS`** : ce que la caméra garde en vue pendant que le drone tourne autour (l'encensoir suspendu, la cheminée, le chaudron, la cloche), ou la direction qu'elle tient (l'est, devant les quatre absidioles). Seul le plus long passage dans chaque zone compte.
 - **`BELL`** : où la cloche sonne.
-- **`SHOP`** : où changer de modèle.
+- **`SHOP`, `NAMES`** : où changer de modèle, et quel nom afficher.
 - **`LEAN`, `MOST_LEAN`** : de combien le drone penche dans les virages, au plus 9°. Un vrai drone penche bien plus, mais c'est désagréable à regarder.
 
 À relancer si le modèle en couleurs change.

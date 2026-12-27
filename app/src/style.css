@@ -70,6 +70,8 @@ html, body {
 .menu-toggle { flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 14px; font-weight: 700; }
 .menu-toggle[aria-expanded="true"] { border-color: var(--accent); }
 .touring :is(.epoch, .goto) { display: none; }
+#color-direct { width: auto; flex: none; }
+#color-direct[hidden], .whole #color-direct { display: none; }
 .epoch { grid-template-columns: auto auto; }
 .epoch[hidden] { display: none; }
 .epoch button { padding: 0 14px; }
@@ -342,6 +344,8 @@ body:not(.whole) #people { display: none; }
   box-shadow: 0 8px 40px rgba(0, 0, 0, 0.45);
 }
 .ending[hidden] { display: none; }
+.ending.low { top: auto; bottom: max(16px, env(safe-area-inset-bottom)); width: min(860px, calc(100vw - 24px)); padding: 12px 16px 14px; transform: translateX(-50%); }
+body:has(.ending.low:not([hidden])) .cockpit-bar { visibility: hidden; }
 .ending h2 { margin: 0 40px 4px 0; font: 400 23px/1.2 var(--display); }
 .ending p { margin: 0 0 14px; color: var(--muted); font-size: 15px; }
 .ending .icon { position: absolute; top: 8px; right: 8px; width: 44px; min-height: 44px; font-size: 24px; border: 0; }
@@ -350,6 +354,14 @@ body:not(.whole) #people { display: none; }
 .ending-choices > .of-rebuilt:first-child { color: #14202b; background: var(--rebuilt); border-color: var(--rebuilt); }
 .ending-choices > .of-rebuilt:not(:first-child) strong { color: var(--rebuilt); }
 .ending-choices button { min-height: 52px; }
+.ending.low .ending-choices span { display: none; }
+@media (min-width: 721px) {
+  .ending.low .ending-choices { grid-template-columns: repeat(4, 1fr); }
+  .ending.low .ending-choices > :first-child { grid-column: auto; }
+  .ending.low :is(h2, p) { display: inline; margin: 0 10px 0 0; }
+  .ending.low h2 { font-size: 19px; }
+  .ending.low .ending-choices { margin-top: 10px; }
+}
 /* Nothing to press behind the first screen. */
 body:has(#welcome:not([hidden])) :is(.foot, .side) { visibility: hidden; }
 .welcome-links { display: flex; align-items: center; justify-content: center; gap: 16px; }
@@ -756,6 +768,19 @@ button[aria-pressed="true"] {
   max-width: calc(100vw - 24px);
   transform: translateX(-50%);
 }
+.cockpit-place {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 12px);
+  margin: 0;
+  color: #fff;
+  font: 400 24px/1.25 var(--display);
+  text-align: center;
+  text-wrap: balance;
+  text-shadow: 0 0 4px #000, 0 1px 3px #000, 0 0 14px rgb(0 0 0 / 70%);
+  pointer-events: none;
+}
 .cockpit-bar button { min-height: 44px; }
 .cockpit-bar > button { padding: 0 14px; font-size: 14px; }
 .cockpit-time { flex: 1 0 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; }
@@ -958,6 +983,9 @@ kbd {
   .tour-jump { flex: none; width: 44px; min-width: 44px; }
   .tour-jump-name { display: none; }
   .goto, .tour-resume { order: -2; flex: 1 0 100%; }
+  body:not(.whole) .goto { flex: 1 1 200px; }
+  #color-direct { order: -1; padding: 0 8px; }
+  .touring #color-direct { display: none; }
   /* As in a player: the progress over the whole width, the buttons under it. */
   .tour-progress:not([hidden]) { display: contents; }
   .tour-status { order: -1; flex: 1 0 100%; }
@@ -965,7 +993,7 @@ kbd {
   #tour-previous { order: 1; }
   .tour-pause { order: 2; width: 72px; }
   #tour-next { order: 3; }
-  .epoch { flex: 1; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .epoch { flex: 1 1 200px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .epoch button { padding: 0 6px; }
 }
 

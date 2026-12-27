@@ -176,7 +176,7 @@ Fichier de 4,8 Mo chargé seulement par l'outil de nettoyage (`?nettoyage=1`), s
 
 ### `drone.json`
 
-Le vol en drone. `rate` : positions par seconde. `today` et `rebuilt` : les deux tours, une ligne par position, `[x, y, z, lacet, tangage, roulis]`, en mètres et en radians. Le roulis est positif vers la gauche. `rooms` et `bell` : pour chaque tour, quand le drone est dans une salle à modèle propre, et quand il est près de la cloche, `[nom, début, fin]` en secondes.
+Le vol en drone. `rate` : positions par seconde. `today` et `rebuilt` : les deux tours, une ligne par position, `[x, y, z, lacet, tangage, roulis]`, en mètres et en radians. Le roulis est positif vers la gauche. `rooms`, `names` et `bell` : pour chaque tour, les salles à modèle propre, les noms à afficher, et quand le drone est près de la cloche, `[nom, début, fin]` en secondes.
 
 ### `captions.json` et `photos.json`
 

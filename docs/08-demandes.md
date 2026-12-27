@@ -10,7 +10,7 @@ Toutes les consignes écrites par le responsable du projet, dans l’ordre et mo
 
 Aucun mot de passe ni aucune clé ne figurait dans ces messages. Le recueil commence le 22 décembre 2026 : les demandes précédentes ont été faites dans d’autres conversations et n’y sont pas.
 
-Il y a 71 demandes et 37 feux verts. L’IA ne met rien en ligne sans feu vert.
+Il y a 73 demandes et 38 feux verts. L’IA ne met rien en ligne sans feu vert.
 
 ## 22 décembre 2026
 
@@ -482,3 +482,14 @@ Il y a 71 demandes et 37 feux verts. L’IA ne met rien en ligne sans feu vert.
 > * Facilite le fait de quitter une discussion. Ne pas être obligé d'appuyer sur "Prendre congé"
 
 - Feu vert, pour les demandes 68 à 71, le site et le dépôt GitHub : « Oui, mets en ligne »
+
+### 72
+
+> En vol drone on ne voit plus le nom des pièces que l'on traverse, c'est dommage
+
+### 73
+
+> [capture : l’abbaye d’aujourd’hui vue d’en haut] la fin du parcours drone en vue d'aujourd'hui comme en mode reconstruit ne devrait pas s'arrêter à la fin du sélecteur de temps mais rester stationnaire, encore plus haut, comme la capture pour avoir une vue d'ensemble.
+> Le bouton "Mode couleur" sur la vue d'aujourd'hui devrait être proposé en direct sans devoir passer par le menu.
+
+- Feu vert, pour les demandes 72 et 73, le site et le dépôt GitHub : « Oui, mets en ligne »

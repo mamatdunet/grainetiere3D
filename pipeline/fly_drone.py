@@ -83,6 +83,21 @@ OPENINGS = {
                 ((-22.6, -2.5, -0.9), (-20.2, -2.5, -0.9), 0.45), ((-26.2, -1, -0.9), (-26.2, 0.2, -0.9), 0.4), ((-23, 20.5, -0.8), (-20.8, 20.5, -0.8), 0.45),
                 ((-26.2, -4.6, -1), (-26.2, -6, -1), 0.35), ((9.2, -2.8, -0.75), (9.2, -4.8, -0.75), 0.45), ((11.6, 9, -0.2), (13.6, 9, -0.2), 0.5)],
 }
+# What the screen says there: from, to. Where two overlap, the first one is told. Nothing outside, nor high above.
+NAMES = {
+    "today": [("La galerie ouest", (-21.6, -1.8, -3), (-16.9, 22.6, 2)), ("La boutique", (-20, -14.5, -3), (-13, -5, 4)),
+              ("Le dernier étage de la tour de l’abbé", (-35.5, -20.4, 5), (-26.5, -11.5, 8)), ("La salle capitulaire", (12.2, 4, -3), (24, 15, 3)),
+              ("Le passage aux champs", (12.2, 0.2, -3), (24.8, 3.8, 2)), ("Le chœur de l’église", (20.5, 31, -1), (32, 41, 9)),
+              ("Le transept de l’église", (12.2, 20.5, -1), (20.5, 50.5, 9)), ("La nef de l’église", (-23.4, 31, -1), (12.2, 41, 9)),
+              ("Le cloître", (-16.9, -0.4, -3), (12.2, 25.6, 4))],
+    "rebuilt": [("La chambre des cloches, au sommet du clocher", (11.8, 30.6, 20.4), (21.8, 40.6, 25.5)), ("L’hôtellerie de l’aile ouest", (-30, -0.4, -3), (-22, 8.6, 1.5)),
+                ("Le cellier de l’aile ouest", (-31, 9, -3), (-22.2, 28.5, 1.5)), ("L’entrée de l’abbaye", (-31, -5.2, -3), (-21, -0.4, 1.5)), ("L’ancienne cuisine", (-29.6, -13.8, -3), (-21.2, -5.2, 1.6)),
+                ("La galerie ouest", (-21.6, -1.8, -3), (-16.9, 25.6, 2)), ("Le grand réfectoire", (-17.5, -15, -3), (5, -5.2, 9)), ("La salle commune et sa cheminée", (5, -13, -3), (13.4, -4, 1.6)),
+                ("La salle capitulaire", (12.2, 4, -3), (24, 15, 3)), ("La galerie nord", (-21, 25.6, -3), (8.4, 29.2, 2)), ("La galerie sud", (-15.5, -4.5, -3), (8, -0.4, 2)),
+                ("La galerie est", (8, -4.5, -3), (12.4, 25.6, 2)), ("Le chœur de l’église", (20.5, 31, -1), (32, 41, 9)), ("Le transept nord et ses absidioles", (12.6, 40.5, 0), (20.9, 50.4, 6)),
+                ("La croisée du transept", (12.2, 30.8, -1), (20.5, 40.5, 9)), ("Le transept sud et ses absidioles", (11, 20.8, -1), (20.9, 30.8, 9)),
+                ("La nef de l’église", (-22.6, 31, -1), (12.2, 41, 12)), ("Le jardin du cloître", (-16.9, -0.4, -3), (8, 25.6, 4))],
+}
 # Slower in the rooms, to have the time to look around: from, to, metres per second.
 CALM = {
     "today": [((-20, -14.5, -3), (-13, -5, 4), 2.3), ((-35, -20, 5), (-27, -12, 8), 2.3)],
@@ -458,6 +473,17 @@ def spans(keys, boxes):
     return found
 
 
+def named(name, keys):
+    """The names to tell along a lap as the file has it, one at a time, but not those crossed in less than a second."""
+    keys = np.array(keys)
+    keys[:, :3] = along(keys[:, :3])
+    told = np.full(len(keys), -1)
+    for rank, (_, low, high) in reversed(list(enumerate(NAMES[name]))):
+        told[((keys[:, :3] > low) & (keys[:, :3] < high)).all(1)] = rank
+    runs = np.split(np.arange(len(told)), np.flatnonzero(np.diff(told)) + 1)
+    return [[NAMES[name][told[run[0]]][0], round(int(run[0]) / RATE, 1), round(int(run[-1] + 1) / RATE, 1)] for run in runs if told[run[0]] >= 0 and len(run) >= RATE]
+
+
 def lap(name, solid):
     space = Space(solid)
     way = fly(space, name)
@@ -487,7 +513,7 @@ def main():
     kept = json.loads(out.read_text()) if len(again) < len(ROUTES) else {}
     laps += [(name, kept[name], {mark: kept.get(mark, {}).get(name, []) for mark in ("rooms", "bell")}) for name in ROUTES if name not in again]
     laps.sort(key=lambda one: list(ROUTES).index(one[0]))
-    out.write_text(json.dumps({"rate": RATE, **{mark: {name: marks[mark] for name, _, marks in laps} for mark in ("rooms", "bell")}, **{name: keys for name, keys, _ in laps}}, separators=(",", ":")))
+    out.write_text(json.dumps({"rate": RATE, **{mark: {name: marks[mark] for name, _, marks in laps} for mark in ("rooms", "bell")}, "names": {name: named(name, keys) for name, keys, _ in laps}, **{name: keys for name, keys, _ in laps}}, separators=(",", ":")))
 
 if __name__ == "__main__":
     main()
