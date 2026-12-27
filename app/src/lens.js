@@ -85,7 +85,8 @@ void main() {
   vec3 c = textureLod(picture, uv, 0.).rgb;
   // Indoors, daylight shows as dots through the hair's breadth between two pieces of the model: what lies on both sides covers it.
   if (mend > .5) {
-    ivec2 p = ivec2(gl_FragCoord.xy); float most = 0.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) most = max(most, away(p + ivec2(x, y)));
+    // The picture is larger or smaller than the page, depending on the quality: a point of one is not the same point of the other.
+    ivec2 p = ivec2(uv * vec2(textureSize(depth, 0))); float most = 0.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) most = max(most, away(p + ivec2(x, y)));
     int r = max(2, int(floor(float(textureSize(depth, 0).y) / 450. + .5)));
     for (int k = 0; k < 8; k++) {
       int m = k & 3, e = k < 4 ? r : 2 * r; ivec2 s = (m == 0 ? ivec2(0, 1) : m == 1 ? ivec2(1, 0) : m == 2 ? ivec2(1, 1) : ivec2(1, -1)) * e; float a = away(p + s), b = away(p - s), least = min(a, b), gap = abs(a - b);

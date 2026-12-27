@@ -10,7 +10,7 @@ Toutes les consignes écrites par le responsable du projet, dans l’ordre et mo
 
 Aucun mot de passe ni aucune clé ne figurait dans ces messages. Le recueil commence le 22 décembre 2026 : les demandes précédentes ont été faites dans d’autres conversations et n’y sont pas.
 
-Il y a 59 demandes et 32 feux verts. L’IA ne met rien en ligne sans feu vert.
+Il y a 61 demandes et 33 feux verts. L’IA ne met rien en ligne sans feu vert.
 
 ## 22 décembre 2026
 
@@ -400,3 +400,15 @@ Il y a 59 demandes et 32 feux verts. L’IA ne met rien en ligne sans feu vert.
 > Retravaille le menu au global pour qu'il soit facile à utiliser et bien ergonomique sur ordi comme sur mobile. En multipliant les fonctionnalités, on s'est un peu complexifiés je crois.
 
 - Feu vert : « Oui »
+
+## 27 décembre 2026
+
+### 60
+
+> la visite par drone est cassée à partir de l'entrée dans l'abbatiale
+
+### 61
+
+> Regarde dans la nef par exemple, chez moi ça rend ça : [lien vers la nef du site, capture d’écran]
+
+- Feu vert : « Oui, mets en ligne »
