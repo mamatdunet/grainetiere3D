@@ -246,5 +246,183 @@
    465
   ],
   "cropped": true
+ },
+ "sillons": {
+  "caption": "Des sillons à la place de l’église, au temps de la ferme",
+  "author": "Carte postale ancienne, collection Georges Vrignaud",
+  "licence": "droits réservés",
+  "size": [
+   900,
+   552
+  ]
+ },
+ "labour": {
+  "caption": "On laboure avec des bœufs là où s’élevait la nef",
+  "author": "Carte postale ancienne, collection Georges Vrignaud",
+  "licence": "droits réservés",
+  "size": [
+   900,
+   559
+  ]
+ },
+ "charrettes": {
+  "caption": "Des charrettes et des poules dans le cloître",
+  "author": "Carte postale ancienne, collection Yvonne Jospin",
+  "licence": "droits réservés",
+  "size": [
+   900,
+   603
+  ],
+  "cropped": true
+ },
+ "chantier": {
+  "caption": "Au travail dans le cloître, avant la démolition de la maison, vers 1969",
+  "author": "Georges Vrignaud",
+  "licence": "droits réservés",
+  "size": [
+   900,
+   578
+  ]
+ },
+ "echelles": {
+  "caption": "Le chantier dans le cloître, vers 1969",
+  "author": "Georges Vrignaud",
+  "licence": "droits réservés",
+  "size": [
+   900,
+   563
+  ]
+ },
+ "remise": {
+  "caption": "L’intérieur de la salle capitulaire, au temps de la ferme",
+  "author": "Plaque photographique ancienne, auteur non identifié",
+  "licence": "droits réservés",
+  "size": [
+   800,
+   599
+  ]
+ },
+ "galerie-ferme": {
+  "caption": "La galerie ouest au temps de la ferme : charrette, brouette et tonneaux",
+  "author": "Plaque photographique ancienne, auteur non identifié",
+  "licence": "droits réservés",
+  "size": [
+   798,
+   600
+  ]
+ },
+ "porte-boutique": {
+  "caption": "La porte de la boutique, vue de l’intérieur",
+  "author": "Georges Vrignaud",
+  "licence": "droits réservés",
+  "size": [
+   590,
+   900
+  ],
+  "cropped": true
+ },
+ "porte-moulures": {
+  "caption": "La même porte et ses moulures des années 1200, au bout de la galerie ouest",
+  "author": "Georges Vrignaud",
+  "licence": "droits réservés",
+  "size": [
+   523,
+   900
+  ],
+  "cropped": true
+ },
+ "galerie-facade": {
+  "caption": "La galerie ouest, vue du cloître",
+  "author": "Selbymay",
+  "licence": "CC BY-SA 3.0",
+  "size": [
+   900,
+   596
+  ],
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/deed.fr",
+  "page": "https://commons.wikimedia.org/wiki/File:Les_Herbiers_-_Abbaye_Notre-Dame_de_la_Graineti%C3%A8re_07.jpg"
+ },
+ "galerie-musee": {
+  "caption": "Le petit musée de pierres, le long du mur",
+  "author": "Selbymay",
+  "licence": "CC BY-SA 3.0",
+  "size": [
+   900,
+   548
+  ],
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/deed.fr",
+  "page": "https://commons.wikimedia.org/wiki/File:Les_Herbiers_-_Abbaye_Notre-Dame_de_la_Graineti%C3%A8re_03.jpg",
+  "cropped": true
+ },
+ "mur-schiste": {
+  "caption": "Un mur de schiste et de mortier",
+  "author": "Puy Story",
+  "licence": "droits réservés",
+  "size": [
+   900,
+   429
+  ],
+  "cropped": true
+ },
+ "chapiteaux": {
+  "caption": "Colonnes et chapiteaux de granite",
+  "author": "Selbymay",
+  "licence": "CC BY-SA 3.0",
+  "size": [
+   900,
+   858
+  ],
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/deed.fr",
+  "page": "https://commons.wikimedia.org/wiki/File:Les_Herbiers_-_Abbaye_Notre-Dame_de_la_Graineti%C3%A8re_04.jpg",
+  "cropped": true
+ },
+ "galerie-soleil": {
+  "caption": "Les arcades de granite, au soleil",
+  "author": "Georges Vrignaud",
+  "licence": "droits réservés",
+  "size": [
+   900,
+   598
+  ]
+ },
+ "gisant-dessus": {
+  "caption": "Le gisant vu d’au-dessus de la tête : le visage, les mains, et le fils contre lui",
+  "author": "Puy Story",
+  "licence": "droits réservés",
+  "size": [
+   900,
+   411
+  ],
+  "cropped": true
+ },
+ "gisant-cote": {
+  "caption": "Le gisant de côté, avec son écu",
+  "author": "Puy Story",
+  "licence": "droits réservés",
+  "size": [
+   900,
+   498
+  ],
+  "cropped": true
+ },
+ "gisant-visage": {
+  "caption": "Un visage rongé par le temps",
+  "author": "Puy Story",
+  "licence": "droits réservés",
+  "size": [
+   900,
+   551
+  ],
+  "cropped": true
+ },
+ "cuisine": {
+  "caption": "L’ancienne cuisine aujourd’hui : une cour à ciel ouvert, au pied de la tour de l’abbé",
+  "author": "Puy Story",
+  "licence": "droits réservés",
+  "size": [
+   900,
+   842
+  ],
+  "cropped": true
  }
 }

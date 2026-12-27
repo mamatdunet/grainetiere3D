@@ -79,3 +79,18 @@ L'ancien maillage de l'église et des murs en ruine était troué là où il y a
 `C1` et `C2` sont la colonnade ouest du cloître, refaite à 2 cm près. Le bloc `L1` (autel) et `tur` ne sont pas repris : le relevé y montre des personnes, ou le toit y est déjà meilleur. Le dessus des murs, que personne n'a vu d'en bas, est fermé au plus simple.
 
 La forme des vantaux ouverts et l'intérieur de la petite pièce au nord de la galerie est sont supposés.
+
+## Basse-cour, chaire et passe-plat
+
+`farground.py` (hauteur du sol à l'ouest), puis `farm.py` : grange, écurie, pressoir, forge, atelier, lavoir et glacière. Les textes les nomment ; leur place et leur forme sont **supposées**. `hatch.py` ouvre le passe-plat dans le mur ouest du réfectoire, `chaire.py` le finit et ferme la chaire du lecteur par un parapet et une porte. La niche, l'escalier et le passe-plat sont attestés ; le parapet, la porte et les volets sont supposés. Ensuite `lightbake.py` et `../add_rebuilt.mjs`, comme pour l'aile ouest.
+
+## Portes
+
+Dans un dossier où `sc/` contient le modèle ouvert :
+
+1. `top.py <dépôt>` (avec `sec.py`) : le dallage de la boutique vu du dessus, `top.npz`.
+2. `porche.py <dépôt>` : la porte de la boutique, son encadrement mouluré relevé au laser et son vantail vert. Écrit `porte/`, à passer dans `../encode_room.mjs` (`porte-boutique`).
+3. `portes.py <dépôt>` : chaque vantail ouvert à plat contre son embrasure, trois angles de murs fermés, plus d'herbe au pied des murs du cloître.
+4. `node pipeline/scene_codec.mjs pack app/src/color sc`.
+
+Toujours repartir du modèle d'origine : `portes.py` déplace vantaux et vitres, et les déplacerait deux fois.

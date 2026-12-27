@@ -470,6 +470,8 @@ select option:not(.rebuilt), select optgroup:not(.rebuilt) { color: var(--ink); 
   pointer-events: none;
   transition: opacity 1s ease, visibility 0s 1s;
 }
+/* From outside to inside a building that rises: long enough to see both. */
+.freeze.slow:not(.held) { transition: opacity 2.6s ease-in-out, visibility 0s 2.6s; }
 .freeze.held { opacity: 1; visibility: visible; transition: none; }
 .place-title {
   position: fixed;
@@ -486,8 +488,63 @@ select option:not(.rebuilt), select optgroup:not(.rebuilt) { color: var(--ink); 
   pointer-events: none;
 }
 .place-title.shown { opacity: 1; }
+/* Under the banner of the rebuilt abbey, not beneath it. */
+@media (max-width: 1500px) { .church-standing .place-title:not(.centered) { top: 128px; } }
 .place-title.centered { text-align: center; }
 #place-role { margin: 6px 0 0; font: 400 17px/1.4 var(--body); }
+/* The plan, large, before each place of the tour: it comes from the corner where the small one is. */
+.situate {
+  position: fixed;
+  z-index: 5;
+  top: 50%;
+  left: 50%;
+  width: min(860px, calc(100vw - 32px), calc((100dvh - var(--foot, 160px) - 130px) * 1.375));
+  margin: 0;
+  padding: 10px 10px 12px;
+  background: var(--panel-solid);
+  border: 1px solid var(--accent);
+  box-shadow: 0 16px 60px rgba(0, 0, 0, 0.6);
+  color: var(--ink);
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(calc(-50% + 34vw), calc(-50% - 22vh)) scale(0.28);
+  transition: opacity 0.6s ease, transform 0.8s cubic-bezier(0.45, 0, 0.2, 1), visibility 0s 0.8s;
+}
+.situate.shown { opacity: 1; visibility: visible; transform: translate(-50%, calc(-50% - var(--foot, 160px) / 2 + 24px)); transition: opacity 0.35s ease, transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.situate figcaption { display: flex; align-items: baseline; gap: 14px; margin-top: 10px; }
+.situate figcaption span { font-size: 15px; color: var(--muted); white-space: nowrap; }
+.situate figcaption strong { font: 400 clamp(22px, 3vw, 34px)/1.15 var(--display); }
+#situate-place { fill: var(--accent-soft); fill-opacity: 0.6; stroke: #fff; stroke-width: 2.5; stroke-linejoin: round; }
+#situate-look { fill: #ff7a45; fill-opacity: 0.55; }
+.situate-dot { fill: #ff7a45; stroke: #fff; stroke-width: 4; }
+.situate-ring { fill: none; stroke: #ff7a45; stroke-width: 5; transform-box: fill-box; transform-origin: center; }
+.situate.shown .situate-ring { animation: map-ring 1.2s ease-out infinite; }
+/* It gives the name of the place itself. */
+body:has(.situate.shown) :is(.place-title, .tour-hint, .color-note) { opacity: 0; visibility: hidden; }
+@media (prefers-reduced-motion: reduce) {
+  .situate, .situate.shown { transition: opacity 0.3s ease; transform: translate(-50%, calc(-50% - var(--foot, 160px) / 2 + 24px)); }
+  .situate.shown .situate-ring { animation: none; }
+}
+/* Names on what the voice lists, over the rebuilt abbey. */
+.tour-names { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+.tour-names span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 3px 11px 4px;
+  transform: translate(-50%, calc(-100% - 12px)) scale(0.8);
+  font: 400 21px/1.25 var(--display);
+  white-space: nowrap;
+  color: #fff;
+  background: rgba(29, 26, 23, 0.84);
+  border-bottom: 3px solid var(--accent);
+  opacity: 0;
+  transition: opacity 0.4s ease, transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.tour-names span::after { content: ""; position: absolute; top: 100%; left: 50%; width: 2px; height: 14px; background: var(--accent); }
+.tour-names span.shown { opacity: 1; transform: translate(-50%, calc(-100% - 12px)); }
+
 /* Photographs, figures and subtitles of the tour. --foot is the height taken by the controls below (see main.js). */
 .tour-photo, .tour-figure, .subtitles { position: fixed; pointer-events: none; }
 .tour-photo {
@@ -519,6 +576,14 @@ select option:not(.rebuilt), select optgroup:not(.rebuilt) { color: var(--ink); 
 /* As wide as the picture, whatever its caption says. */
 .tour-photo figcaption { display: grid; gap: 2px; width: 0; min-width: 100%; margin-top: 8px; font-size: 14px; line-height: 1.3; }
 .photo-credit { font-size: 11px; opacity: 0.75; }
+/* Where the picture tells more than the model behind it. */
+.tour-photo.large img { max-width: min(62vw, 1000px); }
+/* The drawings of the visit, wider than its maps. */
+.tour-map svg[viewBox="0 0 640 400"] { width: min(42vw, 620px, calc((100vh - var(--foot, 160px) - 130px) * 1.6)); }
+.tour-map svg[viewBox="0 0 640 400"] text { stroke: none; font: 600 21px var(--body); }
+.tour-map .flow { animation: flow 1.4s linear infinite; }
+@keyframes flow { to { stroke-dashoffset: -56; } }
+@media (prefers-reduced-motion: reduce) { .tour-map .flow { animation: none; } }
 /* The maps that place the abbey (see pipeline/make_maps.py). */
 .tour-map.shown { transform: none; }
 .tour-map svg { display: block; width: min(30vw, 460px, calc(100vh - var(--foot, 160px) - 130px)); background: #d5e3e6; }
@@ -545,6 +610,11 @@ select option:not(.rebuilt), select optgroup:not(.rebuilt) { color: var(--ink); 
 .tour-map .said text { font-weight: 700; }
 @keyframes map-ring { from { transform: scale(1); opacity: 0.9; } to { transform: scale(3.2); opacity: 0; } }
 .story-open .tour-photo { left: 408px; }
+/* Beside a large photograph, the figure goes to the corner the photograph leaves free. */
+@media (min-width: 1000px) and (min-height: 560px) {
+  .tour-photo.large.shown ~ .tour-figure { top: 12px; right: 12px; bottom: auto; max-width: 34vw; padding: 24px 28px 24px 40px; }
+  .tour-photo.large.shown ~ .tour-figure .figure-big { font-size: clamp(40px, 4vw, 72px); }
+}
 .tour-figure {
   right: 292px;
   bottom: calc(var(--foot, 160px) + 96px);
@@ -615,6 +685,7 @@ select option:not(.rebuilt), select optgroup:not(.rebuilt) { color: var(--ink); 
 .story h2 { margin: 0; font: 400 22px/1.2 var(--display); }
 .story p { margin: 0; }
 .story-detail { display: grid; gap: 10px; color: var(--muted); }
+.story-detail a { color: inherit; text-underline-offset: 3px; }
 .story-detail[hidden] { display: none; }
 .story-credit { font-size: 11px; color: var(--muted); }
 .settings label {
@@ -972,7 +1043,9 @@ kbd {
   .tour-photo { top: 12px; left: 12px; padding: 6px 6px 8px; }
   .tour-photo img { max-width: min(70vw, 300px); max-height: 30vh; }
   .tour-photo figcaption { font-size: 13px; }
+  .tour-photo.large img { max-width: calc(100vw - 36px); max-height: 42vh; }
   .tour-map svg { width: min(74vw, 320px, 40vh); }
+  .tour-map svg[viewBox="0 0 640 400"] { width: min(calc(100vw - 36px), 60vh); }
   .tour-map text { font-size: 17px; }
   /* The name of the place would lie over the map. */
   body:has(.tour-map.shown) .place-title:not(.centered) { opacity: 0; }
@@ -989,7 +1062,9 @@ kbd {
   .place-title { font-size: 25px; top: 12px; right: 16px; max-width: calc(100vw - 32px); }
   .story-open .place-title:not(.centered) { display: none; }
   .story { top: 8px; left: 8px; max-width: calc(100vw - 16px); max-height: 48vh; }
-  .church-standing .story { top: 112px; }
+  .church-standing .place-title:not(.centered) { top: 180px; }
+  .church-standing .story { top: 172px; max-height: 40vh; }
+  body:has(.situate.shown) .story { visibility: hidden; }
   .whole .story { top: 56px; }
   .color-note { top: 64px; }
   .church-note { top: 12px; }
@@ -1050,7 +1125,9 @@ kbd {
   .figure-above, .figure-below { font-size: 15px; }
   .tour-figure ul { font-size: 16px; }
   .tour-photo img { max-width: 34vw; max-height: 38vh; }
+  .tour-photo.large img { max-width: 52vw; max-height: 56vh; }
   .tour-map svg { width: min(38vw, 58vh); }
+  .tour-map svg[viewBox="0 0 640 400"] { width: min(46vw, 80vh); }
   .tour-map text { font-size: 20px; }
   .church-standing .tour-photo { top: 12px; }
 }

@@ -44,7 +44,7 @@ for i in range(8): u0,u1=-29.6+i*.2875,-29.6+(i+1)*.2875;quad([[u0,vs,5.6],[u1,v
 box([-24.35,vs-.12,8.2],[1.35,0,0],[0,.95,0],3.0,11);box([-24.43,vs-.2,11.2],[1.51,0,0],[0,1.11,0],.16,12);box([-24.2,vs+.05,11.36],[1.05,0,0],[0,.6,0],.28,12)
 # ---- The ground floor, from the plan : walls, doors and hearth are where it has them ; heights, floors and furniture are supposed.
 zc=1.45;T=.95;vp,vq=-.75,-5.0                  # ceiling ; how thick the front is ; the two walls of the way in
-wi=lambda v:uw(v)+T;ei=lambda v:(ue(v) if v<-5.01 else -22.0-t*(v+1.5))-.14
+wi=lambda v:uw(v)+T;ei=lambda v:min(ue(v)-.14,-21.27) if v<-5.01 else -22.0-t*(v+1.5)-.14   # in front of the refectory's own wall, at -21.2
 STORE,GUEST,WAY,KITCHEN=(9.25,28.25,-2.0),(-.05,8.45,-2.12),(vq,vp,-2.18),(-13.6,-5.7,-2.3)     # from, to, floor
 HEAR=(3.75,5.85)                              # the hearth, where the wall still carries the marks of its hood
 def front(v0,v1,z0,holes,mat):                # the inner face of the front, its embrasures ; holes : (v, width, bottom, height)
@@ -123,7 +123,7 @@ cross(v1,z,False,[(-26.2,1.15,.2,.7)],11)
 ks=Wall((ei(v0),v0),(us,v0),z,zc,mat=11);x=lambda u:ei(v0)-u
 for u,wd,zb,ht in((-25.625,.45,-1.95,.75),(-23.6,.32,-.35,1.1)): g=.3;ks.h.append((x(u)-wd/2-g,x(u)+wd/2+g,max(zb-.2,z),zb+ht+.15,0.));splay(ks,x(u)-wd/2-g,x(u)+wd/2+g,max(zb-.2,z),zb+ht+.15,(x(u)-wd/2,x(u)+wd/2,zb,zb+ht),0,.85,11)
 ks.build();tw=Wall((us,v0),(u0,-10.0),z,zc,depth=.45,mat=11);tw.hole(tw.L/2-.48,tw.L/2+.48,z,-.25,arch=.4,kind='door',frame=.22);tw.build()
-kb=Wall((ei(v1),v1),(ei(v0),v0),z,zc,depth=.3,mat=11);c=v1+8.9;kb.hole(c-.55,c+.55,-1.2,-.2,kind='shut',frame=.2);kb.build()
+kb=Wall((ei(v1),v1),(ei(v0),v0),z,zc,depth=.3,mat=11);kb.hole(v1+8.4,v1+9.4,-1.2,-.28,kind='open',frame=.16,depth=.08);kb.build()   # the hatch goes through : see chaire.py
 box([wi(-8)+.02,-9.8,z],[.75,0,0],[0,2.6,0],.85,12)     # a stone bench for the embers and the pots, under the window
 for v,r in((-9.3,.2),(-8.6,.26),(-7.8,.17)): turn([wi(-8)+.42,v,z+.87],[(r*.6,0),(r,r*.5),(r,r*.9),(r*.8,r*1.2),(r*.72,r*1.2),(r*.8,r*.8),(0,r*.5)],16,k=12)
 box([-25.9,-10.6,z+.76],[1.0,0,0],[0,2.9,0],.09,15);[box([-25.8+du,v,z],[.14,0,0],[0,.14,0],.76,15) for du in(0,.66) for v in(-10.4,-8.05)]

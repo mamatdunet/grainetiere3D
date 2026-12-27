@@ -8,10 +8,10 @@ Le code tient dans ces fichiers :
 | [`app/src/cloud.js`](../app/src/cloud.js) | 692 | Octree, sélection, chargement, filtres, mémoire |
 | [`app/src/music.js`](../app/src/music.js) | 101 | Lecteur audio |
 | [`app/src/voice.js`](../app/src/voice.js) | 67 | Voix off de la visite guidée |
-| [`app/src/captions.js`](../app/src/captions.js) | 135 | Sous-titres, chiffres animés, cartes, photos et leurs crédits |
+| [`app/src/captions.js`](../app/src/captions.js) | 144 | Sous-titres, chiffres animés, cartes, photos et leurs crédits |
 | [`app/src/color.js`](../app/src/color.js), `color-shaders.js`, `color-files.js` | 880 | Visite en couleurs |
 | [`app/src/lens.js`](../app/src/lens.js) | 206 | « Développement » de l'image de l'abbaye reconstruite |
-| [`app/src/church.js`](../app/src/church.js) | 125 | Église, galeries, réfectoire et aile ouest reconstitués |
+| [`app/src/church.js`](../app/src/church.js) | 126 | Église, galeries, réfectoire et aile ouest reconstitués |
 | [`app/src/people.js`](../app/src/people.js), `people-shaders.js` | 419 | Habitants inventés de l'abbaye reconstituée |
 | [`app/src/monk.js`](../app/src/monk.js), `dialogues.json` | 708 | Marche d'un moine dans l'abbaye reconstituée, conversations avec les habitants |
 | [`app/src/drone.js`](../app/src/drone.js) | 134 | Vol simulé en drone : position à chaque instant, bruit des moteurs, cloche |
@@ -202,6 +202,14 @@ Dans un lieu qui a des plans de coupe (`views`), `viewAt` choisit entre la march
 
 `WARM_LEAD` (15 s) avant la fin d'une chaîne, le visualiseur calcule les nœuds de la première vue du lieu suivant et les confie à la file `warmQueue`. Le fondu trouve ainsi la pièce suivante en grande partie chargée.
 
+### Situer le lieu : `situate`
+
+Avant chaque lieu, le plan s'affiche en grand pendant `SITUATE_TIME` (3,6 s), avec le point du visiteur et la pièce éclairée. La voix ne commence qu'ensuite (`leaveSituate`). Un saut dans la barre ne le montre pas.
+
+### Montrer ce qui a disparu : `lossAt`, `showNames`
+
+`losses` et `blows`, dans `tour.json`, disent quand l'abbaye reconstruite perd ses parties : basse-cour (1372), toits et voûtes après les trois attaques et vers 1620, nef et galeries après 1790. `colorScene.lose()` les transmet aux shaders (`etape`, `perdu`, `braise`). Seule la pierre rougeoie, jamais le sol. Les noms des bâtiments (`names`) suivent la voix.
+
 ### Reprendre à l'instant près
 
 - **Pause :** `tour.held`, rien d'autre ne change.
@@ -352,7 +360,7 @@ Le lieu courant est celui du point de parcours le plus proche, ou de la station 
 - **Lieux :** `MAP_PLACES` donne, pour l'abbaye d'aujourd'hui et pour la reconstituée, l'emprise de chaque lieu dans l'axe des bâtiments, d'après le plan du laser. Son contour sur le plan est l'enveloppe de ce bloc (`drawPlaces`) ; les plus proches passent devant.
 - **Choisir :** au survol, le lieu s'éclaire et son nom s'affiche ; un clic y mène. Au doigt, un premier appui montre le nom et « Y aller » confirme. Pendant la visite guidée, le plan ne mène nulle part, pour qu'un clic égaré ne l'interrompe pas.
 - **Curseur Aujourd'hui / Reconstruite :** sur le plan en grand seulement. Il ne change que le plan ; le monde affiché change au clic sur un lieu. Le petit plan montre toujours l'abbaye affichée, que l'on change dans la barre.
-- **Arrivée :** `view` quand il est donné, sinon le début de l'étape de la visite. La sacristie, le réfectoire des moines et la tour de défense n'existent que dans les points : le plan reconstitué y mène dans l'abbaye d'aujourd'hui (`asToday`).
+- **Arrivée :** `view` quand il est donné, sinon le début de l'étape de la visite. Le réfectoire des moines et la tour de défense n'existent que dans l'abbaye d'aujourd'hui : le plan reconstitué y mène dans l'abbaye d'aujourd'hui (`asToday`).
 - **En grand :** le même plan, déplacé dans une fenêtre (`#map-dialog`).
 
 ### Musique : `music.js`
@@ -363,7 +371,7 @@ Lecture dans un ordre aléatoire, à la suite. Le volume passe par un `GainNode`
 
 Un second modèle, en triangles, remplace les points par défaut. Le bouton « En couleurs », dans la barre et dans le menu, ramène aux points, et ce choix est retenu. Il partage le repère du relevé : le parcours, la voix et le plan ne changent pas.
 
-- **Où :** les 15 lieux de `COLOR_PLACES` ([`color-files.js`](../app/src/color-files.js)), la vue d'ensemble et les salles de `COLOR_ROOMS` : la boutique, la salle Saint-Benoît, la salle capitulaire et les trois niveaux de la tour de l'abbé. Ailleurs, le modèle est sombre et troué, et la visite revient aux points. Le casque et l'outil de nettoyage gardent toujours les points.
+- **Où :** les 15 lieux de `COLOR_PLACES` ([`color-files.js`](../app/src/color-files.js)), la vue d'ensemble et les salles de `COLOR_ROOMS` : la boutique, la salle Saint-Benoît, la salle capitulaire, le réfectoire des moines et les trois niveaux de la tour de l'abbé. Ailleurs, le modèle est sombre et troué, et la visite revient aux points. Le casque et l'outil de nettoyage gardent toujours les points.
 - **Salles ouvertes** (salle Saint-Benoît, boutique, salle capitulaire, passage aux champs, tour) : leur modèle, habillé avec des photos, prend place dans le grand (`openRoom`), qui s'efface dans les `creux` donnés par `salles.json` (seize au plus, `MAX_HOLES`). On les voit donc aussi depuis le cloître, par les portes ouvertes, et en drone. Leur mobilier, comme l'entrée de la boutique, est un modèle à part (`avec` dans `salles.json`), ajouté juste après la salle. Leurs couleurs sont remises à la lumière de l'instant par `ROOM_FRAGMENT`. La boutique s'efface quand le grand réfectoire reconstitué, qui occupe la même place, est debout. Une salle ouverte dont les fichiers manquent reste en points. Ce qui porte `aujourdhui` dans `salles.json` (la salle Saint-Benoît et le mobilier de la salle capitulaire) s’efface dans l’abbaye reconstruite (`isOfToday`), où un aménagement ancien le remplace ; `creuxAncien` dit alors ce que le grand modèle doit y perdre, et `nu`, les endroits des murs où la pierre recouvre icônes et tableaux.
 - **Salles fermées** : une salle sans `creux` s'affiche seule, sans éclairage calculé. Il n'y en a plus, mais le code le permet encore.
 - **Murs droits :** les façades sont des plans calés sur le laser, habillés d'une image de leurs vraies pierres, `murs.jpg` (une vignette par mur, `murs` dans `scene.json`, réduite de moitié sur écran tactile). Les autres pierres prennent `pierre.jpg`, un échantillon répété. Matières : à partir de 10, le numéro du mur ; 8 et 9, le bois et la pierre taillée des portes, qui restent dans les `creux`.
@@ -436,7 +444,7 @@ Deux vols simulés, vus par la caméra d'un drone de course : l’un dans l'abba
 
 ### Sous-titres, chiffres, cartes et photos : `captions.js`
 
-`showCaptions`, dans `main.js`, donne à chaque image le lieu et la seconde : celle du son quand la voix parle, sinon celle du parcours. Les sous-titres marchent donc aussi voix coupée. Ils sont éteints par défaut et leur choix est retenu. Les nombres défilent jusqu'à leur valeur, sauf si le visiteur demande moins d'animations (`prefers-reduced-motion`). Les cartes de situation (`#tour-map`) sont des SVG chargés à l'arrivée dans le lieu, dont les noms prennent les polices de la page. Rien de tout cela n'apparaît dans le casque. `--foot`, mesuré à chaque changement de taille, place le tout juste au-dessus des commandes.
+`showCaptions`, dans `main.js`, donne à chaque image le lieu et la seconde : celle du son quand la voix parle, sinon celle du parcours. Les sous-titres marchent donc aussi voix coupée. Ils sont éteints par défaut et leur choix est retenu. Les nombres défilent jusqu'à leur valeur, sauf si le visiteur demande moins d'animations (`prefers-reduced-motion`). Les cartes de situation (`#tour-map`) sont des SVG chargés à l'arrivée dans le lieu, dont les noms prennent les polices de la page. Une photo marquée `large` occupe l'essentiel de l'écran, là où le modèle est moins bon qu'elle ; le chiffre passe alors dans l'angle libre. Rien de tout cela n'apparaît dans le casque. `--foot`, mesuré à chaque changement de taille, place le tout juste au-dessus des commandes.
 
 ### Pause : `pauseTour`
 

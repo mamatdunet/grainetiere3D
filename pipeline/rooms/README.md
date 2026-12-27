@@ -43,3 +43,7 @@ Chaque meuble est un volume simple placé à la main, d'après les points du las
 2. `fur1.py`, `fur2.py`, `furc.py` : les meubles du premier étage, du dernier et de la salle capitulaire. Les relancer avant `tcolor.py` ou `bake3.py`, qui posent leur ombre au sol et aux murs.
 3. `back.py tour1 tour2 cap` : vues de contrôle. `clear.py` : distance entre les meubles et les trajets de la visite et du drone.
 4. `packm.sh` : fichiers du site.
+
+## Le réfectoire des moines
+
+`refectoire.py <dépôt>` : murs, ouvertures et place des meubles d'après le laser, matières d'après des photos de 2009, lumière calculée. Les meubles sont des volumes simples et la vaisselle est inventée. Écrit `repas/`, à passer dans `../encode_room.mjs` (`refectoire-moines`).

@@ -10,6 +10,6 @@ export const COLOR_PLACES = new Set([
 // The closed rooms have models of their own, dressed with photographs or with their tints: the file of each, by its place.
 // In the others, there is nothing but the dark inside of the walls: the points show them better.
 export const COLOR_ROOMS = {
-  boutique: 'boutique', salle_saint_benoit: 'saint-benoit', salle_capitulaire: 'salle-capitulaire',
+  boutique: 'boutique', salle_saint_benoit: 'saint-benoit', salle_capitulaire: 'salle-capitulaire', refectoire_moines: 'refectoire-moines',
   passage_champs: 'passage', tour_garde: 'tour-0', tour_abbe: 'tour-1', tour_sommet: 'tour-2',
 };

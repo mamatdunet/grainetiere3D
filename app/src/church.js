@@ -7,7 +7,7 @@
 // whenever it is shown. It is added to the coloured scene, in the same coordinates, and a mask hides the ruins it stands on.
 import * as THREE from 'three';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
-import { CHURCH_FRAGMENT, CHURCH_VERTEX, DEPTH_ONLY } from './color-shaders.js';
+import { CHURCH_DEPTH, CHURCH_FRAGMENT, CHURCH_VERTEX } from './color-shaders.js';
 import { FILES } from './color-files.js';
 import { sendPicture, sendVertices, unpackIndex, unpackVertices } from './gpu.js';
 
@@ -25,8 +25,8 @@ const ROOF = 9;
 // Told and shown one at a time, except from the drone. The number each has in the shaders is its rank, from 1.
 const PARTS = ['church', 'galleries', 'refectory', 'west'];
 // The pieces of the model that stand with each: the bell and its frame, the corner of the galleries. The higher roof of the
-// monks' room, the pointed roofs of the towers and the higher east range are only there with everything.
-const PIECES = { church: ['church', 'belfry'], galleries: ['galleries', 'corner'], refectory: ['refectory'], west: ['west'] };
+// monks' room, the pointed roofs of the towers, the higher east range and the farmyard are only there with everything.
+const PIECES = { church: ['church', 'belfry'], galleries: ['galleries', 'corner'], refectory: ['refectory', 'chaire'], west: ['west'] };
 // The rooms of the west range, from the plan of the parts pulled down, and the corner of the galleries: from and to along the
 // abbey's axes. Below their ceiling.
 const CEILING = 1.4;
@@ -62,7 +62,7 @@ export class Church {
     // How far the bell leans, set by who makes it ring (see main.js). Its shadow stays still.
     this.bell = { value: 0 };
     this.drawn = mesh([material(CHURCH_VERTEX, CHURCH_FRAGMENT, { ...box, cloche: this.bell, enduit: { value: plaster }, granit: { value: granite } })]);
-    this.caster = mesh([material(CHURCH_VERTEX, DEPTH_ONLY, { ...box, cloche: { value: 0 } })]);
+    this.caster = mesh([material(CHURCH_VERTEX, CHURCH_DEPTH, { ...box, cloche: { value: 0 } })]);
     this.parts = plan.parts;
     this.granite = granite;
 

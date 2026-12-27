@@ -51,6 +51,7 @@ const LIGHT_PHOTOS = '-2048';
 // how much closer another must be to take its place.
 const ROOMS_NEAR = { reach: 9, leave: 14, closer: 2, most: 2 };
 const RETRY = 10_000;
+const SHADOWS_OF_LOSS = 200; // milliseconds between two shadows while a part of the abbey goes
 const JUMP = 3;
 const NEAR = 0.12;
 const FAR = 4000;
@@ -247,6 +248,8 @@ export class ColorScene {
     this.uniforms = {
       masque: { value: noMask },
       restit: { value: 0 },
+      perte: { value: 0 },
+      coup: { value: new THREE.Vector2() },
       L: { value: sun },
       ombre: { value: shadow.depthTexture },
       matO: { value: sunView },
@@ -395,6 +398,24 @@ export class ColorScene {
     this.lastDraw = 0;
   }
 
+  // How much of the rebuilt abbey has been lost since, all standing: how many of its parts, the fraction being the one that goes, and
+  // the blow it has just had (see etape in color-shaders.js). Returns whether the picture changes.
+  lose(gone, [where, fresh] = [0, 0]) {
+    const { perte, coup } = this.uniforms;
+    if (gone === perte.value && fresh === coup.value.y) return false;
+    coup.value.set(where, fresh);
+    if (gone !== perte.value) {
+      perte.value = gone;
+      // The shadows follow a few times a second, and are right once it is over.
+      const now = performance.now();
+      if (Number.isInteger(gone) || now - (this.lastLoss ?? 0) > SHADOWS_OF_LOSS) {
+        this.lastLoss = now;
+        this.castShadows();
+      }
+    }
+    return true;
+  }
+
   // The rooms come once the rest is there: the visit does not wait for them.
   async loadRooms(open) {
     await this.readPlans();
@@ -408,7 +429,7 @@ export class ColorScene {
   async readPlans() {
     if (this.plans) return;
     const every = FILES['./color/salles.json'] ? await this.read('salles.json', 'json') : [];
-    this.furniture = new Map(every.filter(({ avec, f }) => avec && FILES[`./color/${f}.bin`]).map((plan) => [plan.avec, plan]));
+    this.furniture = every.filter(({ avec, f }) => avec && FILES[`./color/${f}.bin`]);
     this.plans = new Map(Object.entries(COLOR_ROOMS)
       .map(([place, file]) => [place, every.find(({ f }) => f === file)])
       .filter(([, plan]) => plan && FILES[`./color/${plan.f}.bin`]));
@@ -434,12 +455,12 @@ export class ColorScene {
     };
     this.addRoom(place, plan, ...await load(plan.f));
     this.onChange();
-    // Its furniture, a model of its own: without it the room is only bare.
-    const furniture = this.furniture.get(plan.f);
-    if (!furniture) return;
-    const made = this.roomMesh(furniture, ...await load(furniture.f), plan.expo);
-    (plan.creux ? this.openRooms.get(place).group : this.rooms.get(place).scene).add(made);
-    this.onChange();
+    // Its furniture and its door, models of their own: without them the room is only bare.
+    await Promise.all(this.furniture.filter(({ avec }) => avec === plan.f).map(async (furniture) => {
+      const made = this.roomMesh(furniture, ...await load(furniture.f), plan.expo);
+      (plan.creux ? this.openRooms.get(place).group : this.rooms.get(place).scene).add(made);
+      this.onChange();
+    }));
   }
 
   // Whether a place has a room open on the rest: there, or, on a phone, soon to be.
@@ -844,7 +865,7 @@ export class ColorScene {
     this.lastDraw = now;
     this.exposure = arrived ? wanted : this.exposure + (wanted - this.exposure) * (1 - Math.exp(-elapsed * this.adapting));
     uniforms.expo.value = this.exposure;
-    this.alive = Boolean(this.people?.update(this.steady ? 0 : now / 1000, camera, this.peopled && this.standing === 'all')) && !this.steady;
+    this.alive = Boolean(this.people?.update(this.steady ? 0 : now / 1000, camera, this.peopled && this.standing === 'all' && uniforms.perte.value === 0)) && !this.steady;
     this.renderer.setRenderTarget(this.target);
     this.renderer.clear();
     this.renderer.render(this.scene, camera);

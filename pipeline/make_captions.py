@@ -3,7 +3,8 @@
 Everything is dated on the voice itself, to the character, from the recordings (see make_voice.py): a figure or a
 photograph comes up on the words it is named by here. To be run again whenever the voice changes, as aim_tour.py.
 Writes app/src/captions.json: python pipeline/make_captions.py
-The maps alone, when the raw recordings are not at hand: python pipeline/make_captions.py maps
+When the raw recordings are not at hand, the maps alone, or the maps, the pictures and the figures of some places, dated on
+the subtitles that are there: python pipeline/make_captions.py maps, or python pipeline/make_captions.py cloitre boutique
 """
 import json
 import re
@@ -39,9 +40,9 @@ FIGURES = {
         ("trois fois", "", "3 attaques", "", "1560", "1569", "1574"),
         ("En 1790", "", "1790", "L’abbaye est vendue en trois parties"),
         ("trente hectares", "", "30 hectares", "de ferme, pour deux familles"),
-        ("vingtaine de passionnés", "environ", "20", "passionnés de patrimoine"),
+        ("vingtaine de passionnés", "", "1963", "Une vingtaine de passionnés, réunis en société civile (SCI)"),
         ("fin 1978", "fin", "1978", "Des moines reviennent"),
-        ("ils donnent l’abbaye", "", "1984", "L’abbaye est donnée à une association")],
+        ("Ils donnent l’abbaye", "", "2004", "La société donne l’abbaye à une association")],
     "salle_capitulaire": [
         ("dix mètres", "", "10 × 10 m", "un carré parfait"),
         ("avant 1180", "avant", "1180", "Les trois ouvertures romanes"),
@@ -84,15 +85,23 @@ FIGURES = {
 }
 # For each place: the words it comes up on, the name of the picture in make_photos.py, and how long it stays.
 PHOTOS = {
-    "abords": [("une petite communauté", "ciel", 6)],
-    "cloitre": [("alimenté par", "puits", 7), ("Les belles arcades", "arcades", 6), ("des corbeaux de pierre", "corbeaux", 5.5),
+    "abords": [("une petite communauté", "chantier", 7)],
+    "cloitre": [("son très vieux puits", "puits", 3), ("Les belles arcades", "arcades", 6), ("des corbeaux de pierre", "corbeaux", 5.5),
                 ("deux maisons de cultivateurs", "maison", 7),
-                ("puis vendue", "gravure-cloitre", 10), ("une association", "cloitre", 6)],
-    "salle_capitulaire": [("la salle servit", "ecurie", 6)],
+                ("Elle devient une métairie", "labour", 3.4), ("où vivent", "charrettes", 3.6), ("Sa dernière propriétaire", "sillons", 2.9),
+                ("une vingtaine de passionnés", "echelles", 4), ("d’importants travaux", "chantier", 4), ("qui en prend soin", "cloitre", 6)],
+    "salle_capitulaire": [("Après la Révolution", "ecurie", 3), ("d’écurie, jusqu’en", "remise", 5)],
     "salle_saint_benoit": [("une cuve baptismale", "cuve", 8)],
     "grand_refectoire": [("neuf hautes baies", "baies", 6)],
-    "galerie_ouest": [("Regardez les corbeaux", "corbeaux-galerie", 7), ("ce beau gisant", "gisant", 8),
-                      ("être inhumé", "gisant-eglise", 7)],
+    "boutique": [("admirez la belle porte", "porte-boutique", 4.6), ("elle date des années", "porte-moulures", 6)],
+    # The model of this gallery is the poorest: its photographs, large, nearly all along.
+    "galerie_ouest": [
+        ("La galerie ouest", "galerie-facade", 2.2, "large"), ("musée de pierres", "galerie-musee", 3.8, "large"),
+        ("Le schiste", "mur-schiste", 3.4, "large"), ("Mais les belles pierres", "chapiteaux", 3.4, "large"), ("corbeaux, sont en granite", "galerie-soleil", 5.8, "large"),
+        ("Regardez les corbeaux", "corbeaux-galerie", 7.5, "large"), ("croix grecque", "arcades", 4.8, "large"), ("Le calcaire", "galerie-musee", 4, "large"),
+        ("ce beau gisant", "gisant", 3, "large"), ("Il représente", "gisant-dessus", 12.7, "large"),
+        ("Grand bienfaiteur", "gisant-cote", 3.6, "large"), ("être inhumé", "gisant-eglise", 5.6, "large"), ("Et le baron", "gisant-visage", 9.4, "large")],
+    "ancienne_cuisine": [("Voici l’ancienne cuisine", "cuisine", 3.4)],
     "tour_garde": [("Leurs meurtrières", "meurtriere", 5)],
     "tour_sommet": [("superbement rénovée", "tour", 5)],
     "nef": [("un massif clocher", "gravure-eglise", 9)],
@@ -105,12 +114,17 @@ PHOTOS = {
 
 # For each place: the words it comes up on, the name of the map in make_maps.py, how long it stays, its caption, and what
 # lights up on it as the voice names it.
+DRAWN = "Dessin imaginé pour la visite"
 MAPS = {
     "abords": [("Vendée où", "france", 5, "La Vendée, dans l’ouest de la France, à 340 km de Paris"),
                ("Que sait-on", "vendee", MAP, "Au nord-est de la Vendée, sur la commune des Herbiers"),
                ("de Fontdouce", "fontdouce", MAP, "Les premiers moines viennent de Fontdouce, à 125 km au sud"),
                ("des seigneurs", "voisins", 9.5, "Les seigneurs voisins aident à bâtir l’abbaye",
                 ("Mouchamps", "mouchamps"), ("Les Herbiers", "herbiers"), ("Ardelay, La", "ardelay"), ("La Barotière", "barotiere"), ("Vendrennes", "vendrennes"))],
+    # Drawn for the visit, not maps: hence their own credit.
+    "cloitre": [("alimenté par", "veine", 6.2, "Une veine d’eau passe sous l’église et le cloître, et remplit le puits", DRAWN),
+                ("la fontaine de Boulocheau", "boulocheau", 6.5, "La fontaine de Boulocheau, qui ne tarit jamais : on y venait en charrette", DRAWN)],
+    "tour_abbe": [("les traces d’un blason", "blason", 8.5, "Ce qu’on croit y lire : une hache, un marteau et un livre, sous une mitre", DRAWN)],
 }
 
 
@@ -154,33 +168,68 @@ def subtitles(text, starts, moment):
     return shown
 
 
-def maps_of(name, lines, length):
-    """The maps of a place, dated on its subtitles: to a fraction of a second, without the raw recording."""
-    def heard(words):
-        found = [(line, line[2].find(words)) for line in lines if words in line[2]]
-        if len(found) != 1:
+def hearing(name, lines):
+    """Tells when words are said, from the subtitles: to a fraction of a second, without the raw recording."""
+    def heard(words, after=0):
+        found = [(line, line[2].lower().find(words.lower())) for line in lines if words.lower() in line[2].lower() and line[1] > after]
+        if not found or (not after and len(found) != 1):
             raise SystemExit(f"{name}: {words!r} found {len(found)} times in the subtitles")
         (begin, end, text), at = found[0]
         return round(begin + (end - begin) * at / len(text), 2)
+    return heard
 
+
+def maps_of(name, lines, length):
+    """The maps of a place, dated on its subtitles: to a fraction of a second, without the raw recording."""
+    heard = hearing(name, lines)
     maps = []
     for words, drawn, stay, caption, *named in MAPS.get(name, []):
         if not (APP / "maps" / f"{drawn}.svg").exists():
             raise SystemExit(f"{name}: no map named {drawn}")
         begin = heard(words)
-        maps.append({"from": begin, "to": min(begin + stay, length), "map": drawn, "caption": caption,
+        credit = {"credit": named.pop(0)} if named and isinstance(named[0], str) else {}
+        maps.append({"from": begin, "to": min(begin + stay, length), "map": drawn, "caption": caption, **credit,
                      **({"items": [[heard(said), key] for said, key in named]} if named else {})})
     for shown, following in zip(maps, [*maps[1:], None]):
         shown["to"] = round(min(shown["to"], following["from"] if following else length), 2)
     return {"maps": maps} if maps else {}
 
 
-def only_maps():
+def shown_of(name, lines, length, before):
+    """The photographs and figures of a place, dated the same way. Those of before, dated on the recordings, keep their time."""
+    dated = {item.get("figure") or item["photo"]: item for item in [*before.get("figures", []), *reversed(before.get("photos", []))]}
+    heard, photos, figures = hearing(name, lines), [], []
+    known = json.loads((APP / "photos.json").read_text())
+    for words, picture, stay, *large in PHOTOS.get(name, []):
+        if picture not in known:
+            raise SystemExit(f"{name}: no picture named {picture}")
+        # A picture shown a second time is dated by its words, not by its first showing.
+        again = any(photo["photo"] == picture for photo in photos)
+        begin = (None if again else dated.get(picture, {}).get("from")) or heard(words)
+        photos.append({"from": begin, "to": round(min(begin + stay, length), 2), "photo": picture, **({"large": True} if large else {})})
+    for photo, following in zip(photos, photos[1:]):
+        photo["to"] = min(photo["to"], following["from"])
+    for words, above, figure, below, *items in FIGURES.get(name, []):
+        if figure in dated:
+            figures.append({**dated[figure], "above": above, "below": below})
+            continue
+        begin = heard(words)
+        listed = [[heard(item, begin), item[0].upper() + item[1:]] for item in items]
+        end = max([begin, *(when for when, _ in listed)]) + (FIGURE if not items else 3.5)
+        figures.append({"from": begin, "to": end, "above": above, "figure": figure, "below": below, **({"items": listed} if items else {})})
+    for figure, following in zip(figures, [*figures[1:], None]):
+        figure["to"] = round(min(figure["to"], length, following["from"] - APART if following else length), 2)
+    return {**({"figures": figures} if figures else {}), **({"photos": photos} if photos else {})}
+
+
+def only_maps(places=()):
     captions = json.loads((APP / "captions.json").read_text())
     for place in json.loads((voice.ROOT / "pipeline" / "tour_plan.json").read_text())["places"]:
         entry = captions[place["id"]]
         entry.pop("maps", None)
         entry |= maps_of(place["id"], entry["lines"], place["to"] - place["from"])
+        if place["id"] in places:
+            entry |= shown_of(place["id"], entry["lines"], place["to"] - place["from"], entry)
     (APP / "captions.json").write_text(json.dumps(captions, ensure_ascii=False, separators=(",", ":")) + "\n")
 
 
@@ -216,7 +265,10 @@ def main():
             if picture not in known:
                 raise SystemExit(f"{name}: no picture named {picture}")
             begin = moment(starts[said(words)])
-            photos.append({"from": round(begin, 2), "to": round(min(begin + (stay[0] if stay else PHOTO), length), 2), "photo": picture})
+            photos.append({"from": round(begin, 2), "to": round(min(begin + (stay[0] if stay else PHOTO), length), 2), "photo": picture,
+                           **({"large": True} if "large" in stay else {})})
+        for photo, following in zip(photos, photos[1:]):
+            photo["to"] = min(photo["to"], following["from"])
         entry |= maps_of(name, entry["lines"], length)
         entry |= {"figures": figures} if figures else {}
         entry |= {"photos": photos} if photos else {}
@@ -229,4 +281,4 @@ def main():
 
 
 if __name__ == "__main__":
-    only_maps() if sys.argv[1:] == ["maps"] else main()
+    only_maps(sys.argv[1:]) if sys.argv[1:] else main()

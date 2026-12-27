@@ -5,7 +5,7 @@
 // nothing else is drawn inside. L: towards the sun, ombre: shadow map, pas: size of its texel, expo: exposure, cam: the eye, pas0: angle of a pixel.
 
 export const COMMON = /* glsl */ `precision highp float;precision highp int;precision highp sampler2D;
-uniform vec3 L;uniform sampler2D masque;uniform float restit;uniform sampler2D ombre;uniform mat4 matO;uniform float pas,expo;uniform vec3 cam;uniform mat4 creux[20];uniform int creuxN;uniform sampler2D ombreG;uniform mat4 matG;uniform float gens;
+uniform vec3 L;uniform sampler2D masque;uniform float restit;uniform float perte;uniform vec2 coup;uniform sampler2D ombre;uniform mat4 matO;uniform float pas,expo;uniform vec3 cam;uniform mat4 creux[20];uniform int creuxN;uniform sampler2D ombreG;uniform mat4 matG;uniform float gens;
 // The shadows of the people of the rebuilt abbey, around the eye (see people.js).
 float ombreGens(vec3 p){if(gens<.5)return 1.;vec3 s=(matG*vec4(p,1.)).xyz*.5+.5;if(s.x<.01||s.y<.01||s.x>.99||s.y>.99||s.z>1.)return 1.;vec2 n=vec2(textureSize(ombreG,0)),t=s.xy*n-.5,i=floor(t),f=t-i;float a=0.;
  for(int y=0;y<2;y++)for(int x=0;x<2;x++)a+=(x==0?1.-f.x:f.x)*(y==0?1.-f.y:f.y)*step(s.z-.0004,texelFetch(ombreG,ivec2(i)+ivec2(x,y),0).r);return a;}
@@ -25,7 +25,14 @@ bool angle(vec2 q,float z){return q.y>22.3&&q.y<31.5&&((q.y>22.95&&q.y<29.9&&q.x
 bool combles(vec2 q,float z){return q.x>3.&&q.y<-2.6&&(q.x<13.1?q.y>-15.&&z>4.85:(q.y>-13.6||q.x<15.4)&&q.x<17.66&&q.y>-14.8&&q.y<-2.65&&z>.4178*q.x+.029*q.y-.4&&z<7.75);}
 // All standing, what gives way to the pointed roofs of the two towers and to the higher east range (pipeline/walls/heights.py).
 bool haut(vec2 q,float z){if(z>4.72&&q.x>12.&&q.x<15.4&&q.y>-15.&&q.y<-13.5)return true;float a=length(q-vec2(-31.4,-16.5));return (a<6.4&&z>(a>4.3?7.3:8.2))||(z>4.35&&(q.x>22.4||q.y<-13.1)&&length(q-vec2(25.6,-13.3))<5.)||(z>4.4&&((q.x>-21.4&&q.x<12.5&&q.y>-3.95&&q.y<-1.5)||(q.x>9.5&&q.x<13.&&q.y>-3.95&&q.y<20.4)))||(q.x>10.9&&q.x<26.4&&q.y>-15.&&q.y<20.4&&z>max(4.4,min(.4178*q.x+.029*q.y+.2424,7.97-.44*(q.x-18.3))-.35));}
-vec2 masq2(vec3 p){if(restit<.5||p.z<-3.)return vec2(0.);vec2 q=enUV(p.xy);if((restit==2.||restit>4.5)&&angle(q,p.z))return vec2(q.x>-16.6&&q.y<25.?.6:1.,0.);if(restit>4.5&&(combles(q,p.z)||haut(q,p.z)))return vec2(1.,0.);
+// What was lost, and when (see VIEWS in pipeline/aim_tour.py): 1 the farmyard, 2 the refectory's vaults and the south gallery, 3 the nave,
+// 4 the west range, the other galleries and the high roofs, 5 the choir and its tower. perte: how many are gone; its fraction, the next one
+// glowing, then going from the top. coup: a blow to what stays standing, x where (1 east range, 2 the church and the two other ranges), y how fresh.
+float etape(vec2 q){if(q.x<-43.)return 1.;if(q.y>29.4||(q.x>11.4&&q.y>20.))return q.x<13.4?3.:5.;if(q.x<-21.35)return 4.;return (q.y<-3.9&&q.x<4.8)||(q.y<.45&&q.x>-15.6&&q.x<11.)?2.:4.;}
+bool perdu(vec3 p){if(perte<=0.)return false;float s=etape(enUV(p.xy)),f=perte-s+1.;if(f>=1.)return true;if(f<=.4)return false;float h=clamp((p.z+2.5)/(s==5.?25.:s==3.?15.:11.),0.,1.);return (1.-h)*.7+.3*vn(p*1.7)<(f-.4)*1.7;}
+vec3 braise(vec3 c,vec3 p,bool reste){if(perte<=0.&&coup.y<=0.)return c;vec2 q=enUV(p.xy);float s=etape(q),f=perte-s+1.,k=!reste&&f>0.&&f<1.?smoothstep(0.,.3,f)*.72:0.;
+ if(coup.y>0.&&(coup.x<1.5?s==4.&&q.x>10.9:q.x>-43.&&(s==3.||s==5.||q.x<-21.35||(q.y<-3.9&&q.x<4.8))))k=max(k,coup.y*.72);return mix(c,vec3(.98,.36,.12)*(.3+.9*dot(c,vec3(.3,.5,.2))),k);}
+vec2 masq2(vec3 p){if(restit<.5||p.z<-3.||(restit>4.5&&perdu(p)))return vec2(0.);vec2 q=enUV(p.xy);if((restit==2.||restit>4.5)&&angle(q,p.z))return vec2(q.x>-16.6&&q.y<25.?.6:1.,0.);if(restit>4.5&&(combles(q,p.z)||haut(q,p.z)))return vec2(1.,0.);
  if(restit>3.5&&ouest(q,p.z))return vec2(q.x>-30.05-.0235*(q.y+11.)?1.:.5,0.);vec2 du=restit>4.5?vec2(1.):vec2(bat(q,.4)==restit,bat(q,0.)==restit);vec2 t=(q-vec2(-27.5,-16.5))/vec2(63.,70.);return t.x>0.&&t.y>0.&&t.x<1.&&t.y<1.?textureLod(masque,t,0.).rg*du:vec2(0.);}
 // The garth of the rebuilt abbey: a lawn, without today's path across it.
 bool preau(vec2 q){return restit>4.5&&q.x>-15.6&&q.x<8.4&&q.y>.2&&q.y<26.3;}
@@ -36,7 +43,7 @@ float masq(vec3 p){return masq2(p).r;}
 bool debris(vec3 p){vec2 q=enUV(p.xy);return (restit==3.||restit>4.5)&&p.z>1.5&&q.x>-21.4&&q.x<4.3&&q.y>-20.&&q.y<-15.;}
 bool vide(vec3 p){for(int i=0;i<creuxN;i++){vec4 q=creux[i]*vec4(p,1.);if(abs(q.z)<1.&&(q.w>.5?dot(q.xy,q.xy)<1.:max(abs(q.x),abs(q.y))<1.))return true;}return false;}
 bool cache(vec3 p){vec2 m=masq2(p);return m.r>.24||(m.g>.5&&p.z<1.6);}
-float sousToit(vec3 p){if((restit!=2.&&restit<4.5)||p.z>4.3)return 1.;vec2 q=enUV(p.xy);if(q.x<-15.3||q.y<-4.3||q.y>30.2||q.x>12.7)return 1.;float e=11.3-.0396*(q.y-24.)-q.x,n=29.4-q.y,s=q.y+4.,d=min(max(e,-.3),min(max(n,-.3),max(s,-.3)));if(d>4.4||p.z>4.25-.56*max(d,0.))return 1.;return mix(.30,.75,smoothstep(1.5,4.4,d));}
+float sousToit(vec3 p){if((restit!=2.&&restit<4.5)||p.z>4.3||perte>=4.)return 1.;vec2 q=enUV(p.xy);if(q.x<-15.3||q.y<-4.3||q.y>30.2||q.x>12.7)return 1.;float e=11.3-.0396*(q.y-24.)-q.x,n=29.4-q.y,s=q.y+4.,d=min(max(e,-.3),min(max(n,-.3),max(s,-.3)));if(d>4.4||p.z>4.25-.56*max(d,0.))return 1.;return mix(.30,.75,smoothstep(1.5,4.4,d));}
 vec3 brume(vec3 c,vec3 p){vec3 d=p-cam;float l=length(d);d/=l;float h=1.-exp(-max(l-45.,0.)*.00095),s=clamp(dot(d,L),0.,1.);return mix(c,(vec3(.62,.70,.80)+vec3(.55,.36,.12)*s*s*s)*.85,h);}
 vec3 ton(vec3 c){c*=expo;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);c=pow(clamp(c,0.,1.),vec3(1./2.2));float g=dot(c,vec3(.333));c=mix(vec3(g),c,.9);return mix(c,c*c*(3.-2.*c),.22);}
 // To an eye used to the dark of a room, the sun that comes in would only be white: it is held back.
@@ -113,7 +120,9 @@ void main(){vec2 mq=masq2(P);if((M!=3&&K==0&&vide(P))||debris(P)||mq.r>(M==5?.75
  if(M!=1&&(M>0||restit<.5)&&fp<.012){float s=M==2?60.:M==5?35.:38.;b=(vn((P+L*.35/s)*s)-vn(P*s))*clamp(1.5-fp*140.,0.,1.)*(M==5?.9:M==3?.6:.22);}
  #endif
  float d=max(nl-b*sqrt(max(0.,1.-nl*nl)+.05),0.),s=d>0.?d*ombreA(P+L*.06+n0*(nl>0.?.035:0.)):0.;if(restit>.5)s*=smoothstep(-.02,.06,dot(n0,L));
- o=vec4(ton(brume(a*max(k,0.)*((jour*CIEL+FOND)*sousToit(P)*(restit>.5?versJour(n,n0):1.)*(1.-b*.35)+SOL*s),P)),1.);}
+ o=vec4(ton(brume(a*max(k,0.)*((jour*CIEL+FOND)*sousToit(P)*(restit>.5?versJour(n,n0):1.)*(1.-b*.35)+SOL*s),P)),1.);
+ // What stood through the blows glows with them, but not the ground.
+ if(coup.y>0.&&M<4&&K==0&&uv.x<42.&&uv.y>-22.&&uv.y<47.)o.rgb=braise(o.rgb,P,true);}
 `;
 
 // Discreet panes: hardly more than the sky they mirror when seen at an angle.
@@ -228,6 +237,11 @@ export const RUINS_DEPTH = /* glsl */ `in vec3 P;out vec4 o;
 void main(){if(cache(P)||debris(P))discard;o=vec4(1.);}
 `;
 
+// The same for the rebuilt parts, less what has been lost of them.
+export const CHURCH_DEPTH = /* glsl */ `in vec3 P;out vec4 o;
+void main(){if(perdu(P))discard;o=vec4(1.);}
+`;
+
 export const CHURCH_VERTEX = /* glsl */ `in vec3 pos;in vec3 nor;in float mat;in vec3 amb;uniform vec3 lo,sp;uniform mat4 viewMatrix,projectionMatrix;uniform float cloche;out vec3 P,N,B;flat out int M;
 // cloche: how far the bell leans, in radians. All that is of metal around its axle goes with it (see pipeline/walls/links.py), the
 // clapper a little further. It is of bronze.
@@ -235,7 +249,7 @@ void main(){P=lo+pos*sp;N=nor;B=amb*amb*2.;M=int(mat+.5);if(M==16&&P.z>22.2&&P.z
 `;
 
 export const CHURCH_FRAGMENT = /* glsl */ `in vec3 P,N,B;flat in int M;uniform sampler2D enduit,granit,pierre;out vec4 o;
-${RELIEF}${STONES}void main(){vec3 n=normalize(N);vec2 nq=enUV(n.xy),pq=enUV(P.xy);
+${RELIEF}${STONES}void main(){if(perdu(P))discard;vec3 n=normalize(N);vec2 nq=enUV(n.xy),pq=enUV(P.xy);
  // The low wall that holds today's ground at the foot of the church, once that ground is gone.
  if(M==11&&restit>4.5&&P.z<0.&&pq.x>-15.05&&pq.x<11.3&&pq.y>26.&&pq.y<29.68)discard;
  vec3 q=vec3(pq,P.z),m=vec3(nq,n.z),w=pow(abs(m),vec3(4.));w/=w.x+w.y+w.z;float fp=length(P-cam)*pas0,H=0.,poli=0.,net=clamp(1.3-fp*95.,0.,1.),fin=clamp(1.4-fp*260.,0.,1.);vec3 a,n0=n,pente=vec3(0.);
@@ -275,5 +289,5 @@ ${RELIEF}${STONES}void main(){vec3 n=normalize(N);vec2 nq=enUV(n.xy),pq=enUV(P.x
  vec3 c=a*(salle?(I*CIEL+FOND*.12)*vec3(1.08,1.,.88)+SOL*e:angleG?I*CIEL+FOND+SOL*e:cloches?(I*1.5+.12)*vec3(1.5,1.4,1.25)+SOL*e:abri?(mix(I,dot(I,vec3(.33,.45,.22))*vec3(.97,1.02,.93),.85)*CIEL+FOND)*sousToit(P)+SOL*e:in_?I*vec3(1.09,1.01,.89)+SOL*vec3(.62,.54,.42)*retenu()*e:I*CIEL+FOND+SOL*e);
  if(M==26){vec3 v=normalize(cam-P);c+=vec3(.9,.62,.22)*(B*CIEL+.02)*pow(1.-abs(dot(v,n)),2.)+vec3(1.2,.9,.4)*B*pow(max(dot(reflect(-v,n),normalize(L+vec3(0.,0.,.6))),0.),12.)*2.;}
  {vec3 v=normalize(cam-P),h=normalize(L+v);float f=pow(1.-max(dot(v,n),0.),5.),b=max(dot(n,h),0.);c+=(.03+.5*f)*poli*I*.75+.05*f*I+SOL*retenu()*step(1e-5,e)*smoothstep(0.,.1,nn)*(poli*.10*pow(b,70.)+.022*pow(b,14.));}
- o=vec4(ton(brume(c,P)),1.);}
+ o=vec4(braise(ton(brume(c,P)),P,false),1.);}
 `;

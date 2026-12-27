@@ -48,6 +48,15 @@ for (let i = plan.parts.galleries[0]; i < plan.parts.galleries[0] + plan.parts.g
     taken += 1;
   }
 }
+// The hatch to the kitchen, through the west wall of the refectory: walls/chaire.py makes both faces again round it (same choice as walls/hatch.py).
+const HATCH = [[-21.3, -21.1, -9.62, -8.19], [-20.2, -20.1, -9.47, -8.1]];
+for (let i = plan.parts.refectory[0]; i < plan.parts.refectory[0] + plan.parts.refectory[1]; i += 3) {
+  const corners = [0, 1, 2].map((k) => along(indices[i + k]));
+  if (HATCH.some(([u0, u1, v0, v1]) => corners.every(([u, v, z]) => u > u0 && u < u1 && v > v0 && v < v1 && z < -0.24))) {
+    indices[i + 1] = indices[i + 2] = indices[i];
+    taken += 1;
+  }
+}
 console.log(taken, 'triangles taken out');
 const allVertices = Buffer.concat([vertices.subarray(0, count * VERTEX_BYTES), added]);
 const allIndices = Uint32Array.from([...indices.subarray(0, start), ...walls.map((i) => i + count)]);

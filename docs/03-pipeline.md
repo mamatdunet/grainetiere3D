@@ -258,7 +258,7 @@ python pipeline/make_captions.py
 
 Tout est daté au caractère près à partir des enregistrements bruts (`data/voice/`). `FIGURES` et `PHOTOS` nomment les mots sur lesquels un chiffre ou une photo apparaît ; le script s'arrête si ces mots ont disparu du texte. Les sous-titres sont coupés à la ponctuation, 84 caractères au plus.
 
-`make_photos.py` liste les images : Wikimedia Commons, avec auteur et licence, gravures du domaine public, et six images du projet (voir [les droits](06-limites-et-droits.md#droits-et-publication)). Il télécharge les originaux manquants de Commons ; les autres sont à placer dans `data/photos/`.
+`make_photos.py` liste les images : Wikimedia Commons, avec auteur et licence, gravures du domaine public, et les images du projet (voir [les droits](06-limites-et-droits.md#droits-et-publication)). Il télécharge les originaux manquants de Commons ; les autres sont à placer dans `data/photos/`.
 
 ### Les arrêts : `ROUTE`
 
@@ -363,6 +363,6 @@ Le modèle en couleurs a été reconstruit depuis le relevé brut : il ignorait 
 
 ## Salles ouvertes : `rooms/`
 
-La salle capitulaire et la tour de l'abbé ont leur propre modèle, posé dans le grand. Les étapes sont dans [`pipeline/rooms/README.md`](../pipeline/rooms/README.md). `encode_room.mjs` écrit les fichiers d'une salle et son entrée dans `salles.json`.
+La salle capitulaire, la tour de l'abbé et le réfectoire des moines ont leur propre modèle, posé dans le grand. Les étapes sont dans [`pipeline/rooms/README.md`](../pipeline/rooms/README.md). `encode_room.mjs` écrit les fichiers d'une salle et son entrée dans `salles.json`.
 
 Le passage aux champs, l'aile ouest, l'angle des galeries, la chambre des cloches, les murs complétés, les toits, les façades droites, les portes et les vitres du grand modèle ont leurs scripts dans [`pipeline/walls/`](../pipeline/walls/README.md).

@@ -11,7 +11,6 @@ const tower = (...round) => ({ round });
 const both = [
   { id: 'abords', on: [[-24, -30, 8, -17, -1.8]] },
   { id: 'cote_est', on: [[28.5, -6, 36, 30, -1]], view: [34, 6, 1, 110, 8] },
-  { id: 'sacristie', on: [[11.5, 14.9, 25, 20.6, -1, 5]] },
   { id: 'salle_capitulaire', on: [[11.5, 4, 25, 14.9, -1, 5]] },
   { id: 'passage_champs', on: [[11.9, 0.6, 25, 4, -1, 5]] },
   { id: 'refectoire_moines', on: [[13.6, -13.8, 21, -6.4, -1, 5]] },
@@ -40,11 +39,10 @@ const today = [
   { id: 'boutique', on: [[-21.5, -14.8, -11.4, -4, -1, 5]] },
   { id: 'ancienne_cuisine', on: [[-27, -14, -21.8, -4.6, -1.2]], view: [-28.5, -8, 0.1, 20, 10] },
 ];
-// Some places are only there in the laser's points: the rebuilt map leads to them too, in the abbey of today.
-const POINTS_ONLY = new Set(['sacristie', 'refectoire_moines', 'tour_defense']);
+// Some places are only there as they are today: the rebuilt map leads to them too, in the abbey of today.
+const POINTS_ONLY = new Set(['refectoire_moines', 'tour_defense']);
 // Rebuilt, some places are higher, or longer.
 const TALLER = {
-  sacristie: [[11.5, 14.9, 25, 20.6, -1, 8]],
   salle_capitulaire: [[11.5, 4, 25, 14.9, -1, 8]],
   passage_champs: [[11.9, 0.6, 25, 4, -1, 8]],
   refectoire_moines: [[13.6, -13.8, 21, -6.4, -1, 8]],

@@ -10,7 +10,7 @@ import json
 import re
 
 import numpy as np
-from scipy.interpolate import CubicSpline
+from scipy.interpolate import CubicSpline, PchipInterpolator
 from scipy.ndimage import gaussian_filter1d
 
 import make_voice as voice
@@ -22,6 +22,7 @@ MAX_TURN = np.radians(21) * STEP
 MAX_TILT = np.radians(9) * STEP
 DRIFT = np.radians(4)   # a long look is never quite still
 DRIFT_TIME = 22.0
+LEFT_OUT = {"sacristie"}  # places of the plan that the visit no longer stops at
 LAST_LOOK = 3.0         # seconds in a place after its last word
 CUT_EARLY = 0.5         # seconds: a cut comes in the silence before the sentence
 
@@ -29,6 +30,11 @@ CUT_EARLY = 0.5         # seconds: a cut comes in the silence before the sentenc
 def turned(yaw, pitch=0.05):
     """A direction rather than a point, for the rooms: degrees from the east, counterclockwise."""
     return np.radians(yaw), pitch
+
+
+def abbey(u, v, z=0.0):
+    """A point given along the walls (u to the east range, v to the church), as in pipeline/walls."""
+    return round(u * 0.94552 + v * 0.32556, 2), round(v * 0.94552 - u * 0.32556, 2), z
 
 
 GARTH, WELL = (-2, 14, 0), (-7, 13.5, -1.2)
@@ -44,9 +50,9 @@ NAVE_VAULTS = (28, 28, 6)
 CUES = {
     "entree": [("Nous voici", (-30, 3, 0.3)), ("Ici, on", None), ("L’arrachement", (-13, 13, 1.5)), ("Et dehors", None)],
     "cloitre": [
-        ("Voici le cloître", WELL), ("Il n’était pas", None), ("Les belles arcades", WEST_ARCADE),
+        ("Dans le cloître", WELL), ("Il n’était pas", None), ("Les belles arcades", WEST_ARCADE),
         ("Le gothique", (14, 5, 0)), ("Levez les yeux", (2, 31, 4.5)), ("Celle de l’ouest", (-9, 19, 1.5)),
-        ("Celles du nord", (6, 29.5, 2)), ("L’âge d’or", None), ("Sa dernière", GARTH), ("En 1984", (-10, 12, 0.6))],
+        ("Celles du nord", (6, 29.5, 2)), ("L’âge d’or", None), ("Sa dernière", GARTH), ("Ils donnent", (-10, 12, 0.6))],
     "salle_capitulaire": [
         ("Les trois ouvertures", (15.5, 5.5, 0.3)), ("Mais plus d’un siècle", (23, 2.5, 2)),
         ("Admirez les voûtes", (24, 6, 3)), ("Pas de chapiteau", (19, 5, 1.6)), ("Après la Révolution", None)],
@@ -59,7 +65,7 @@ CUES = {
         ("De l’autre côté", turned(235, 0.12)), ("C’était le petit", turned(285, 0.1)), ("environ soixante-dix", turned(330)),
         ("Au-dessus", turned(328, 0.38)), ("En sortant", turned(48))],
     "galerie_ouest": [
-        ("Regardez les corbeaux", (-15.8, 13, 2.8)), ("Le calcaire", (-15, 17, -1.2)), ("Il représente", (-14, 21, -1.2)),
+        ("Regardez les corbeaux", (-15.8, 13, 2.8)), ("Le calcaire", (-16.2, 16.6, -1.4)), ("Il représente", (-16.0, 16.0, -1.4)),
         ("Il s’agit", (-12.6, 26, -1)), ("Et le baron", None)],
     "ancienne_cuisine": [("L’un donnait", turned(340)), ("L’autre donnait", turned(265)), ("L’emplacement", None),
                          ("Et une porte", turned(202))],
@@ -111,31 +117,49 @@ PACES = {
 # None gives the picture back to the walk. With HOLD, the camera arrives early and stays still for that many seconds; words may
 # come with a number, for a view shown that many seconds after they start. CHURCH, GALLERIES and REFECTORY raise what is lost as it may have stood
 # (see church.js), around the walk or in the view that follows: only while the voice describes it, after it has said that it is a hypothesis.
+# ALL raises everything, with its people and its farmyard. A list of (second of the view, where, looking at) is a path of its own, for a
+# camera that turns or goes through a door. SLOW: the dissolve that leads to it takes its time.
 HOLD = 2.2
-CHURCH, GALLERIES, REFECTORY = REBUILT = ("church", "galleries", "refectory")
+CHURCH, GALLERIES, REFECTORY, ALL = REBUILT = ("church", "galleries", "refectory", "all")
+SLOW = "slow"
+# From over the garth down to the old door of the refectory, and through it: the same path before and after it rises.
+TO_REFECTORY = [
+    (0, abbey(-5, 15, 13), abbey(-9, -9, 3)), (2.4, abbey(-5, 15, 13), abbey(-9, -9, 3)), (4.6, abbey(-8, 12, 9.5), abbey(-11, -9, 2.5)),
+    (7.6, abbey(-14.2, 5, 1.6), abbey(-14.9, -6, 0)), (9.6, abbey(-15.75, 0, -0.1), abbey(-15.6, -8, -0.2)), (11.3, abbey(-15.8, -4.2, -0.3), abbey(-14.5, -9, 0)),
+    (13, abbey(-15.2, -7.2, -0.2), abbey(-9, -11, 1)), (15, abbey(-13.6, -8.4, -0.1), abbey(-5, -13, 2)), (17.5, abbey(-9.5, -8.6, -0.1), abbey(2, -12.2, 0.4))]
 VIEWS = {
+    "abords": [(("Le chantier", 2.6), ALL), ("Huit siècles", None)],
+    "entree": [("Et dehors", ALL, abbey(-31, -9, 10), abbey(-35.5, -5, 7.5), abbey(-55, 7, -1), abbey(-55, 9, -1))],
     "cloitre": [
         ("Celle de l’ouest", (-15.6, 9, 0), (-15.3, 14.5, 0), (-13.6, 24, 0), (-13.2, 27, 0)),
-        # The same spot before and after: the galleries rise around the garth.
+        # The same spot before and after: the galleries rise around the garth, and the refectory behind that of the south.
         ("Et les trois autres", (-10.5, 6.3, 0.2), (-10.2, 6.5, 0.2), (11.9, 19.2, 0.9), (11.9, 19.2, 0.9)),
-        ("Relevons-les", GALLERIES, (-10.2, 6.5, 0.2), (-5.6, 8.3, 0.5), (11.9, 19.2, 0.9), (14.0, 13.1, 0.9)),
-        ("On pouvait alors", GALLERIES, (9.8, -1.8, -0.2), (11.6, 4.5, -0.2), (16.7, 21.8, -0.2), (16.7, 22.8, -0.2)),
+        ("Relevons-les", ALL, (-10.2, 6.5, 0.2), (-5.6, 8.3, 0.5), (11.9, 19.2, 0.9), (14.0, 13.1, 0.9)),
+        ("On pouvait alors", ALL, (9.8, -1.8, -0.2), (11.6, 4.5, -0.2), (16.7, 21.8, -0.2), (16.7, 22.8, -0.2)),
         ("Celles du nord", None),
-        ("L’âge d’or", (30, -34, 27), (46, -14, 23), (1, 9, 0), (3, 11, 0)),
-        ("Mais la guerre", (-47, -16, 3), (-41, -21, 2.2), (-31, -5, 4), (-27, -6, 4)),
-        ("Les religieux refusent", (-25, 34, 1.6), (-23, 27.5, 1.3), (-20, 8, 1), (-19, 8, 1)),
-        ("Puis vient", (-3, 38.5, 3), (9, 35.5, 3.4), (32, 28, 3), (32, 28, 3)),
-        ("Autour de l’abbaye", (44, -30, 11), (52, -15, 14), (22, 2, 1), (25, 7, 1)),
-        ("En 1790", (52, 40, 15), (42, 48, 13), (28, 24, 2), (24, 24, 2)),
-        ("Elle devient", (-1, 58, 22), (-9, 50, 18), (0, 12, 0), (0, 10, 0)),
+        ("L’âge d’or", ALL, (30, -34, 27), (46, -14, 23), (1, 9, 0), (3, 11, 0)),
+        ("Mais la guerre", ALL, abbey(-46, -31, 4), abbey(-43, -34, 3), abbey(-30, -13, 5), abbey(-27, -13, 5)),
+        ("En 1372", ALL, abbey(-42, -38, 14), abbey(-44, -29, 11), abbey(-55, 6, 0), abbey(-55, 7, 0)),
+        # One slow turn, from high up, while what the abbey lost goes: see LOSSES.
+        ("Puis vient", ALL, [(0, abbey(-62, -28, 36), abbey(-10, 6, 0)), (14, abbey(-52, -37, 34), abbey(-7, 7, 0)), (24, abbey(-39, -43, 33), abbey(-4, 9, 0)),
+                             (36, abbey(-26, -46, 32), abbey(-1, 10, 0))]),
         ("Sa dernière", None),
     ],
     "grand_refectoire": [
-        ("Relevons-le", REFECTORY, (-38.1, -12.3, 22), (-32.1, -19.6, 15), (-3.1, 3.2, 0), (-9.2, -5.3, 2)),
-        ("Vers 1200", REFECTORY, (-20.7, -3.2, -0.2), (-11.9, -3.9, -0.2), (-8.8, -7.0, 2.2), (-8.8, -13.4, 1.8)),
-        ("Cherchez dans le mur", None),
-        ("Ils abattent", GALLERIES, (3.6, 13.6, 0.4), (-1.8, 10.1, 0.2), (-3.8, -1.9, 0.6), (-6.6, -0.9, 0.6)),
+        ("Relevons-le", TO_REFECTORY[:1] + [(3, *TO_REFECTORY[0][1:])]),
+        (("Relevons-le", 1.6), ALL, SLOW, TO_REFECTORY),
+        ("Cherchez dans le mur", ALL, abbey(-3.4, -10.2, -0.2), abbey(-1.2, -10.4, -0.2), abbey(3.4, -11.9, -0.2), abbey(3.4, -11.9, -0.3)),
+        ("Au seizième", None),
+        ("Ils abattent", ALL, (3.6, 13.6, 0.4), (-1.8, 10.1, 0.2), (-3.8, -1.9, 0.6), (-6.6, -0.9, 0.6)),
         ("Sur ce mur", None),
+    ],
+    # The same spot before and after, for each of the two hatches.
+    "ancienne_cuisine": [
+        ("Voici l’ancienne", abbey(-28.2, -5.6, 0.1), abbey(-27.9, -5.9, 0.0), abbey(-21.6, -9.2, -0.4), abbey(-21.6, -9.0, -0.5)),
+        (("L’un donnait", 0.3), ALL, abbey(-27.9, -5.9, 0.0), abbey(-23.6, -8.6, -0.6), abbey(-21.6, -9.0, -0.5), abbey(-21.2, -8.9, -0.75)),
+        ("L’autre donnait", ALL, abbey(-24.0, -9.6, -0.5), abbey(-24.6, -10.4, -0.6), abbey(-25.3, -14.0, -0.7), abbey(-25.3, -14.0, -0.7)),
+        ("L’emplacement", ALL, abbey(-25.6, -6.2, -0.3), abbey(-27.6, -6.6, -0.3), abbey(-23.7, -11.5, -1.2), abbey(-23.4, -11.5, -1.0)),
+        ("Et une porte", None),
     ],
     "nef": [
         ("Alors, relevons", CHURCH, (-20, 66, 21), (-33, 48, 13), (12, 33, 5), (-4, 39, 6)),
@@ -155,6 +179,27 @@ VIEWS = {
         (("Et pour monter", 5), CHURCH, (25.55, 27.21, 22.5), (23.77, 26.35, 22.65), (10.57, 19.95, 15), (4.56, 13.24, 3), HOLD),
         ("Au sol", None),
     ],
+}
+
+# What the rebuilt abbey loses while the voice tells of it: at that second of the place, how many of its parts are gone (see etape in
+# app/src/color-shaders.js: 1 farmyard, 2 refectory's vaults and south gallery, 3 nave, 4 west range, other galleries and high roofs, 5 choir).
+LOSSES = {
+    "cloitre": [(0, 0), (89.6, 0), (94.2, 1), (117.0, 1), (119.6, 2), (121.4, 2), (124.4, 3), (125.0, 3), (127.6, 4), (128.0, 4), (130.4, 5), (131.5, 5)],
+    "grand_refectoire": [(0, 0), (40, 0), (41, 1), (51.2, 1), (54.6, 2), (60, 2)],
+}
+# The blows it took and survived: when, and on what (1 the east range, 2 the church and the west and south ranges).
+BLOWS = {"cloitre": [(92.6, 1), (111.6, 2), (113.0, 2), (114.4, 2)]}
+# Names written over the picture as they are said: when, until when, what, and the point they are about.
+NAMES = {
+    "entree": [
+        (33.8, 41, "Écurie", abbey(-54.6, 26.6, 6.4)), (34.5, 41, "Grange", abbey(-61.6, 12.6, 7.8)), (35.4, 41, "Lavoir", abbey(-52, -2.6, 3.0)),
+        (36.2, 41, "Pressoir", abbey(-61.9, -6.3, 5.2)), (37.0, 41, "Forge", abbey(-61.9, 0.55, 5.6)), (37.7, 41, "Atelier", abbey(-51.2, 14.6, 2.6)),
+        (39.2, 41, "Glacière", abbey(-54.6, -12.4, 3.2))],
+    "cloitre": [
+        (86, 94.5, "Basse-cour", abbey(-57, 8, 7)), (117.0, 121, "Vers 1620 : voûtes du réfectoire et galerie sud", abbey(-9, -9, 9)),
+        (121.4, 125, "1806-1828 : la nef de l’église", abbey(-4, 35, 14)), (125.0, 128, "Avant 1850 : aile ouest, galeries nord et est", abbey(-26, 8, 10)),
+        (128.0, 131, "Avant 1860 : le chœur et le clocher", abbey(17, 35, 25))],
+    "grand_refectoire": [(6.2, 11.4, "Réfectoire", abbey(-9, -9, 9)), (48.4, 54.5, "Galerie sud", abbey(-4, -1.5, 3)), (48.4, 54.5, "Réfectoire", abbey(-8, -9, 8))],
 }
 
 # The flight, second by second of the first place: where the drone is, then what it looks at.
@@ -232,6 +277,12 @@ def aim(keys, places, times):
     return np.column_stack([where, yaw, pitch])[::round(1 / STEP)]
 
 
+def facing(spot, look):
+    """One key per second, from where the camera is and what it looks at."""
+    away = look - spot
+    return np.column_stack([spot, np.unwrap(np.arctan2(away[:, 1], away[:, 0])), np.arctan2(away[:, 2], np.hypot(away[:, 0], away[:, 1]))])
+
+
 def views(place, times):
     """The other views of a place: from which second of it, and one key per second like the walk."""
     length = place["to"] - place["from"]
@@ -243,18 +294,25 @@ def views(place, times):
     for (begin, shot), end in zip(cues, [*(t for t, _ in cues[1:]), length]):
         church = {"church": shot[0]} if shot[0] in REBUILT else {}
         shot = shot[1:] if church else shot
+        if shot[:1] == [SLOW]:
+            church["slow"] = True
+            shot = shot[1:]
         if shot in ([], [None]):
             shown.append({"from": round(begin - CUT_EARLY, 2), **church})
             continue
         begin, end = begin - CUT_EARLY, end - CUT_EARLY
+        if isinstance(shot[0], list):
+            clock, spots, looks = zip(*shot[0])
+            now = np.minimum(np.arange(int(np.ceil(end - begin)) + 2), clock[-1])
+            path = PchipInterpolator(clock, np.column_stack([spots, looks]))(now)
+            shown.append({"from": round(begin, 2), "keys": np.round(facing(path[:, :3], path[:, 3:]), 3).tolist(), **church})
+            continue
         hold = shot[4] if len(shot) > 4 else 0
         start, stop, look, last = map(np.array, shot[:4])
         share = (np.arange(int(np.ceil(end - begin)) + 2) / (end - begin - hold))[:, None]
         share = np.minimum(share, 1) if hold else share
         spot, away = start + (stop - start) * share, look + (last - look) * share
-        away = away - spot
-        keys = np.column_stack([spot, np.unwrap(np.arctan2(away[:, 1], away[:, 0])), np.arctan2(away[:, 2], np.hypot(away[:, 0], away[:, 1]))])
-        shown.append({"from": round(begin, 2), "keys": np.round(keys, 3).tolist(), **church})
+        shown.append({"from": round(begin, 2), "keys": np.round(facing(spot, away), 3).tolist(), **church})
     return shown
 
 
@@ -296,6 +354,10 @@ def main():
     for place in plan["places"]:
         if place["id"] in VIEWS:
             place["views"] = views(place, times)
+        for key, kept in (("losses", LOSSES), ("blows", BLOWS), ("names", NAMES)):
+            if place["id"] in kept:
+                place[key] = kept[place["id"]]
+    plan["places"] = [place for place in plan["places"] if place["id"] not in LEFT_OUT]
     out = {"chains": [np.round(keys, 3).tolist() for keys in chains], "places": plan["places"]}
     (voice.ROOT / "app" / "src" / "tour.json").write_text(json.dumps(out, separators=(",", ":")))
 

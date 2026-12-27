@@ -51,6 +51,7 @@ Le point décisif est l'étape des images. L'IA ne voit pas la page qu'elle écr
 | 26 décembre | Promenade d'un moine et conversations à voix haute ; soleil à sa vraie place, relief et ombres de contact ; menu unique ; mémoire des couleurs divisée par deux sur téléphone | `a130f27` à `0b460a6` | Ajouter sans compliquer : une fonction de plus demande souvent de retirer un bouton |
 | 27 décembre | Deux abbayes séparées dès l'accueil ; salles anciennes ; portes ouvertes au moine ; vrais arbres ; lèvres animées | `734de35` à `880dfbb` | Séparer deux époques qui partagent les mêmes murs |
 | 27 décembre, ensuite | Vol de drone reconstruit plus complet, cloche, noms des pièces, fin en vue d'ensemble ; pas enregistrés ; cartes de situation | `9fd8916` et suivants | Garder un vol calme avec plus de pièces à traverser |
+| 27 décembre, le soir | Visite guidée revue lieu par lieu : basse-cour, destructions successives, photos de la ferme et de la restauration, plan agrandi avant chaque lieu, réfectoire des moines en couleurs, portes ajustées aux murs | voir `git log` | Montrer ce qui a disparu sans le faire passer pour attesté |
 
 ## Les choix qui structurent le code
 
@@ -74,6 +75,8 @@ Le point décisif est l'étape des images. L'IA ne voit pas la page qu'elle écr
 | Le drone donnait le mal de mer | Inclinaison réaliste | Au plus 9° dans les virages, regard tenu sur l'abbaye | Le réalisme n'est pas toujours le but |
 | Image dédoublée dans l'abbaye reconstruite | Le bouchage des jours entre les pierres lisait l'image de travail avec les coordonnées de l'écran, faux dès que leurs finesses diffèrent | Coordonnées ramenées à l'image de travail | Tester à plusieurs finesses d'image |
 | Plus aucun nom de pièce pendant le vol | Les noms vivaient dans l'affichage « Indicateurs », supprimé à la demande | Noms rétablis, toujours visibles | Avant de retirer un bouton, lister tout ce qu'il commande |
+| Le mur d’entrée de la boutique disparaissait | Une salle ne pouvait avoir qu’un modèle associé : la nouvelle porte chassait l’ancien | Une liste au lieu d’une seule place | Une structure qui remplace en silence cache la perte |
+| Portes de travers, avec du vide autour | Vantaux dessinés à l’angle du relevé, sans les raccorder au mur | Vantaux posés à plat contre leur embrasure (`portes.py`) | Regarder les raccords, pas seulement les pièces |
 
 ## Ce qui est contrôlé avant une mise en ligne
 

@@ -10,7 +10,7 @@ Toutes les consignes écrites par le responsable du projet, dans l’ordre et mo
 
 Aucun mot de passe ni aucune clé ne figurait dans ces messages. Le recueil commence le 22 décembre 2026 : les demandes précédentes ont été faites dans d’autres conversations et n’y sont pas.
 
-Il y a 75 demandes et 39 feux verts. L’IA ne met rien en ligne sans feu vert.
+Il y a 76 demandes et 40 feux verts. L’IA ne met rien en ligne sans feu vert.
 
 ## 22 décembre 2026
 
@@ -503,3 +503,51 @@ Il y a 75 demandes et 39 feux verts. L’IA ne met rien en ligne sans feu vert.
 > Mets à jour https://grainetiere3d.vercel.app/historique.html et le github
 
 - Vaut feu vert, pour les demandes 74 et 75, le site et le dépôt GitHub
+
+### 76
+
+> [capture : le portail de l’abbaye, bouché par des arbustes] Dans le lieu 2 de la visite guidée, on parle de basse-cour, écurie, grange, lavoir, pressoir, forge, atelier, glacerie dans la cour du cloître. Si c'est bien vrai, est-ce que dans la version reconstruite, tu peux les dessiner et donc les faire apparaître dans cette étape 2 quand on en parle ?
+>
+> De manière générale, ce serait sympa, quand on parle de quelque chose passé qui a existé, de le valoriser en version reconstruite en 3D. Par exemple, sur le lieu 1, je trouverais sympa qu'on affiche l'abbaye au complet au moment où tu dis "Jusqu'au début du XIIIe siècle."
+>
+> Dans le lieu 3 de la visite guidée, quand on parle de la fontaine de Bouleauchau (N) qui ne tarit jamais, il faudrait que tu affiches une petite illustration à ce propos.
+>
+> Dans le lieu 1, pas sûr que l'illustration de l'abbaye vue du ciel soit pertinent étant donné qu'on la voit déjà vue du ciel. Par contre, tu pourrais mettre une photo des personnes qui lui ont redonné vie au XXe siècle. Je dois pouvoir t'en trouver une si besoin.
+>
+> Dans le lieu 3, Plutôt que de dire "voici le cloître", tu devrais dire "Dans le cloître" puisqu'on y est déjà depuis l'étape précédente.
+>
+> Quand tu parles de la veine d'eau qui passe sous nos pieds, tu devrais en mettre une illustration.
+>
+> Dans le lieu 3, On a du mal, à partir du moment où tu parles de 1372, à s'imaginer quelles sont les parties qui ont été successivement détruites. Tu parles de la basse-cour, Des trois attaques de 1560, 1569 et 1574, mais on ne comprend pas trop ce qui a été détruit ou non et à quel moment. Idem pour 1790. On reprend les écrits de Philippe Gaury pour peut-être voir ce qui aurait évolué. Ce serait pas mal que tu l'illustres visuellement en montrant les parties qui ont disparu progressivement. Quand tu parles de l'abbaye qui devient une ferme, tu dois pouvoir retrouver des photos de l'abbaye quand elle était une ferme, notamment les sillons qui sont creusés dans l'emplacement de l'église abbatiale. Quand tu parles d'Anne Babu, montre une photo de cette dernière ainsi que la vingtaine de passionnés. Tu peux aussi pointer ces deux ressources précieuses : https://fresques.ina.fr/olonne/fiche-media/Olonne00548/l-abbaye-de-la-grainetiere-en-vendee.html
+>
+> En 1984, ce n'est pas une association mais une SCI, devenu association durant les années 2000 qui en prend soin.
+>
+> Quand tu dis que la salle capitulaire servi d'écurie, ce serait pas mal de montrer une photo de l'intérieur de la salle capitulaire avec des charrettes.
+>
+> Pour que les gens se repèrent vis-à-vis du petit plan, je pense qu'il faudrait, en fait, juste avant de commencer chaque étape, agrandir le petit plan, bien montrer où se situe le petit point sur ce petit plan, et ensuite embrayer sur la voix off.
+>
+> Honnêtement, je pense que tu peux supprimer l'étape de l'ancienne sacristie car elle n'est pas très pertinente.
+>
+> Pour le Réfectoire des Moines, est-ce que tu ne pourrais pas proposer une version couleur, quitte à ce que tu l'interprètes ?
+>
+> Dans le lieu 8, quand tu parles de l'ancien réfectoire, je pense qu'il faudrait que tu ailles un peu moins vite dans le fondu de la reconstruction du réfectoire et que la caméra passe de l'extérieur vers l'intérieur du réfectoire pour Faire comprendre plus facilement  aux visiteurs où on est.
+>
+> La chaire du lecteur dont tu parles devrait être un peu mieux modélisée car malheureusement elle ne semble pas tout à fait fermée, c'est un peu moche.
+>
+> Devant le portail, cf capture, il y a des arbustes qui bouchent l'entrée du portail. Il faudrait les supprimer pour que le portail soit accessible et qu'on puisse entrer et sortir de l'abbaye facilement.
+>
+> Quand tu affiches la galerie sud du cloître, il faudrait aussi que le réfectoire soit présent derrière.
+>
+> Tu devrais faire en sorte de mieux modéliser les portes vis-à-vis du bâti pour qu'elles s'intègrent bien aux murs, sans vide, notamment dans le cadre de la boutique des moines.
+>
+> Pour le lieu neuf, quand tu parles de la porte de la boutique, il faudrait que tu me montres une photo de la porte en fait, parce que la modélisation est vraiment crade.
+>
+> Quand tu montres la galerie Ouest, dès les premières photos, je pense qu'il faudrait que tu montres le maximum de photos car la modélisation couleur est de très mauvaise facture.
+>
+> Quand tu montres le gisant, il faudrait que tu le montres vu de dessus notamment, parce que là la photo n'est pas très claire.
+>
+> Lieu 12, quand tu parles de l'ancienne cuisine, montre la notamment en photo et en avant/après avec la reconstitution. Assure toi que le passe plat soit bien modélisé avec la version reconstruite. Tu peux citer le passage de Lorant Deutsch qui l'explique dans à toute berzingue : https://youtu.be/emtvi3TH-AQ?si=4yCTews3LwXvQLyd&t=567
+>
+> Lieu 14 : à l'étage de la tour de l'abbé, quand tu parles des traces d'un blason, illustre le
+
+- Feu vert, pour la demande 76, le site et le dépôt GitHub : « Oui, mets en ligne »

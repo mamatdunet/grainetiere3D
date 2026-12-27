@@ -1308,6 +1308,7 @@ function stopTour() {
       pace: speed,
     };
   }
+  leaveSituate(false);
   tour = null;
   showCaptions();
   fadeLayer.classList.remove('dark');
@@ -1329,6 +1330,7 @@ function takeOver() {
     tour.phase = 'walking';
   }
   closeTourHint();
+  leaveSituate();
   tour.free = true;
   tour.ended = false;
   tour.glide = null;
@@ -1501,6 +1503,7 @@ function seekTour(index, seconds) {
     }
     tour.time = time;
     tour.warmed = false;
+    leaveSituate(false);
     placeOnTour();
     cueVoice();
     dirty = true;
@@ -1580,6 +1583,7 @@ function placeOnTour() {
       tour.glide = null;
     }
     tour.view = view;
+    freezeLayer.classList.toggle('slow', Boolean(view?.slow));
   }
   // The church can also rise around the walk itself.
   const keyList = view?.keys ?? stop.keys;
@@ -1818,10 +1822,41 @@ function arriveAtNextPlace() {
   setCurrentPlace(stop.id);
   drawRoute();
   placeOnTour();
-  cueVoice();
+  if (!situate(stop)) cueVoice();
   tour.phase = 'loading';
   tour.clock = 0;
 }
+
+// Before each place begins, the plan, large, with the dot on it: the voice only starts once one knows where one is. Not for the
+// first, seen from the sky, nor when coming back to the middle of a place. A click goes on at once.
+const SITUATE_TIME = 3.6;
+const situateLayer = document.getElementById('situate');
+function situate(stop) {
+  if (headset?.active || tour.index === 0 || tour.time > stop.from + 1) return false;
+  const [x, y, z] = groundKeys(stop)[stop.from];
+  const yaw = groundKeys(stop)[stop.from][3];
+  const at = (turn, reach) => onMap(x + Math.cos(yaw + turn) * reach, y + Math.sin(yaw + turn) * reach, z).map((n) => n.toFixed(1)).join(',');
+  document.getElementById('situate-map').src = mapTodayUrl;
+  document.getElementById('situate-place').setAttribute('d', drawPlaces(MAP_PLACES.today).find(({ place }) => place.id === stop.id)?.path ?? '');
+  document.getElementById('situate-look').setAttribute('points', `${at(0, 0)} ${at(-MAP_LOOK_SPREAD, MAP_LOOK_REACH)} ${at(MAP_LOOK_SPREAD, MAP_LOOK_REACH)}`);
+  const [px, py] = at(0, 0).split(',');
+  for (const dot of situateLayer.querySelectorAll('circle')) {
+    dot.setAttribute('cx', px);
+    dot.setAttribute('cy', py);
+  }
+  setText(document.getElementById('situate-count'), `Lieu ${tour.index + 1} sur ${tour.stops.length}`);
+  setText(document.getElementById('situate-name'), placeTexts.places[stop.id].title);
+  situateLayer.classList.add('shown');
+  tour.situate = SITUATE_TIME;
+  return true;
+}
+function leaveSituate(speak = true) {
+  situateLayer.classList.remove('shown');
+  if (!tour?.situate) return;
+  tour.situate = 0;
+  if (speak) cueVoice();
+}
+situateLayer.addEventListener('click', () => leaveSituate());
 
 function cueVoice() {
   const stop = tour.stops[tour.index];
@@ -1833,7 +1868,7 @@ function cueVoice() {
 const tourPace = () => (tour?.free ? tour.pace : speed);
 
 function followVoice() {
-  voice.follow(tour?.phase === 'walking' && tour.target === undefined && !tour.held && !tour.reading, tourPace() / TOUR_SPEED);
+  voice.follow(tour?.phase === 'walking' && !tour.situate && tour.target === undefined && !tour.held && !tour.reading, tourPace() / TOUR_SPEED);
 }
 
 function holdLastPicture() {
@@ -1859,7 +1894,12 @@ const TOUR_SHOW_EVERY = 250;
 let tourShownAt = 0;
 function stepTour(dt) {
   tour.clock += dt;
+  if (tour.situate && !tour.held) {
+    tour.situate = Math.max(tour.situate - dt, 0.001);
+    if (tour.situate <= 0.001 && tour.phase === 'walking') leaveSituate();
+  }
   if (tour.phase === 'next') {
+    leaveSituate(false);
     if (cloud.store && !headset?.active) {
       holdLastPicture();
       arriveAtNextPlace();
@@ -1878,7 +1918,7 @@ function stepTour(dt) {
       freezeLayer.classList.remove('held');
       tour.phase = 'walking';
     }
-  } else if (tour.phase === 'walking' && !tour.held && !tour.reading) {
+  } else if (tour.phase === 'walking' && !tour.held && !tour.reading && !tour.situate) {
     const pace = tourPace();
     tour.time += dt * pace / TOUR_SPEED;
     catchUpWithVoice(dt, pace);
@@ -1907,7 +1947,7 @@ function stepTour(dt) {
       if (onFoot) {
         tour.index += 1;
         setCurrentPlace(next.id);
-        cueVoice();
+        if (!situate(next)) cueVoice();
       } else if (!next && !tour.over && !headset?.active) {
         // The last place: it stays there. Taken up again, the tour starts over.
         tour.over = true;
@@ -2137,6 +2177,10 @@ function showStory() {
     const p = document.createElement('p');
     p.textContent = paragraph;
     return p;
+  }), ...(text.links ?? []).map(({ text: words, url }) => {
+    const link = document.createElement('a');
+    Object.assign(link, { textContent: words, href: url, target: '_blank', rel: 'noopener noreferrer' });
+    return link;
   }));
   storyMore.hidden = !text.detail.length;
   closeDetail();
@@ -2635,6 +2679,7 @@ const COLOR_NOTES = {
   shown: 'Couleurs, végétation et une partie des toitures sont interprétées, à partir du relevé laser.',
   inside: 'Salle habillée avec des photos de l’abbaye. Ce qu’elles ne montrent pas est reconstitué.',
   chapter: 'La salle capitulaire, habillée avec des photos de l’abbaye. Le mobilier est à sa place de 2019, aux formes simplifiées.',
+  dining: 'La salle à manger des moines, redessinée : murs et place des meubles d’après le laser, matières d’après des photos de 2009. Vaisselle et détails imaginés.',
   passage: 'Le passage aux champs, tel que le laser l’a vu : ses tableaux et ses panneaux sont en sépia, faute de photos en couleurs.',
   bedroom: 'La tour de l’abbé, avec ses meubles de 2019, d’après le laser et des photos à 360°. Formes simplifiées ; ce que rien ne montre est reconstitué.',
   room: 'Cette salle n’est pas prête en couleurs : la voici dans le relevé laser.',
@@ -2643,7 +2688,7 @@ const COLOR_NOTES = {
   tooSlow: 'La qualité haute est trop lourde pour cet appareil : retour au réglage automatique.',
   failed: 'La version en couleurs n’a pas pu être chargée. La visite continue dans le relevé laser.',
 };
-const OPEN_ROOM_NOTES = { boutique: 'inside', salle_saint_benoit: 'inside', salle_capitulaire: 'chapter', passage_champs: 'passage', tour_garde: 'tower', tour_abbe: 'bedroom', tour_sommet: 'bedroom' };
+const OPEN_ROOM_NOTES = { boutique: 'inside', salle_saint_benoit: 'inside', salle_capitulaire: 'chapter', refectoire_moines: 'dining', passage_champs: 'passage', tour_garde: 'tower', tour_abbe: 'bedroom', tour_sommet: 'bedroom' };
 const colorNotesSeen = new Set();
 let colorNoteTimer = 0;
 let colorDissolveAt = 0;
@@ -2731,7 +2776,9 @@ function watchChurch(now, here) {
     setText(document.getElementById('church-note-title'), title);
     setText(document.getElementById('church-note-text'), text);
   }
-  if (!colorScene || standing === colorScene.standing) return;
+  if (!colorScene) return;
+  if (colorScene.church && colorScene.lose(...lossAt(standing === 'all' ? stop : null))) dirty = true;
+  if (standing === colorScene.standing) return;
   if (here && here === colorShown) {
     holdLastPicture();
     colorDissolveAt = now;
@@ -2741,6 +2788,42 @@ function watchChurch(now, here) {
   document.body.classList.toggle('church-standing', Boolean(standing));
   if (standing) colorNote.hidden = true;
   dirty = true;
+}
+
+// What the rebuilt abbey has lost at this moment of the story: how many of its parts, then the blow it has just had, and where
+// (LOSSES and BLOWS in pipeline/aim_tour.py).
+const BLOW_FADES = 1.3;
+function lossAt(stop) {
+  if (!stop?.losses) return [0];
+  const now = tour.time - stop.from;
+  const next = stop.losses.findIndex(([when]) => when > now);
+  const [[t0, before], [t1, after]] = next > 0 ? stop.losses.slice(next - 1, next + 1) : [stop.losses.at(-1), stop.losses.at(-1)];
+  const gone = t1 > t0 ? before + (after - before) * (now - t0) / (t1 - t0) : before;
+  const blow = stop.blows?.findLast(([when]) => when <= now);
+  const fresh = blow ? Math.max(0, 1 - (now - blow[0]) / BLOW_FADES) : 0;
+  return [gone, [blow?.[1] ?? 0, fresh]];
+}
+
+// Names over the picture, on what the voice is listing (NAMES in pipeline/aim_tour.py).
+const namesLayer = document.getElementById('tour-names');
+const nameSpot = new THREE.Vector3();
+let namesOf = null;
+function showNames() {
+  const stop = tour?.phase === 'walking' && !tour.free && colorScene?.standing === 'all' && !headset?.active ? tour.stops[tour.index] : null;
+  const names = stop?.names ?? null;
+  if (names !== namesOf) {
+    namesOf = names;
+    namesLayer.replaceChildren(...(names ?? []).map(([, , text]) => Object.assign(document.createElement('span'), { textContent: text })));
+  }
+  if (!names) return;
+  const now = tour.time - stop.from;
+  names.forEach(([from, to, , [x, y, z]], i) => {
+    const mark = namesLayer.children[i];
+    nameSpot.set(x, y, z).project(camera);
+    const seen = now >= from && now < to && nameSpot.z < 1 && Math.abs(nameSpot.x) < 0.96 && Math.abs(nameSpot.y) < 0.96;
+    mark.classList.toggle('shown', seen);
+    if (seen) mark.style.translate = `${((nameSpot.x + 1) / 2 * innerWidth).toFixed(1)}px ${((1 - nameSpot.y) / 2 * innerHeight).toFixed(1)}px`;
+  });
 }
 
 // Whether the tour or the drone comes to the rebuilt parts before long: time enough to load them.
@@ -3185,6 +3268,7 @@ function showCaptions() {
   const stop = tour?.phase === 'walking' && tour.target === undefined && !headset?.active ? tour.stops[tour.index] : null;
   const heard = stop && voice.speaking && voice.place === stop.id && !voice.audio.seeking;
   captions.show(stop?.id ?? null, stop ? (heard ? voice.audio.currentTime : tour.time - stop.from) : 0);
+  showNames();
 }
 
 function setSubtitles(wanted) {

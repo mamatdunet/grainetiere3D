@@ -49,16 +49,24 @@ export class Captions {
   showPhoto(cue) {
     if (cue === this.shown.photo) return;
     this.shown.photo = cue;
-    this.photo.classList.toggle('shown', Boolean(cue));
+    if (!cue) this.photo.classList.remove('shown');
     // What leaves keeps its content while it fades.
     if (!cue) return;
     const { caption, author, licence, cropped, size } = photos[cue.photo];
     const image = this.photo.querySelector('img');
-    [image.width, image.height] = size;
-    image.src = FILES[`./photos/${cue.photo}.jpg`];
-    image.alt = caption;
-    this.photo.querySelector('.photo-caption').textContent = caption;
-    this.photo.querySelector('.photo-credit').textContent = `${author}, ${licence}${cropped ? ', recadrée' : ''}`;
+    const next = new Image();
+    next.src = FILES[`./photos/${cue.photo}.jpg`];
+    // The picture and its words change together, once it is there.
+    next.decode().catch(() => { /* the words alone, then */ }).then(() => {
+      if (this.shown.photo !== cue) return;
+      this.photo.classList.toggle('large', Boolean(cue.large));
+      [image.width, image.height] = size;
+      image.src = next.src;
+      image.alt = caption;
+      this.photo.querySelector('.photo-caption').textContent = caption;
+      this.photo.querySelector('.photo-credit').textContent = `${author}, ${licence}${cropped ? ', recadrée' : ''}`;
+      this.photo.classList.add('shown');
+    });
   }
 
   showMap(cue, seconds) {
@@ -72,6 +80,7 @@ export class Captions {
           drawing.innerHTML = svg;
           drawing.setAttribute('aria-label', cue.caption);
           this.map.querySelector('.photo-caption').textContent = cue.caption;
+          this.map.querySelector('.photo-credit').textContent = cue.credit ?? 'Contours : IGN';
           this.map.classList.add('shown');
         }).catch(() => { /* the visit goes on without it */ });
       }

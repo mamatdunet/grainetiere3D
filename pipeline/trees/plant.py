@@ -111,6 +111,9 @@ for name, a, b, tall, wide in TREES + HEDGES:
     moved = a < -25.5 and -22 < b < 37 and a > -58
     hidden = (-25 < a < 6 and -50 < b < -20) or (name == 'buisson' and a < 0)
     if name == 'haie':
+        # Nothing grows across the gate to the courtyard.
+        if -6.6 < a < -.65 and -21 < b < -6.5:
+            continue
         # As for the leaves before them, see recule in color-shaders.js: the west, the garth, the way out to the fields.
         moved = -58 < a < -27.2 and (-22 if a < -39 else -13 if a < -36.5 else -7) < b < 37
         hidden = np.hypot(a + 10.8, b - 10.5) < 5 or np.hypot(a + .8, b - 15.8) < 2.2 or (25 < a < 30.5 and -1.8 < b < 3.8)
