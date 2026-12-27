@@ -1,9 +1,10 @@
 """Where one can walk in the rebuilt abbey: the height of the floor under each step, nothing where a wall, a table or a hedge stands;
 and what each step falls on.
 
-  python3 walk.py <unpacked scene> <newp> <eglise.json> <ground.bin> <leaf.bin> <rooms.f32> <cast.json> <out.bin> [picture.png]
-The first four as for cast.py; leaf.bin: the leaves of scene.bin, 20 bytes each; rooms.f32: from rooms.mjs;
-cast.json: from cast.py, whose people one may talk to where no wall stands between. From the garth, step after step, on the
+  python3 walk.py <unpacked scene> <eglise.json> <ground.bin> <leaf.bin> <rooms.f32> <cast.json> <out.bin> [picture.png]
+The scene as opened by scene_codec.mjs, with the rebuilt parts of today's eglise.bin; leaf.bin: the leaves of scene.bin, 20 bytes each,
+as trees/plant.py writes them; rooms.f32: from rooms.mjs; cast.json: from cast.py, whose people one may talk to where no wall stands
+between, or the present marche.json, when nobody has moved. From the garth, step after step, on the
 ground floor and wherever stairs lead. For pack_walk.mjs. Along the abbey's axes: u to the east, v to the north.
 """
 import json
@@ -11,14 +12,14 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, 'stub')
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path[1:1] = [str(Path(__file__).resolve().parent.parent), str(Path(__file__).resolve().parent.parent / 'walls')]
 import numpy as np
 import open3d as o3d
 from scipy import ndimage
 from sc import merged, plan, uv, xy
 from fly_drone import Model
 
-unpacked, newp, church, ground, leaves, rooms, people, out = map(Path, sys.argv[1:9])
+unpacked, church, ground, leaves, rooms, people, out = map(Path, sys.argv[1:8])
 WEST, SOUTH, STEP, WIDE, DEEP = -50., -35., .1, 940, 860
 START = (-5., 10., -1.9)
 RISE = .40                  # the highest step
@@ -33,6 +34,9 @@ masonry = Model(unpacked)
 masonry.mask = masonry.mask * [1, 0]
 V, F, D, _ = merged(str(unpacked))
 kind = D['m'][F[:, 0]]
+# The bush by the way to the fields is a grown one now (see SURFACE_VERTEX).
+bush = (kind == 6) & (V[F[:, 0], 2] < 3)
+F, kind = F[~bush], kind[~bush]
 kind = (kind <= 3) | (kind >= 10)
 
 
@@ -56,7 +60,7 @@ def hollow(p):
     u, v, z = p.T
     inside = np.zeros(len(p), bool)
     for room in json.loads(ground.with_name('salles.json').read_text()):
-        for box in room.get('creux', ()) if room['f'] != 'boutique' else ():
+        for box in room.get('creuxAncien') or room.get('creux', ()) if room['f'] != 'boutique' else ():
             (x, y, w), (a, b, h), (k, l) = box['at'], box['half'], box.get('lean', (0, 0))
             p, q = (u - k * v + k * y - x) / a, (v - l * u + l * x - y) / b
             inside |= (np.abs(z - w) < h) & ((p * p + q * q < 1) if box.get('round') else (np.maximum(np.abs(p), np.abs(q)) < 1))
@@ -77,10 +81,8 @@ def rows(path):
     return uv(LO + w[:, :6].copy().view('<u2') / 65535 * SP)
 
 
-cv, nv = rows(unpacked / 'church.v'), rows(newp / 'v.bin')
+cv = rows(unpacked / 'church.v')
 cf = np.fromfile(unpacked / 'church.i', '<u4').reshape(-1, 3)
-cf = np.concatenate([cf[parts[n][0] // 3:sum(parts[n][:2]) // 3] for n in ('church', 'galleries', 'refectory')])
-nf = np.fromfile(newp / 'i.bin', '<u4').reshape(-1, 3)
 g = np.fromfile(ground, 'u1')[:475 * 500 * 9].reshape(475, 500, 9)
 heights = g[..., :2].copy().view('<u2')[..., 0] / 65535 * 16 - 8
 gx, gy = np.meshgrid(-49.9 + .2 * np.arange(500), -39.9 + .2 * np.arange(475))
@@ -92,18 +94,21 @@ soil = Model(unpacked)
 soil.mask = soil.mask * [.24 / .75, 1]
 gf = gf[~(soil.gone(middle) | hollow(middle))]
 V, F = T.reshape(-1, 3), np.arange(len(T) * 3).reshape(-1, 3)
-n1, n2, n3 = len(V), len(V) + len(cv), len(V) + len(cv) + len(nv)
+n1, n3 = len(V), len(V) + len(cv)
 scene = o3d.t.geometry.RaycastingScene()
-scene.add_triangles(np.concatenate([V, cv, nv, gv]).astype('f4'), np.concatenate([F, cf + n1, nf + n2, gf + n3]).astype('u4'))
+scene.add_triangles(np.concatenate([V, cv, gv]).astype('f4'), np.concatenate([F, cf + n1, gf + n3]).astype('u4'))
 rays = lambda o, d: scene.cast_rays(o3d.core.Tensor(np.concatenate([o, np.broadcast_to(d, o.shape)], -1).astype('f4')))['t_hit'].numpy()
 
 # What grows at the height of a man. Where the garth is a lawn and the big trees make way, nothing (see recule in color-shaders.js).
-q = uv(np.fromfile(leaves, 'u1').reshape(-1, 20)[:, :6].copy().view('<u2') / 65535 * SP + LO)
+# Nor what climbs the walls, that comes last; but the trunks of the trees.
+trees = json.loads(ground.with_name('arbres-places.json').read_text())
+q = uv(np.fromfile(leaves, 'u1').reshape(-1, 20)[:-trees['grimpe'], :6].copy().view('<u2') / 65535 * SP + LO)
 u, v, z = q.T
 garth = (u > -15.6) & (u < 8.4) & (v > .2) & (v < 26.3)
 west = (u < -25.5) & (v > -22) & (v < 37)
 south = (u > -25) & (u < 6) & (v < -20) & (v > -50)
-q = q[~(garth | west | south | model.gone(q))]
+sill = (u > 25.4) & (u < 30) & (v > -1.2) & (v < 3.2)
+q = q[~(garth | west | south | sill | model.gone(q))]
 green = np.zeros((DEEP, WIDE), 'f4')
 i, j = ((q[:, 0] - WEST) / STEP).astype(int), ((q[:, 1] - SOUTH) / STEP).astype(int)
 x, y, _ = xy(q).T
@@ -112,13 +117,30 @@ ok = (i >= 0) & (j >= 0) & (i < WIDE) & (j < DEEP) & (q[:, 2] - land > .35) & (q
 np.add.at(green, (j[ok], i[ok]), 1)
 hedge = ndimage.uniform_filter(green, 5) * 25 > 9
 # Not to be entered: the rooms the monks of today live in, dark inside, and the garage where the sacristy was.
-CLOSED = ((4.7, -14.2, 24.6, -3.7), (12.8, -3.7, 24.6, -.05), (12.7, 14.9, 24.6, 20.3))
+CLOSED = ((13.45, -14.2, 24.6, -3.7), (12.8, -3.7, 24.6, -.05), (12.7, 14.9, 24.6, 20.3))
+# The ways through that nothing may narrow, whatever crumbs the survey left on their sills: from and to, half the width left free for the middle of a
+# monk. The gate, the passage to the fields, the doors of the day room, those of the garth, the front of the church.
+WAYS_THROUGH = (((-33.2, -2.95), (-28.6, -2.95), .7), ((12.2, 2.1), (26.4, 2.1), .42), ((25.9, 2.1), (28.2, -.3), .45), ((27.6, -.2), (32, -.6), .45), ((5.68, -5.1), (5.68, -2.6), .2), ((9.2, -5.1), (9.2, -2.6), .55),
+                ((8.05, -14.7), (8.05, -11.9), .3), ((-18.2, 21.02), (-13.6, 21.02), .25), ((-4.55, -1.6), (-4.55, 1.4), .25), ((7.2, 9.47), (10.2, 9.47), .27))
 shut = np.zeros((DEEP, WIDE), bool)
 for a, b, c, d in CLOSED:
     shut[int((b - SOUTH) / STEP):int((d - SOUTH) / STEP), int((a - WEST) / STEP):int((c - WEST) / STEP)] = True
 hedge |= shut
+for x, y, z, far in [(*t[3:6], t[6] * .8 if name in ('haie', 'buisson') else .45) for name, kind in trees['arbres'].items() for t in kind]:
+    a, b = x * .94552 - y * .32556, x * .32556 + y * .94552
+    if z > -50 and not model.gone(np.array([[a, b, z + .5]]))[0]:
+        gj, gi = np.mgrid[0:DEEP, 0:WIDE]
+        hedge |= np.hypot(WEST + (gi + .5) * STEP - a, SOUTH + (gj + .5) * STEP - b) < far
 
 floor = np.full((DEEP, WIDE), np.nan)
+through, middle_way = np.zeros((DEEP, WIDE), bool), np.zeros((DEEP, WIDE), bool)
+for (a, b), (c, d), half in WAYS_THROUGH:
+    gj, gi = np.mgrid[0:DEEP, 0:WIDE]
+    x, y, long = WEST + (gi + .5) * STEP - a, SOUTH + (gj + .5) * STEP - b, np.hypot(c - a, d - b)
+    ahead, aside = (x * (c - a) + y * (d - b)) / long, np.abs(y * (c - a) - x * (d - b)) / long
+    inside = (ahead > 0) & (ahead < long)
+    middle_way |= inside & (aside <= half)
+    through |= inside & (aside <= half + .05)
 wall = np.zeros((DEEP, WIDE), bool)
 at = lambda i, j: (WEST + (i + .5) * STEP, SOUTH + (j + .5) * STEP)
 i0, j0 = int((START[0] - WEST) / STEP), int((START[1] - SOUTH) / STEP)
@@ -143,6 +165,10 @@ while len(front[0]):
         free &= np.abs(down - z) < RISE
         free[free] &= rays(np.column_stack([there[free, :2], down[free] + .4]), [0, 0, 1]) > HEAD - .4
         free &= ~hedge[b, a]
+        # Between two posts of a door: on the floor there is, or straight on where the survey has none.
+        open_way = through[b, a]
+        down = np.where(open_way & ~(np.abs(down - z) < RISE + .1), z, down)
+        free |= open_way
         wall[b[~free], a[~free]] = True
         ways.append((a[free], b[free], down[free]))
     a, b, z = (np.concatenate(w) for w in zip(*ways)) if ways else (np.array([], int),) * 3
@@ -158,8 +184,10 @@ wall |= np.isnan(floor)
 reach = int(np.ceil(BODY / STEP))
 gy, gx = np.mgrid[-reach:reach + 1, -reach:reach + 1]
 wide = ndimage.binary_dilation(wall & ndimage.binary_dilation(~np.isnan(floor), iterations=1), np.hypot(gx, gy) * STEP <= BODY + .001) | np.isnan(floor)
+wide &= ~(middle_way & ~np.isnan(floor))
 label, _ = ndimage.label(~wide)
 free = label == label[j0, i0]
+assert not len(set(label[middle_way & ~np.isnan(floor)]) - {label[j0, i0]}), 'a way through is cut off'
 # No jolt from one flagstone to the next.
 z = np.where(free, floor, 0)
 weight = ndimage.gaussian_filter(free.astype('f8'), 1.2)
@@ -170,8 +198,8 @@ scale = .04
 grid = np.where(free, np.clip(np.round((smooth - low) / scale), 0, 254) + 1, 0).astype('u1')
 # What is underfoot, and how much the place rings: for the sound of the steps (see steps.js).
 SURFACES = ('stone', 'tile', 'wood', 'gravel', 'grass', 'soil', 'straw')
-kinds = np.concatenate([np.zeros(n1, 'u1'), np.fromfile(unpacked / 'church.v', 'u1').reshape(-1, 16)[:, 9], np.fromfile(newp / 'v.bin', 'u1').reshape(-1, 16)[:, 9], np.zeros(len(gv), 'u1')])
-corner = np.concatenate([F[:, 0], cf[:, 0] + n1, nf[:, 0] + n2, gf[:, 0] + n3])
+kinds = np.concatenate([np.zeros(n1, 'u1'), np.fromfile(unpacked / 'church.v', 'u1').reshape(-1, 16)[:, 9], np.zeros(len(gv), 'u1')])
+corner = np.concatenate([F[:, 0], cf[:, 0] + n1, gf[:, 0] + n3])
 j, i = np.nonzero(free)
 spot = np.stack([*at(i, j), floor[j, i]], 1)
 hit = scene.cast_rays(o3d.core.Tensor(np.concatenate([spot + [0, 0, .3], np.broadcast_to([0, 0, -1.], spot.shape)], 1).astype('f4')))['primitive_ids'].numpy().astype('i8')
@@ -204,8 +232,8 @@ out.write_bytes(grid.tobytes() + ground_kind.tobytes())
 # How far each one who keeps still can be seen from, tenths of a metre in each of these directions.
 WAYS, FAR = 24, 3.5
 cast = json.loads(people.read_text())
-sight = {}
-for rank, one in enumerate(cast['cast']):
+sight = cast.get('sight', {})
+for rank, one in enumerate(cast.get('cast', ())):
     if one['p'][1] > 1 or not one['h']:
         continue
     eyes = uv(np.array([cast['samples'][one['p'][0]][:3]], 'f8'))[0] + [0, 0, 1.15 if one['b'].startswith(('sit_', 'kneeler')) else 1.5]
@@ -215,10 +243,10 @@ for rank, one in enumerate(cast['cast']):
     far = np.minimum(rays(eyes + .1 * d, d) + .1, FAR)
     sight[rank] = ''.join('0123456789abcdefghijklmnopqrstuvwxyz'[int(x * 10)] for x in far)
 out.with_suffix('.json').write_text(json.dumps({'west': WEST, 'south': SOUTH, 'step': STEP, 'wide': WIDE, 'deep': DEEP, 'low': low, 'scale': scale, 'sight': sight}))
-if len(sys.argv) > 9:
+if len(sys.argv) > 8:
     from PIL import Image
     im = np.zeros((DEEP, WIDE, 3), 'u1')
     im[~np.isnan(floor)] = (90, 60, 60)
     im[free] = np.stack([grid[free]] * 3, 1) // 2 + 110
     im[hedge & ~shut] = (0, 90, 0)
-    Image.fromarray(im[::-1]).resize((WIDE * 2, DEEP * 2)).save(sys.argv[9])
+    Image.fromarray(im[::-1]).resize((WIDE * 2, DEEP * 2)).save(sys.argv[8])

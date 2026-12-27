@@ -10,7 +10,7 @@ Toutes les consignes écrites par le responsable du projet, dans l’ordre et mo
 
 Aucun mot de passe ni aucune clé ne figurait dans ces messages. Le recueil commence le 22 décembre 2026 : les demandes précédentes ont été faites dans d’autres conversations et n’y sont pas.
 
-Il y a 63 demandes et 33 feux verts. L’IA ne met rien en ligne sans feu vert.
+Il y a 65 demandes et 34 feux verts. L’IA ne met rien en ligne sans feu vert.
 
 ## 22 décembre 2026
 
@@ -424,3 +424,21 @@ Il y a 63 demandes et 33 feux verts. L’IA ne met rien en ligne sans feu vert.
 > Regarde dans la nef par exemple, chez moi ça rend ça : [lien vers la nef du site, capture d’écran]
 
 - Feu vert : « Oui, mets en ligne »
+
+### 64
+
+> J'ai l'impression qu'aujourd'hui, j'ai un peu cherché à avoir une version ancienne et une version récente plus ou moins sur le même site. Et à mon avis, c'est galère pour l'utilisateur
+> * d'une part côté navigation sur le site, on est un peu pommés entre la version ancienne et la version reconstruite
+> * d'autre part côté reproduction de l'abbaye : la version reconstruite ne change pas la disposition de la sale capitulaire ou de la salle saint benoit. Il faudrait que tu y remédie sur cette version reconstruite pour qu'on puisse avoir l'aménagement original. Par ailleurs, il faudrait en profite pour qu'en mode exploration, le moine puisse sortir facilement à l'extérieur de l'abbaye par les portes qui donnent vers l'extérieur. Aujourd'hui, il est souvent bloqué.
+>
+> Faudrait que tu proposes deux sections plus claires dans le menu principal.
+> -> L'une te mène à l'abbaye actuelle avec Vol par drone dans le bâti actuel, Exploration libre dans le bâti actuel, visite guidée.
+> -> L'autre te mène dans le vol par drone de l'abbaye reconstruite, dans la peau d'un moine de l'abbaye reconstruite et dans l'exploration libre de l'abbaye reconstruite
+>
+> Bien sûr, rien ne t'empêche à la fin de chaque séquence de proposer de voir l'autre séquence. Exemple : à la fin du Vol par drone dans le bâti actuel, proposer de voir le vol par drone de l'abbaye reconstruite etc.
+
+### 65
+
+> La pierre et la texture dans la galerie ouest de l'abbaye reconstruite devraient avoir le même motif / les mêmes textures propres que les autres galeries. Le mur extérieur de la galerie est devrait avoir une teinte plus claire comme les autres murs. Les arbres à l'extérieur de l'abbaye devraient être mieux modélisés, plus réalistes et pas avoir certaines feuilles qui semblent être en apesanteur. Trouve des bibliothèques en ce sens. [capture d’écran]
+
+- Feu vert, pour les demandes 60, 61, 64 et 65 : « Oui, mets en ligne »

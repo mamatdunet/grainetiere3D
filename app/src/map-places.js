@@ -54,8 +54,13 @@ const TALLER = {
   galerie_ouest: [[-21.8, 0, -15.9, 29.4, -1, 2.6]],
   galerie_etage: [[-21.8, -4, -15.9, 29.4, 2.6, 6]],
 };
+// And two rooms are not as today's: seen from another spot, one under a name of its own (pipeline/walls/rooms_then.py).
+const THEN = {
+  salle_capitulaire: { view: [13.4, 9.2, -0.3, 0, 3] },
+  salle_saint_benoit: { title: 'La salle commune et sa cheminée', view: [6, -11.6, -0.5, 48, -1] },
+};
 const rebuilt = [
-  ...both.map((place) => (POINTS_ONLY.has(place.id) ? { ...place, asToday: true } : place)).map((place) => (TALLER[place.id] ? { ...place, on: TALLER[place.id] } : place)),
+  ...both.map((place) => (POINTS_ONLY.has(place.id) ? { ...place, asToday: true } : place)).map((place) => (TALLER[place.id] ? { ...place, on: TALLER[place.id] } : place)).map((place) => ({ ...place, ...THEN[place.id] })),
   ...west.map((place) => (TALLER[place.id] ? { ...place, on: TALLER[place.id] } : place)),
   { id: 'cloitre', title: 'Le jardin du cloître', link: 'jardin', on: [[-11.4, 0.6, 7.6, 25.2, -0.7]], view: [-1.5, 3.5, 0.2, 70, 6] },
   { id: 'cloitre', title: 'La galerie sud', link: 'galerie-sud', on: [[-15.9, -3.9, 11.6, 0.6, -1, 3.6]], view: [9, -1.7, 0.1, 180, 2] },

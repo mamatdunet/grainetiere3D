@@ -49,6 +49,13 @@ Scripts de travail de décembre 2026, gardés tels quels : réglages écrits dan
 
 `life.py` les pose, avec la même suite d'étapes : `python3 life.py <ground.bin>`, puis `life` à la fin des arguments de `lightbake.py`. Tables mises, autel, livres, réserves, feu et chaudron, écritoires, potager, ruches, bergerie, poulailler. Tout est inventé, d'après l'usage courant des abbayes. Rien n'est posé sur un chemin. Le cloître est une simple pelouse avec son puits : aucune source trouvée n'y atteste de plantations. Dans la nef : dix-huit bancs, deux autels, une cuve baptismale, un tombeau à deux gisants, des tentures et des lustres. Un gisant et une cuve existent dans les galeries d'aujourd'hui, et les textes du site les disent venus de l'église ; leur forme et leur place ici sont supposées. L'allée centrale reste libre. Le potager est à l'est, vers l'étang, où les textes du site placent le jardin. Le sentier et les massifs d'aujourd'hui y sont masqués par `preau` et `recule`, dans `app/src/color-shaders.js`. Le drone passe à 50 cm au moins de chaque objet. Les habitants viennent de [`../life`](../life/README.md).
 
+## Deux salles telles qu'elles ont pu être
+
+`rooms_then.py <ground.bin>`, puis `lightbake.py <pipeline> rooms`, puis `node ../add_rebuilt.mjs newr`. Il faut le modèle ouvert dans `un/` et les salles ouvertes dans `rm/` (`rooms_un.mjs`).
+
+- **Salle capitulaire :** les vrais murs, colonnes et voûtes. Ajoutés : carrelage, banc de pierre sur trois côtés, siège de l'abbé, lutrin, cierges. C'est la disposition habituelle de ces salles ; aucun document ne montre celle-ci. `nu.py` choisit la pierre qui recouvre icônes, tableaux et ombres.
+- **Salle Saint-Benoît :** redessinée entière, à ses mesures et avec ses vraies ouvertures, en salle commune chauffée. Son usage ancien n'est pas connu : tout y est supposé.
+
 ## Toits, façades, portes et vitres
 
 Les murs en couleurs paraissaient boursouflés : le maillage lissait le relevé, et des pierres inventées étaient dessinées dessus avec un faux relief. Les façades sont maintenant des plans, avec leurs vraies pierres, prises dans l'intensité du laser. Dans l'ordre, depuis un dossier de travail qui contient les nuages `all/` et le modèle ouvert :

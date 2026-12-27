@@ -21,7 +21,14 @@ p,nn,mm,T,p2=map(np.concatenate,(p,nn,mm,T,p2))
 # around : today's abbey less what gives way to the rebuilt one, and the rest of the rebuilt one
 V,F,D,K=merged(U);mod=Model(Path(U));c=V[F].mean(1);F=F[~mod.gone(c)];BV=(D['b']/255.)**2*2;AV=(D['a']/255.)**2
 e=json.load(open('eglise.json'));w=np.fromfile(U+'/church.v','u1').reshape(-1,16);cv=uv(LO+w[:,:6].copy().view('<u2')/65535*SP);cf=np.fromfile(U+'/church.i','<u4').reshape(-1,3)
-cf=np.concatenate([cf[e['parts'][n][0]//3:(e['parts'][n][0]+e['parts'][n][2])//3] for n in('church','galleries','refectory')])
+alone=names==['rooms'];OUT='newr' if alone else 'newp'
+if alone: c=V[F].mean(1);F=F[~((c[:,2]>-2.27)&(c[:,2]<1.62)&(np.abs(c[:,0]-9.3)<4.2)&(np.abs(c[:,1]+8.5)<4.3)|(np.abs(c[:,0]-18)<5.5)&(np.abs(c[:,1]-9.3)<4.9)&(c[:,2]<2.2)&(c[:,2]>-2.3))]   # what the laser saw in them today
+cf=np.concatenate([cf[e['parts'][n][0]//3:(e['parts'][n][0]+e['parts'][n][2])//3] for n in(e['parts'] if alone else('church','galleries','refectory')) if n!='rooms'])
+# the real walls and vaults of the chapter house, whose own model stays (rm/ comes from rooms_un.mjs) : what they send back, about as in its photographs
+if alone:
+    r=next(r for r in json.load(open(Path(__file__).parents[2]/'app/src/color/salles.json')) if r['f']=='salle-capitulaire');k=np.fromfile('rm/salle-capitulaire.v','u1').reshape(-1,12)
+    k=np.array(r['lo'])+k[:,:6].copy().view('<u2')/65535*np.array(r['sp']);cf=np.concatenate([cf,np.fromfile('rm/salle-capitulaire.i','<u4').reshape(-1,3)+len(cv)])
+    w=np.concatenate([w,np.zeros((len(k),16),'u1')]);w[len(cv):,9]=12;w[len(cv):,10:16]=np.full(3,int(np.sqrt(.16)*65535),'<u2').view('u1');cv=np.concatenate([cv,k])
 allv=np.concatenate([V,cv,p]);opq=mm[T[:,0]]!=14;allf=np.concatenate([F,cf+len(V),T[opq]+len(V)+len(cv)])
 alb=np.concatenate([AV,ALB[np.minimum(w[:,9],31)],ALB[mm]]);Bv=np.concatenate([BV,(w[:,10:16].copy().view('<u2')/65535.)**2*2,np.zeros((len(p),3))]);off=len(V)+len(cv)
 fn=np.cross(allv[allf[:,1]]-allv[allf[:,0]],allv[allf[:,2]]-allv[allf[:,0]]);fn/=np.linalg.norm(fn,axis=1,keepdims=True)+1e-12
@@ -41,4 +48,4 @@ for it in range(3):
         k=slice(j,j+8000);f=HF[k];hit=f>=0;N2[k]=(np.where(hit[...,None],tA[f]*(tB[f]+SOL/CIEL*HS[k][...,None]),0)).mean(1)
     B=base+N2;print(it,np.median(B,0).round(3))
 wd=xy(p);wn=xy(nn);v=np.zeros((len(p),16),'u1');u16=lambda a:np.round(a).clip(0,65535).astype('<u2').view('u1').reshape(-1,6);v[:,0:6]=u16((wd-LO)/SP*65535);v[:,6:9]=np.round(wn*127).astype('i1').view('u1').reshape(-1,3);v[:,9]=mm;v[:,10:16]=u16(np.sqrt(np.clip(B/2,0,1))*65535)
-os.makedirs('newp',exist_ok=True);v.tofile('newp/v.bin');T.astype('<u4').tofile('newp/i.bin');json.dump(parts,open('newp/n.json','w'));print(len(p),len(T),parts)
+os.makedirs(OUT,exist_ok=True);v.tofile(OUT+'/v.bin');T.astype('<u4').tofile(OUT+'/i.bin');json.dump(parts,open(OUT+'/n.json','w'));print(len(p),len(T),parts)

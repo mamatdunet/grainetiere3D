@@ -674,6 +674,7 @@ const WALKING_SPEED = 1.6;
 let showZone = () => {};
 let goToOnMap = () => {};
 const PLACE_PREFIX = 'lieu:';
+const REBUILT_PLACE_PREFIX = 'reconstruit:';
 // The rebuilt parts one can go to directly: the one raised (see church.js), the place of the tour it belongs to, then where
 // the camera stands and what it looks at.
 const REBUILT_PREFIX = 'reconstitution:';
@@ -691,6 +692,7 @@ const REBUILT = [
   { id: 'cuisine-interieur', label: 'L’aile ouest : l’ancienne cuisine', part: 'west', place: 'mur_ouest', from: [-23.5, 1.1, -0.6], to: [-30.1, -1.3, -1] },
   { id: 'cuisine', label: 'L’ancienne cuisine, vue du passe-plat', part: 'west', place: 'mur_ouest', from: [-27.4, -21.2, 0.6], to: [-28.9, -5.4, 1.6] },
 ];
+const WHOLE = REBUILT.find(({ part }) => part === 'all');
 // The one chosen, outside the tour.
 let rebuilt = null;
 // The sky over the abbey at a given moment: the sun's real course, and colours chosen by its height above the
@@ -789,6 +791,39 @@ function setupSky() {
   showSky();
 }
 
+// Where one can go to, in the abbey one is in: that of today, or the rebuilt one. Never both at once.
+function listPlaces() {
+  const select = document.getElementById('zone');
+  const group = (label, options) => {
+    const made = document.createElement('optgroup');
+    made.label = label;
+    made.append(...options);
+    return made;
+  };
+  if (rebuilt?.part === 'all') {
+    select.replaceChildren(new Option('Vue d’ensemble', `${REBUILT_PREFIX}${WHOLE.id}`), group('Dans l’abbaye reconstruite',
+      MAP_PLACES.rebuilt.filter(({ asToday }) => !asToday).map((place) => new Option(nameOnMap(place), `${REBUILT_PLACE_PREFIX}${linkOf(place)}`))));
+    return;
+  }
+  select.replaceChildren(new Option('Vue d’ensemble', ''),
+    group('Lieux de la visite', tourPlan.places.map(({ id }) => new Option(placeTexts.places[id].title, `${PLACE_PREFIX}${id}`))),
+    group('Zones du relevé', abbeyZones.map(({ id, label }) => new Option(label, id))));
+}
+
+// A rebuilt part, or the whole, from where it is seen best.
+function visitRebuilt(choice) {
+  stopTour();
+  forgetTour();
+  chooseRebuilt(choice);
+  standIn(null);
+  const [x, y, z] = choice.to.map((value, axis) => value - choice.from[axis]);
+  showZone(null, true);
+  setSpeed(choice.part === 'all' ? OVERVIEW_SPEED : WALKING_SPEED);
+  goTo(choice.from, 1.6, { yaw: Math.atan2(y, x), pitch: Math.atan2(z, Math.hypot(x, y)) });
+  setCurrentPlace(choice.place);
+  if (!colorWanted) setColor(true);
+}
+
 function buildUi(abbey, startZone, overview) {
   const select = document.getElementById('zone');
   const list = document.getElementById('stations');
@@ -804,39 +839,21 @@ function buildUi(abbey, startZone, overview) {
       return button;
     }));
   };
-  select.add(new Option("Vue d'ensemble", ''));
-  if (colorAvailable && !options.has('nettoyage')) {
-    const group = document.createElement('optgroup');
-    group.label = 'Reconstitutions en 3D (interprétations)';
-    // The menus of phones and Macs ignore the colours of a page: the mark says it everywhere.
-    for (const { id, label } of REBUILT) group.append(new Option(`🔷 ${label}`, `${REBUILT_PREFIX}${id}`));
-    for (const element of [group, ...group.children]) element.className = 'rebuilt';
-    select.add(group);
-  }
-  const placeGroup = document.createElement('optgroup');
-  placeGroup.label = 'Lieux de la visite';
-  for (const place of tourPlan.places) placeGroup.append(new Option(placeTexts.places[place.id].title, `${PLACE_PREFIX}${place.id}`));
-  select.add(placeGroup);
-  const zoneGroup = document.createElement('optgroup');
-  zoneGroup.label = 'Zones du relevé';
-  for (const zone of abbey.zones) zoneGroup.append(new Option(zone.label, zone.id));
-  select.add(zoneGroup);
+  listPlaces();
   select.value = startZone?.id ?? '';
   select.addEventListener('change', () => {
-    stopTour();
-    forgetTour();
-    chooseRebuilt(REBUILT.find(({ id }) => `${REBUILT_PREFIX}${id}` === select.value) ?? null);
-    if (rebuilt) {
-      standIn(null);
-      const [x, y, z] = rebuilt.to.map((value, axis) => value - rebuilt.from[axis]);
-      showZone(null, true);
-      if (rebuilt.part === 'all') setSpeed(OVERVIEW_SPEED);
-      else descend();
-      goTo(rebuilt.from, 1.6, { yaw: Math.atan2(y, x), pitch: Math.atan2(z, Math.hypot(x, y)) });
-      setCurrentPlace(rebuilt.place);
-      if (!colorWanted) setColor(true);
+    const { value } = select;
+    if (value.startsWith(REBUILT_PLACE_PREFIX)) {
+      goToOnMap(MAP_PLACES.rebuilt.find((place) => !place.asToday && `${REBUILT_PLACE_PREFIX}${linkOf(place)}` === value), true);
       return;
     }
+    if (value.startsWith(REBUILT_PREFIX)) {
+      visitRebuilt(WHOLE);
+      return;
+    }
+    stopTour();
+    forgetTour();
+    chooseRebuilt(null);
     if (select.value.startsWith(PLACE_PREFIX)) {
       const place = tourPlan.places.find((p) => `${PLACE_PREFIX}${p.id}` === select.value);
       const [x, y, z, yaw, pitch] = groundKeys(place)[place.from];
@@ -861,6 +878,8 @@ function buildUi(abbey, startZone, overview) {
     const { id, title, view, asToday } = chosen;
     const stand = ([u, v, z, bearing, tilt]) => goTo([...fromAxes(u, v), z], 1.6, { yaw: THREE.MathUtils.degToRad(bearing) + mapProjection.axis, pitch: THREE.MathUtils.degToRad(tilt) });
     if (!inWhole || asToday) {
+      // The list only names the places of the abbey one is in.
+      chooseRebuilt(null);
       select.value = `${PLACE_PREFIX}${id}`;
       select.dispatchEvent(new Event('change'));
       if (view) stand(view);
@@ -869,9 +888,8 @@ function buildUi(abbey, startZone, overview) {
     }
     stopTour();
     forgetTour();
-    const whole = REBUILT.find(({ part }) => part === 'all');
-    select.value = `${REBUILT_PREFIX}${whole.id}`;
-    chooseRebuilt(whole);
+    chooseRebuilt(WHOLE);
+    select.value = `${REBUILT_PLACE_PREFIX}${linkOf(chosen)}`;
     standIn(chosen);
     showZone(null, true);
     descend();
@@ -1052,7 +1070,7 @@ const visitButtons = [...document.querySelectorAll('#visits button')];
 function showMenu(open) {
   if (menu.hidden === !open) return;
   if (open) {
-    const present = drone ? 'drone' : monk ? 'monk-open' : tour ? 'tour' : rebuilt?.part === 'all' ? 'visit-whole' : 'free-open';
+    const present = drone ? (drone.lap === 'rebuilt' ? 'drone-rebuilt' : 'drone') : monk ? 'monk-open' : tour ? 'tour' : rebuilt?.part === 'all' ? 'visit-whole' : 'free-open';
     for (const button of visitButtons) button.setAttribute('aria-current', String(button.id === present));
     const left = !tour && tourLeftAt && tourStops()[tourLeftAt.index];
     document.getElementById('tour-note').textContent = left ? `Reprendre : ${placeTexts.places[left.id].title}` : `${tourMinutes} minutes, commentée`;
@@ -1079,11 +1097,83 @@ addEventListener('keydown', (event) => {
 
 // From one visit to another, wherever one is.
 function goFree() {
+  closeEnding();
   leaveDrone();
   leaveMonk();
   stopTour();
   chooseRebuilt(null);
 }
+
+// When a visit ends, what to see next: first of all the same thing in the other abbey.
+const ending = document.getElementById('ending');
+const endingChoices = document.getElementById('ending-choices');
+const NEXT = {
+  guided: { title: 'Visite guidée', note: 'L’abbaye d’aujourd’hui, commentée', go: () => { goFree(); fromTheTop(); voice.unlock(); startTour(); } },
+  droneToday: { title: 'Vol en drone', note: 'Le même trajet de pilote, aujourd’hui', go: () => startDrone('today') },
+  droneRebuilt: { title: 'Vol en drone', note: 'Dans l’abbaye reconstruite', ofRebuilt: true, go: () => startDrone('rebuilt') },
+  monk: { title: 'Dans la peau d’un moine', note: 'Dans l’abbaye reconstruite', ofRebuilt: true, go: () => startMonk() },
+};
+const again = (go) => ({ title: 'Revoir', note: 'Depuis le début', go });
+
+function showEnding(title, text, choices) {
+  showMenu(false);
+  document.getElementById('ending-title').textContent = title;
+  document.getElementById('ending-text').textContent = text;
+  // Without the colours there is no other abbey to show.
+  endingChoices.replaceChildren(...choices.filter(({ ofRebuilt }) => !ofRebuilt || !document.getElementById('monk-open').hidden).map(({ title: name, note, ofRebuilt, go }) => {
+    const button = document.createElement('button');
+    button.className = ofRebuilt ? 'choice of-rebuilt' : 'choice';
+    const [strong, span] = [document.createElement('strong'), document.createElement('span')];
+    strong.textContent = name;
+    span.textContent = note;
+    button.append(strong, span);
+    button.addEventListener('click', () => {
+      closeEnding();
+      canvas.focus();
+      go();
+    });
+    return button;
+  }));
+  document.exitPointerLock?.();
+  ending.hidden = false;
+  endingChoices.firstElementChild.focus();
+}
+
+function closeEnding() {
+  ending.hidden = true;
+}
+
+function endTour() {
+  showEnding('La visite guidée est terminée', 'Envie de voir l’abbaye telle qu’elle a pu être, avant sa ruine ?', [
+    NEXT.monk, NEXT.droneRebuilt, again(NEXT.guided.go), { title: 'Me promener ici', note: 'Exploration libre, aujourd’hui', go: goFree }]);
+}
+
+function endFlight() {
+  const stay = { title: 'Me promener ici', note: drone.lap === 'today' ? 'Exploration libre, aujourd’hui' : 'Exploration libre, abbaye reconstruite', go: leaveDrone };
+  if (drone.lap === 'today') {
+    showEnding('Fin du vol', 'C’était l’abbaye d’aujourd’hui. Voulez-vous la survoler telle qu’elle a pu être ?', [
+      { ...NEXT.droneRebuilt, title: 'Survoler l’abbaye reconstruite', note: 'L’église, les galeries et le réfectoire disparus' }, { ...NEXT.guided, note: 'Pour en savoir plus' }, again(() => chooseLap('today')), stay]);
+  } else {
+    showEnding('Fin du vol', 'C’était l’abbaye reconstruite, une interprétation. Voulez-vous voir ce qu’il en reste ?', [
+      { ...NEXT.droneToday, title: 'Survoler l’abbaye d’aujourd’hui', note: 'Le même genre de vol, dans les vestiges' }, { ...NEXT.monk, note: 'À pied, parmi les habitants' }, again(() => chooseLap('rebuilt')), stay]);
+  }
+}
+
+function endWalk() {
+  showEnding('Quitter la peau du moine', 'Voulez-vous voir ce que l’abbaye est devenue ?', [
+    NEXT.guided, { ...NEXT.droneToday, note: 'Dans l’abbaye d’aujourd’hui' }, { title: 'Rester ici', note: 'Exploration libre, abbaye reconstruite', go: leaveMonk }, { title: 'Reprendre la marche', note: 'Toujours en moine', go: () => {} }]);
+}
+
+document.getElementById('ending-close').addEventListener('click', () => {
+  closeEnding();
+  canvas.focus();
+});
+addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape' || ending.hidden) return;
+  event.stopImmediatePropagation();
+  closeEnding();
+  canvas.focus();
+}, { capture: true });
 
 function setupVisits() {
   const choose = (id, go) => document.getElementById(id).addEventListener('click', () => {
@@ -1099,11 +1189,13 @@ function setupVisits() {
   });
   choose('free-open', goFree);
   choose('visit-whole', () => {
+    closeEnding();
     leaveDrone();
     leaveMonk();
     showWhole();
   });
-  choose('drone', startDrone);
+  choose('drone', () => startDrone('today'));
+  choose('drone-rebuilt', () => startDrone('rebuilt'));
   choose('monk-open', startMonk);
 }
 
@@ -1155,6 +1247,7 @@ function forgetTour() {
 }
 
 function startTour() {
+  closeEnding();
   const stops = tourStops();
   if (!stops.length) return;
   flight = null;
@@ -1313,6 +1406,8 @@ function pauseTour() {
 // Leave for another place of the tour, through the same fade. Several presses add up.
 function jumpTour(delta) {
   if (!tour) return;
+  closeEnding();
+  if (tour.over) tour.held = false;
   giveBack();
   const count = tour.stops.length;
   const from = tour.target ?? Math.max(tour.index, 0);
@@ -1715,6 +1810,7 @@ function arriveAtNextPlace() {
   tour.resumeAt = undefined;
   tour.warmed = false;
   tour.ended = false;
+  tour.over = false;
   tour.glide = null;
   tour.view = undefined;
   // What hid things from the last view says nothing about this one.
@@ -1806,12 +1902,20 @@ function stepTour(dt) {
       if (!tour.ended) {
         tour.ended = true;
         showTourButton();
+        if (!next) endTour();
       }
     } else if (tour.time >= stop.to) {
       if (onFoot) {
         tour.index += 1;
         setCurrentPlace(next.id);
         cueVoice();
+      } else if (!next && !tour.over && !headset?.active) {
+        // The last place: it stays there. Taken up again, the tour starts over.
+        tour.over = true;
+        tour.held = true;
+        tour.time = stop.to;
+        showTourButton();
+        endTour();
       } else {
         tour.phase = 'next';
       }
@@ -1923,7 +2027,7 @@ function showPlaceInAddress(id) {
   if (cleanup) return;
   const address = new URL(location.href);
   for (const name of ['drone', 'moine', 'lieu', 'reconstitution', 'visite', 'zone', 'station', 'yaw', 'pitch', 'vue']) address.searchParams.delete(name);
-  if (drone) address.searchParams.set('drone', '1');
+  if (drone) address.searchParams.set('drone', drone.lap === 'rebuilt' ? 'reconstruite' : '1');
   if (monk) address.searchParams.set('moine', '1');
   else if (rebuilt) {
     address.searchParams.set('reconstitution', rebuilt.id);
@@ -1942,16 +2046,13 @@ const wholeButton = document.getElementById('whole');
 const todayButton = document.getElementById('whole-off');
 function showWhole() {
   if (rebuilt?.part === 'all') return;
-  const whole = REBUILT.find(({ part }) => part === 'all');
-  const zone = document.getElementById('zone');
-  stopTour();
-  zone.value = `${REBUILT_PREFIX}${whole.id}`;
   if (colorShown === 'outside' && !flight) {
+    stopTour();
     forgetTour();
     showZone(null, true);
-    chooseRebuilt(whole);
+    chooseRebuilt(WHOLE);
   } else {
-    zone.dispatchEvent(new Event('change'));
+    visitRebuilt(WHOLE);
   }
 }
 
@@ -1959,9 +2060,12 @@ function chooseRebuilt(choice) {
   const zone = document.getElementById('zone');
   zone.classList.toggle('rebuilt', Boolean(choice));
   if (choice === rebuilt) return;
-  // The tour starts from there: the menu must not say that it still stands.
-  if (!choice && zone.value.startsWith(REBUILT_PREFIX)) zone.value = rebuilt.part === 'all' ? '' : `${PLACE_PREFIX}${rebuilt.place}`;
+  const otherList = (choice?.part === 'all') !== (rebuilt?.part === 'all');
   rebuilt = choice;
+  if (otherList) {
+    listPlaces();
+    showStory();
+  }
   placeInWhole = null;
   arrivedAt = null;
   wholeButton.setAttribute('aria-pressed', String(choice?.part === 'all'));
@@ -1998,7 +2102,6 @@ const storyTitle = document.getElementById('story-title');
 const storyShort = document.getElementById('story-short');
 const storyDetail = document.getElementById('story-detail');
 const storyMore = document.getElementById('story-more');
-document.getElementById('story-credit').textContent = placeTexts.credit;
 
 function closeDetail() {
   storyDetail.hidden = true;
@@ -2012,8 +2115,23 @@ function showStoryMore() {
   storyMore.setAttribute('aria-expanded', String(open));
 }
 
+// Two rooms are shown otherwise in the rebuilt abbey: what is told of them there.
+const THEN = {
+  salle_saint_benoit: {
+    title: 'La salle commune',
+    short: 'Une salle chauffée, où l’on se retrouve autour du feu. Aujourd’hui, c’est la salle Saint-Benoît, salle de réunion de la communauté.',
+    detail: ['Les murs et les portes suivent la salle actuelle. Le reste est supposé : on ne sait pas à quoi servait cette salle, et aucun document n’en montre l’intérieur.'],
+  },
+  salle_capitulaire: {
+    title: 'La salle capitulaire',
+    short: 'Un carré de dix mètres de côté. Les moines s’y réunissent chaque jour, assis sur les bancs de pierre, autour de l’abbé.',
+    detail: ['Les murs, les colonnes et les voûtes sont les vrais. Les bancs, le siège de l’abbé, le pupitre et le carrelage sont supposés, d’après la disposition habituelle de ces salles.'],
+  },
+};
+
 function showStory() {
-  const text = placeTexts.places[currentPlace ?? 'abords'];
+  const text = (rebuilt?.part === 'all' && THEN[currentPlace]) || placeTexts.places[currentPlace ?? 'abords'];
+  document.getElementById('story-credit').textContent = text === THEN[currentPlace] ? 'Texte écrit pour l’abbaye reconstruite.' : placeTexts.credit;
   storyTitle.textContent = currentPlace ? text.title : "L'abbaye de la Grainetière";
   storyShort.textContent = text.short;
   storyDetail.replaceChildren(...text.detail.map((paragraph) => {
@@ -2505,7 +2623,7 @@ const REBUILT_NOTES = {
   church: ['Église reconstruite : une interprétation', 'Ce n’est pas la vraie église. Voûtes, toits, façade, vitraux et mobilier sont supposés.'],
   galleries: ['Galeries reconstruites : interprétation', 'Ce ne sont pas les vraies galeries. Elles sont imaginées d’après celle de l’ouest.'],
   west: ['Aile ouest reconstruite : interprétation', 'Ce n’est pas la vraie aile ouest. Les pièces suivent le plan des parties détruites ; hauteurs, toit et meubles sont supposés.'],
-  all: ['Abbaye reconstruite : interprétation', 'Ce n’est pas la vraie abbaye. Église, galeries, réfectoire et aile ouest sont en grande partie supposés. Meubles, objets et habitants sont inventés.'],
+  all: ['Abbaye reconstruite : interprétation', 'Ce n’est pas la vraie abbaye. Église, galeries, réfectoire et aile ouest sont en grande partie supposés. Meubles, usage des salles et habitants sont inventés.'],
   refectory: ['Réfectoire reconstruit : interprétation', 'Ce n’est pas le vrai réfectoire. Voûtes, toit, vitraux et mobilier sont supposés.'],
 };
 const COLOR_NOTE_TIME = 7000;
@@ -2703,8 +2821,8 @@ function setupColor() {
   showColorButton();
 }
 
-// The simulated flight of a racing drone, in colour: once through the abbey as it stands, once through the rebuilt one.
-// Both laps begin and end at the same spot, facing the abbey, where it rises (see drone.js and pipeline/fly_drone.py).
+// The simulated flight of a racing drone, in colour: through the abbey as it stands, or through the rebuilt one, each on its
+// own. Both begin and end at the same spot, facing the abbey (see drone.js and pipeline/fly_drone.py).
 const LAP_NAMES = { today: 'Aujourd’hui', rebuilt: 'Reconstruite' };
 const DRONE_FOV = { wide: 82, tall: 98 };
 const droneFov = () => (camera.aspect < 1 ? DRONE_FOV.tall : DRONE_FOV.wide);
@@ -2716,8 +2834,12 @@ let droneSound = true;
 let droneOsd = false;
 const DRONE_JUMP = 5;
 
-async function startDrone() {
-  if (drone) return;
+async function startDrone(lap = 'today') {
+  closeEnding();
+  if (drone) {
+    chooseLap(lap);
+    return;
+  }
   leaveMonk();
   // From the click itself, or browsers would refuse the sound.
   const { LAPS, lengthOf, poseAt, roomAt, nameAt, Motors } = droneTools ?? await import('./drone.js');
@@ -2729,7 +2851,7 @@ async function startDrone() {
   keys.clear();
   pointers.clear();
   velocity.set(0, 0, 0);
-  drone = { LAPS, lengthOf, poseAt, roomAt, nameAt, motors: null, lap: LAPS[0], time: 0, held: false, ended: false, wasColour: colorWanted, seen: '' };
+  drone = { LAPS, lengthOf, poseAt, roomAt, nameAt, motors: null, lap, time: 0, held: false, ended: false, wasColour: colorWanted, seen: '' };
   try { drone.motors = new Motors(); } catch (error) { console.error('moteurs', error); }
   document.getElementById('zone').value = '';
   showZone(null);
@@ -2738,8 +2860,6 @@ async function startDrone() {
   document.getElementById('help').hidden = true;
   document.body.classList.add('flying');
   cockpit.hidden = false;
-  document.getElementById('drone-seek').max = String(flightLength());
-  LAPS.forEach((lap) => { document.getElementById(`lap-${lap}`).style.flex = `${lengthOf(lap)} 1 0`; });
   resize();
   showDroneButtons();
   stepDrone(0);
@@ -2753,7 +2873,8 @@ async function startDrone() {
 
 function leaveDrone() {
   if (!drone) return;
-  const { motors, wasColour } = drone;
+  const { motors, wasColour, lap } = drone;
+  closeEnding();
   drone = null;
   motors?.close();
   if (colorScene) colorScene.adapting = 1.6;
@@ -2765,33 +2886,31 @@ function leaveDrone() {
   look.pitch = THREE.MathUtils.clamp(look.pitch, -0.6, 0.6);
   applyLook();
   setSpeed(camera.position.z > OVERVIEW_HEIGHT ? OVERVIEW_SPEED : WALKING_SPEED);
-  if (!wasColour) setColor(false);
+  // One stays in the abbey one flew through.
+  if (lap === 'rebuilt') chooseRebuilt(WHOLE);
+  else if (!wasColour) setColor(false);
   showPlaceInAddress(null);
   canvas.focus();
 }
 
-// Both laps on one line, for the slider.
-const flightLength = () => drone.LAPS.reduce((sum, lap) => sum + drone.lengthOf(lap), 0);
-const flightTime = () => drone.time + (drone.lap === drone.LAPS[0] ? 0 : drone.lengthOf(drone.LAPS[0]));
-
 function chooseLap(lap) {
-  Object.assign(drone, { lap, time: 0, held: false, ended: false });
+  closeEnding();
+  Object.assign(drone, { lap, time: 0, held: false, ended: false, moved: true });
   dirty = true;
   showDroneButtons();
+  showPlaceInAddress(null);
 }
 
 function seekFlight(seconds) {
-  const first = drone.lengthOf(drone.LAPS[0]);
-  const at = THREE.MathUtils.clamp(seconds, 0, flightLength());
-  const later = at >= first;
-  Object.assign(drone, { lap: drone.LAPS[later ? 1 : 0], time: later ? at - first : at, ended: false, moved: true });
+  closeEnding();
+  Object.assign(drone, { time: THREE.MathUtils.clamp(seconds, 0, drone.lengthOf(drone.lap)), ended: false, moved: true });
   dirty = true;
   showDroneButtons();
 }
 
 function holdDrone() {
   if (drone.ended) {
-    chooseLap(drone.LAPS[0]);
+    chooseLap(drone.lap);
     return;
   }
   drone.held = !drone.held;
@@ -2802,7 +2921,7 @@ function pilotKey(event) {
   if (event.code === 'Escape') leaveDrone();
   else if (event.code === 'ArrowLeft' || event.code === 'ArrowRight') {
     event.preventDefault();
-    seekFlight(flightTime() + (event.code === 'ArrowLeft' ? -DRONE_JUMP : DRONE_JUMP));
+    seekFlight(drone.time + (event.code === 'ArrowLeft' ? -DRONE_JUMP : DRONE_JUMP));
   }
   else if (event.code === 'Space' && !event.repeat && !event.target.closest?.('button')) {
     event.preventDefault();
@@ -2812,29 +2931,24 @@ function pilotKey(event) {
 
 function showDroneButtons() {
   document.getElementById('drone-pause').textContent = drone.ended ? 'Revoir le vol' : drone.held ? 'Reprendre' : 'Pause';
-  for (const lap of drone.LAPS) document.getElementById(`lap-${lap}`).setAttribute('aria-current', String(lap === drone.lap));
+  cockpit.classList.toggle('of-rebuilt', drone.lap === 'rebuilt');
+  document.getElementById('drone-lap').textContent = drone.lap === 'rebuilt' ? 'Vol dans l’abbaye reconstruite' : 'Vol dans l’abbaye d’aujourd’hui';
+  document.getElementById('drone-seek').max = String(drone.lengthOf(drone.lap));
   document.getElementById('osd').hidden = !droneOsd;
   document.getElementById('drone-osd').setAttribute('aria-pressed', String(droneOsd));
   document.getElementById('drone-sound').setAttribute('aria-pressed', String(droneSound));
 }
 
 function stepDrone(dt) {
-  const { lap, lengthOf, poseAt, LAPS } = drone;
+  const { lap, lengthOf, poseAt } = drone;
   const flying = colorShown && !drone.held && !drone.ended && !drone.seeking && (lap === 'today' || colorScene.standing === 'all');
   if (flying) drone.time += dt;
-  if (drone.time >= lengthOf(lap)) {
-    if (lap === LAPS[0] && colorScene.church) {
-      drone.lap = LAPS[1];
-      drone.time = 0;
-      showDroneButtons();
-    } else if (!drone.ended) {
-      // Hovers there: for good, or until the rebuilt parts are loaded.
-      drone.time = lengthOf(lap);
-      if (lap === LAPS[1]) {
-        drone.ended = true;
-        showDroneButtons();
-      }
-    }
+  // Hovers there, while the visitor chooses what comes next.
+  if (drone.time >= lengthOf(lap) && !drone.ended && !drone.seeking) {
+    drone.time = lengthOf(lap);
+    drone.ended = true;
+    showDroneButtons();
+    endFlight();
   }
   const [x, y, z, yaw, pitch, lean] = poseAt(drone.lap, drone.time);
   const gone = Math.hypot(x - camera.position.x, y - camera.position.y, z - camera.position.z);
@@ -2857,11 +2971,11 @@ function stepDrone(dt) {
 function showCockpit(z, pitch, lean) {
   const { lap, time, lengthOf } = drone;
   const waiting = !colorScene?.ready ? `Chargement des couleurs : ${Math.floor((colorScene?.progress ?? 0) * 99)} %`
-    : !colorScene.church && (lap === 'rebuilt' || time >= lengthOf(lap)) ? 'Chargement de l’abbaye reconstruite…' : '';
+    : !colorScene.church && lap === 'rebuilt' ? 'Chargement de l’abbaye reconstruite…' : '';
   setText(document.getElementById('cockpit-wait'), waiting);
   const seek = document.getElementById('drone-seek');
-  if (!drone.seeking) seek.value = String(flightTime());
-  setText(document.getElementById('drone-clock'), `${formatClock(flightTime())} / ${formatClock(flightLength())}`);
+  if (!drone.seeking) seek.value = String(time);
+  setText(document.getElementById('drone-clock'), `${formatClock(time)} / ${formatClock(lengthOf(lap))}`);
   seek.setAttribute('aria-valuetext', `${LAP_NAMES[lap]}, ${formatClock(time)}`);
   if (!droneOsd) return;
   setText(document.getElementById('osd-lap'), LAP_NAMES[lap]);
@@ -2879,11 +2993,9 @@ function showCockpit(z, pitch, lean) {
 
 let droneTools = null;
 function setupDrone() {
-  const button = document.getElementById('drone');
-  button.hidden = false;
+  for (const id of ['drone', 'drone-rebuilt']) document.getElementById(id).hidden = false;
   import('./drone.js').then((tools) => { droneTools = tools; }).catch(() => { /* tried again on the click */ });
   document.getElementById('drone-pause').addEventListener('click', holdDrone);
-  for (const lap of ['today', 'rebuilt']) document.getElementById(`lap-${lap}`).addEventListener('click', () => chooseLap(lap));
   const seek = document.getElementById('drone-seek');
   seek.addEventListener('pointerdown', () => { drone.seeking = true; });
   seek.addEventListener('input', () => seekFlight(Number(seek.value)));
@@ -2910,6 +3022,7 @@ let monkTools = null;
 let monkComing = false;
 
 async function startMonk() {
+  closeEnding();
   if (monk || monkComing) return;
   monkComing = true;
   let tools;
@@ -2949,7 +3062,7 @@ async function startMonk() {
   document.getElementById('help').hidden = true;
   document.body.classList.add('flying', 'as-monk');
   monkPanel.hidden = false;
-  chooseRebuilt(REBUILT.find(({ part }) => part === 'all'));
+  chooseRebuilt(WHOLE);
   showPlaceInAddress(null);
   resize();
   try {
@@ -2971,6 +3084,7 @@ async function startMonk() {
 
 function leaveMonk() {
   if (!monk) return;
+  closeEnding();
   const mine = monk;
   mine.close();
   monk = null;
@@ -3023,10 +3137,9 @@ function walkerClick(event) {
 }
 
 function setupMonk() {
-  const button = document.getElementById('monk-open');
-  button.hidden = false;
+  for (const id of ['monk-open', 'visits-rebuilt']) document.getElementById(id).hidden = false;
   import('./monk.js').then((tools) => { monkTools = tools; }).catch(() => { /* tried again on the click */ });
-  document.getElementById('monk-quit').addEventListener('click', leaveMonk);
+  document.getElementById('monk-quit').addEventListener('click', endWalk);
   addEventListener('mousemove', (event) => {
     if (!monk || !document.pointerLockElement) return;
     monk.lookAround(-event.movementX * 0.0022, -event.movementY * 0.0022);
@@ -3172,17 +3285,16 @@ function setupMusic() {
   }
   document.getElementById('enter-beginning').hidden = !startAt || startAt.place === tourPlan.places[0].id;
   const flying = document.getElementById('enter-drone');
-  flying.hidden = !colorAvailable || options.has('nettoyage');
+  const flyingRebuilt = document.getElementById('enter-drone-rebuilt');
   const whole = document.getElementById('enter-whole');
-  whole.hidden = flying.hidden;
   const walking = document.getElementById('enter-monk');
-  walking.hidden = flying.hidden;
+  const coloured = colorAvailable && !options.has('nettoyage');
+  flying.hidden = !coloured;
+  document.getElementById('enter-rebuilt').hidden = !coloured;
   // The address of one of these leads to its button.
-  const shared = !flying.hidden && ((options.has('moine') && walking) || (options.has('drone') && flying));
+  const shared = coloured && ((options.has('moine') && walking) || (options.has('drone') && (options.get('drone') === 'reconstruite' ? flyingRebuilt : flying)));
   if (shared) {
-    const guided = document.getElementById('enter-guided');
-    guided.before(shared);
-    guided.classList.remove('primary');
+    document.getElementById('enter-guided').classList.remove('primary');
     shared.classList.add('primary');
   }
   let returned = false;
@@ -3205,7 +3317,7 @@ function setupMusic() {
     document.getElementById('enter-guided').focus();
   };
   document.getElementById('menu-open').addEventListener('click', () => openWelcome());
-  const enter = ({ guided, inHeadset = false, fromBeginning = false, inDrone = false, inWhole = false, asMonk = false }) => {
+  const enter = ({ guided, inHeadset = false, fromBeginning = false, inDrone = null, inWhole = false, asMonk = false }) => {
     welcome.hidden = true;
     // Kept back until now: on a phone it would sit half under the welcome card.
     document.getElementById('help').hidden = guided || inDrone || asMonk;
@@ -3220,7 +3332,7 @@ function setupMusic() {
     onEnter();
     if (inHeadset) enterHeadset();
     if (guided) openTour(inHeadset ? null : colours);
-    if (inDrone) startDrone();
+    if (inDrone) startDrone(inDrone);
     else if (asMonk) startMonk();
     else if (inWhole) ready.then(showWhole);
     else if (!guided && linkedPlace && !returned) {
@@ -3229,8 +3341,12 @@ function setupMusic() {
           goToOnMap(linkedInWhole, true);
           return;
         }
+        if (linkedRebuilt) {
+          visitRebuilt(linkedRebuilt);
+          return;
+        }
         const zone = document.getElementById('zone');
-        zone.value = linkedRebuilt ? `${REBUILT_PREFIX}${linkedRebuilt.id}` : `${PLACE_PREFIX}${linkedPlace}`;
+        zone.value = `${PLACE_PREFIX}${linkedPlace}`;
         zone.dispatchEvent(new Event('change'));
       });
     }
@@ -3238,7 +3354,8 @@ function setupMusic() {
   document.getElementById('enter-beginning').addEventListener('click', () => enter({ guided: true, fromBeginning: true }));
   document.getElementById('enter-guided').addEventListener('click', () => enter({ guided: true }));
   document.getElementById('enter-headset').addEventListener('click', () => enter({ guided: true, inHeadset: true }));
-  flying.addEventListener('click', () => enter({ guided: false, inDrone: true }));
+  flying.addEventListener('click', () => enter({ guided: false, inDrone: 'today' }));
+  flyingRebuilt.addEventListener('click', () => enter({ guided: false, inDrone: 'rebuilt' }));
   whole.addEventListener('click', () => enter({ guided: false, inWhole: true }));
   walking.addEventListener('click', () => enter({ guided: false, asMonk: true }));
   document.getElementById('enter-free').addEventListener('click', () => enter({ guided: false }));
@@ -3253,10 +3370,10 @@ const GUIDE_STEPS = [
     : 'Glissez dans l’image pour regarder autour de vous. Les touches Z, Q, S, D ou les flèches font avancer, A et E font monter et descendre, Maj accélère.' },
   { target: '#tour-progress', title: 'La visite guidée', text: `Le bouton rond la met en pause${isTouch ? '' : ', comme la barre d’espace'}. Glissez le curseur pour réécouter un passage ; les flèches mènent au lieu précédent ou suivant. Si vous bougez dans l’image, la voix continue, et un bouton vous ramène au guide.` },
   { target: '#tour-resume', title: 'Reprendre la visite', text: 'Vous ramène là où en est le guide.' },
-  { target: '#epoch', title: 'Aujourd’hui ou reconstruite', text: 'Compare, sur place, l’abbaye actuelle et l’abbaye telle qu’elle a pu être. La reconstruction est une interprétation.' },
-  { target: '#goto', title: 'Se rendre à', text: 'Vous emmène directement dans un lieu. 🔷 signale les parties disparues, reconstruites en 3D : ce sont des interprétations.' },
+  { target: '#epoch', title: 'Aujourd’hui ou reconstruite', text: 'Montre, sans bouger, l’autre abbaye : celle d’aujourd’hui ou celle d’autrefois, une interprétation. La liste des lieux et le plan suivent.' },
+  { target: '#goto', title: 'Se rendre à', text: 'Vous emmène directement dans un lieu de l’abbaye affichée.' },
   { target: '.minimap', title: 'Le plan', text: 'Le point orange indique où vous êtes, le triangle où vous regardez. En visite libre, cliquez sur un lieu pour y aller. Le bouton du coin agrandit le plan.' },
-  { target: '#menu-toggle', title: 'Le menu', text: 'Tout le reste est ici : changer de visite, la voix, les sous-titres, la musique, les explications, l’image et la vitesse.' },
+  { target: '#menu-toggle', title: 'Le menu', text: 'Tout le reste est ici : les visites de l’abbaye d’aujourd’hui et de l’abbaye reconstruite, la voix, les sous-titres, la musique, les explications, l’image et la vitesse.' },
 ];
 const GUIDE_MARGIN = 8;
 function setupGuide() {

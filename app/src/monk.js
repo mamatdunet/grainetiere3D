@@ -24,6 +24,8 @@ const MAKES_WAY = 1.3;
 const STARTS = { at: [-1.2, 9.4], to: [-3.9, 12.3] };
 // Which way to slide along what stands in the way, from the least to the most aside.
 const ASIDE = [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.2, -1.2, 1.45, -1.45];
+// Round a post or through a door missed by a little: what is looked for is a spot this far ahead, not too far aside, that a few steps reach.
+const DETOUR = { ahead: 1.2, aside: 0.8, steps: 3.2, turned: 0.6 };
 const REPLY_TIME = { least: 1.6, each: 0.055 };
 const GESTURE_TIME = 5;
 // What is said takes the bottom of the picture: the face goes above it, by this share of its height over the middle.
@@ -161,6 +163,7 @@ export class Monk {
     this.look.pitch = pitch;
     this.facing = this.look.yaw;
     this.pace = [0, 0];
+    this.detour = null;
     this.place();
   }
 
@@ -305,15 +308,68 @@ export class Monk {
   move(du, dv) {
     const wanted = Math.hypot(du, dv);
     const way = Math.atan2(dv, du);
-    for (const turn of ASIDE) {
-      const length = wanted * Math.cos(turn);
+    const go = (turn, length) => {
       const [u, v] = [this.u + Math.cos(way + turn) * length, this.v + Math.sin(way + turn) * length];
-      if (!this.floor.free(u, v) || this.crowded(u, v)) continue;
+      if (!this.floor.free(u, v) || this.crowded(u, v)) return 0;
       [this.u, this.v] = [u, v];
       return length;
+    };
+    if (this.detour && Math.abs(between(way, this.detour.way)) > DETOUR.turned) this.detour = null;
+    if (!this.detour) {
+      const straight = go(0, wanted);
+      if (straight) return straight;
+      this.detour = this.findDetour(way);
+    }
+    if (this.detour) {
+      const { path } = this.detour;
+      const far = () => Math.hypot(path[0][0] - this.u, path[0][1] - this.v);
+      while (path.length && far() < 0.01) path.shift();
+      const gone = path.length ? go(Math.atan2(path[0][1] - this.v, path[0][0] - this.u) - way, Math.min(wanted, far())) : 0;
+      if (!gone || !path.length) this.detour = null;
+      if (gone) return gone;
+    }
+    for (const turn of ASIDE) {
+      const gone = go(turn, wanted * Math.cos(turn));
+      if (gone) return gone;
     }
     this.pace = [0, 0];
     return 0;
+  }
+
+  // The shortest way on foot, cell after cell, to a spot straight ahead; null where there is nothing but wall.
+  findDetour(way) {
+    const { step } = this.floor;
+    const reach = Math.ceil(DETOUR.steps / step);
+    const side = 2 * reach + 1;
+    const from = new Int32Array(side * side).fill(-1);
+    const length = new Float32Array(side * side);
+    const start = reach * side + reach;
+    const open = (spot) => this.floor.free(...spot) && !this.crowded(...spot);
+    const spot = (cell) => [this.u + ((cell % side) - reach) * step, this.v + (Math.floor(cell / side) - reach) * step];
+    from[start] = start;
+    const queue = [start];
+    for (let next = 0; next < queue.length; next++) {
+      const cell = queue[next];
+      const [u, v] = spot(cell);
+      const [ahead, aside] = [(u - this.u) * Math.cos(way) + (v - this.v) * Math.sin(way), (v - this.v) * Math.cos(way) - (u - this.u) * Math.sin(way)];
+      if (ahead >= DETOUR.ahead && Math.abs(aside) <= DETOUR.aside) {
+        const path = [];
+        for (let at = cell; at !== start; at = from[at]) path.unshift(spot(at));
+        return { way, path };
+      }
+      if (length[cell] > DETOUR.steps) continue;
+      for (const [du, dv] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+        const other = cell + dv * side + du;
+        const [x, y] = [(cell % side) + du, Math.floor(cell / side) + dv];
+        if (x < 0 || y < 0 || x >= side || y >= side || from[other] >= 0 || !open(spot(other))) continue;
+        // No cutting of corners.
+        if (du && dv && !(open(spot(cell + du)) && open(spot(cell + dv * side)))) continue;
+        from[other] = cell;
+        length[other] = length[cell] + step * Math.hypot(du, dv);
+        queue.push(other);
+      }
+    }
+    return null;
   }
 
   crowded(u, v) {

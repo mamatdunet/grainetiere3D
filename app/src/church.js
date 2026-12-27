@@ -62,6 +62,7 @@ export class Church {
     this.drawn = mesh([material(CHURCH_VERTEX, CHURCH_FRAGMENT, { ...box, enduit: { value: plaster }, granit: { value: granite } })]);
     this.caster = mesh([material(CHURCH_VERTEX, DEPTH_ONLY, box)]);
     this.parts = plan.parts;
+    this.granite = granite;
 
     // After two maps for walking about, that this viewer has no use for.
     const [west, south, columns, rows] = plan.g;

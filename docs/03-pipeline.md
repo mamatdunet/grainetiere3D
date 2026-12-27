@@ -25,12 +25,13 @@ Vue d'ensemble :
 | `fly_drone.py` | Calcule le vol en drone, sans toucher les murs | Local, Node | `drone.json` |
 | `film_drone.mjs`, `edit_film.py` | Filment le vol image par image, puis le montent avec le son | Local, Node, Playwright, ffmpeg | Deux films, hors du dépôt |
 | `split_church.mjs` | Range l'abbaye reconstituée par bâtiment et ajoute un muret entre le sol des galeries et le terrain actuel, une fois à chaque nouvel export | Local | `color/eglise.bin`, `eglise.json` |
-| `add_rebuilt.mjs` | Ajoute à l'abbaye reconstituée ce que bâtit `walls/` : aile ouest, angle des galeries, toit de Saint-Benoît, chambre des cloches ; après `split_church.mjs` | Local | `color/eglise.bin`, `eglise.json` |
+| `add_rebuilt.mjs` | Ajoute à l'abbaye reconstituée ce que bâtit `walls/` : aile ouest, angle des galeries, toit de Saint-Benoît, chambre des cloches, aménagement ancien des deux salles ; après `split_church.mjs` | Local | `color/eglise.bin`, `eglise.json` |
 | `life/` | Fabrique les habitants de l'abbaye reconstituée. Voir [`life/README.md`](../pipeline/life/README.md) | Local | `color/gens.bin`, `gens.json`, `peaux.webp` |
 | `make_dialogues.py` | Enregistre les réponses des habitants (Eleven v4). Sans `--record`, compte seulement les caractères | Local | `dialogues/*.mp3` |
 | `make_voice.py` | Enregistre la voix off et la cale sur le parcours | Local | `voice/*.mp3` |
 | `make_photos.py` | Recadre et réduit les photos | Local | `photos/*.jpg`, `photos.json` |
 | `make_captions.py` | Date les sous-titres, les chiffres et les photos sur la voix | Local | `captions.json` |
+| `trees/` | Remplace les arbres et les haies de feuilles isolées par de vrais arbres ; voir [`trees/README.md`](../pipeline/trees/README.md) | Local | `color/arbres*`, `feuilles.webp`, `ecorce.jpg`, `scene.bin`, `scene.json` |
 | `clean_color.py` | Nettoie le modèle en couleurs | Local | `color/scene.bin`, `color/scene.json` |
 | `minimap_color.mjs` | Dessine les deux plans isométriques à partir du modèle en couleurs du site | Local | Images de travail |
 | `minimap_cut.py` | Découpe ces images au bord du terrain | Local | `minimap-today.webp`, `minimap-rebuilt.webp`, `minimap.json` |

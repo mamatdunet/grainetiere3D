@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
 import {
-  COMMON, DEPTH_ONLY, FINE_LEAF_VERTEX, GLASS_FRAGMENT, GRASS_FRAGMENT, GRASS_VERTEX, LEAF_FRAGMENT, LEAF_VERTEX, ROOM_FRAGMENT, ROOM_VERTEX, RUINS_DEPTH, SKY_FRAGMENT, SKY_VERTEX,
+  COMMON, DEPTH_ONLY, FINE_LEAF_VERTEX, GLASS_FRAGMENT, GRASS_FRAGMENT, GRASS_VERTEX, GROWN_DEPTH, GROWN_FRAGMENT, GROWN_VERTEX, LEAF_FRAGMENT, LEAF_VERTEX, ROOM_FRAGMENT, ROOM_VERTEX, RUINS_DEPTH, SKY_FRAGMENT, SKY_VERTEX,
   SURFACE_FRAGMENT, SURFACE_VERTEX, TREE_FRAGMENT, TREE_VERTEX,
 } from './color-shaders.js';
 import { Church } from './church.js';
@@ -34,7 +34,7 @@ const DIM_PLACES = [
   { low: [-34.9, -19.9, 1.32], high: [-27.1, -12.1, 5.4], exposure: 2.6, name: 'tour_abbe' },
   { low: [-34.9, -19.9, 5.4], high: [-27.1, -12.1, 9], exposure: 2.6, name: 'tour_sommet' },
 ];
-const CHURCH_EXPOSURE = { choir: 9, nave: 9, galleries: 3.4, refectory: 17, corner: 1.8, store: 11, guests: 9, way: 4, kitchen: 9, belfry: 0.95 };
+const CHURCH_EXPOSURE = { dayroom: 9, choir: 9, nave: 9, galleries: 3.4, refectory: 17, corner: 1.8, store: 11, guests: 9, way: 4, kitchen: 9, belfry: 0.95 };
 // The abbey's own axes, turned from those of the survey.
 const ABBEY_TURN = -0.3316;
 // The rooms: vertices of 12 bytes, u16 position ×3, padding, u16 place in the photographs ×2.
@@ -65,6 +65,9 @@ const DETAILS = {
 };
 // Small leaves in place of each one, and blades of grass, for the finest picture.
 const FINES = 3;
+// How much of their leaves the trees keep on a phone.
+const PHONE_LEAVES = 0.55;
+const TREE_BYTES = 16;
 const GRASS = { light: [26_000, 11], usual: [95_000, 17], fine: [230_000, 23] };
 const pause = () => new Promise((resolve) => { setTimeout(resolve, 0); });
 
@@ -210,6 +213,9 @@ export class ColorScene {
     };
     this.picture = (name) => picture(name, true);
     const model = open('scene.bin');
+    const trees = Promise.all([open('arbres.bin').then((response) => response.arrayBuffer()), ...['arbres.json', 'arbres-places.json'].map((name) => open(name).then((response) => response.json())),
+      picture('feuilles.webp', true), picture('ecorce.jpg', true)]);
+    trees.catch(() => {});
     // Refused while the rest is on its way: told below, where it is waited for.
     model.catch(() => {});
     let [ground, murs, pierre] = await Promise.all([
@@ -255,6 +261,7 @@ export class ColorScene {
       gens: { value: 0 },
       murs: { value: murs },
       pierre: { value: pierre },
+      granit: { value: noMask },
       mursT: { value: new THREE.Vector2(...plan.murs.size) },
       faces: { value: Array.from({ length: MAX_FACES * 2 }, (_, k) => new THREE.Vector4(...(plan.murs.faces[k >> 1]?.slice((k & 1) * 4, (k & 1) * 4 + 4) ?? [0, 0, 0, 0]))) },
     };
@@ -316,6 +323,8 @@ export class ColorScene {
     ground = null;
     if (this.light) forgetPlaces();
     await pause();
+    await this.addTrees(await trees, place, material);
+    await pause();
     this.addDistantTrees(place, material);
     place(new THREE.IcosahedronGeometry(10, 2), material(SKY_VERTEX, SKY_FRAGMENT, {}, {}, { depthWrite: false, depthFunc: THREE.LessEqualDepth }), null, false);
     this.scene.children.at(-1).renderOrder = 9;
@@ -349,6 +358,7 @@ export class ColorScene {
     // Made ready now, so that nothing stops when it rises.
     await this.renderer.compileAsync(church.drawn, this.camera, this.scene);
     this.uniforms.masque.value = church.mask;
+    this.uniforms.granit.value = church.granite;
     this.lens = new Lens(this.renderer, this.uniforms, !this.light);
     this.lens.compile();
     this.church = church;
@@ -379,6 +389,8 @@ export class ColorScene {
       if (standing) scene.add(mesh);
       else scene.remove(mesh);
     }
+    this.clearWalls();
+    this.dig();
     this.castShadows();
     this.lastDraw = 0;
   }
@@ -400,6 +412,12 @@ export class ColorScene {
     this.plans = new Map(Object.entries(COLOR_ROOMS)
       .map(([place, file]) => [place, every.find(({ f }) => f === file)])
       .filter(([, plan]) => plan && FILES[`./color/${plan.f}.bin`]));
+    this.dig();
+  }
+
+  // Whether a room is only of today: in the rebuilt abbey, another stands in its place (see pipeline/walls/rooms_then.py).
+  isOfToday(place) {
+    return this.standing === 'all' && Boolean(this.plans?.get(place)?.aujourdhui);
   }
 
   async read(name, as) {
@@ -426,6 +444,7 @@ export class ColorScene {
 
   // Whether a place has a room open on the rest: there, or, on a phone, soon to be.
   hasOpenRoom(place) {
+    if (this.isOfToday(place)) return false;
     return this.openRooms.has(place) || (this.light && Boolean(this.plans?.get(place)?.creux));
   }
 
@@ -445,7 +464,7 @@ export class ColorScene {
     const { reach, leave, closer, most } = ROOMS_NEAR;
     const near = [];
     for (const [place, plan] of this.plans) {
-      if (!plan.creux) continue;
+      if (!plan.creux || this.isOfToday(place)) continue;
       const there = this.openRooms.has(place);
       const distance = away(plan, eye);
       const wanted = Math.min(distance, next ? away(plan, next) + 0.1 : Infinity);
@@ -496,12 +515,13 @@ export class ColorScene {
     sendPicture(this.renderer, map);
     // The photographs already hold the light of the room.
     const mesh = new THREE.Mesh(geometry, expo
-      ? this.material(ROOM_VERTEX, ROOM_FRAGMENT, { photos: { value: map }, expoP: { value: expo }, sombre: { value: plan.sombre ?? 9 } })
+      ? this.material(ROOM_VERTEX, ROOM_FRAGMENT, { photos: { value: map }, expoP: { value: expo }, sombre: { value: plan.sombre ?? 9 }, ...(plan.nu && { nu: { value: plan.nu.flat() } }) }, plan.nu && { NU: plan.nu.length })
       : new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide, toneMapped: false }));
     mesh.position.set(...plan.lo);
     mesh.scale.set(...plan.sp);
     mesh.frustumCulled = false;
     mesh.userData.photos = map;
+    mesh.userData.today = Boolean(plan.aujourdhui);
     return mesh;
   }
 
@@ -518,24 +538,25 @@ export class ColorScene {
     this.rooms.set(place, { scene, plan });
   }
 
-  // Put in its place among the rest, less what the big model has there. plan.creux: boxes given by their middle, half
+  // plan.creux: boxes given by their middle, half
   // their size, and how much u and v lean on each other, along the abbey's axes; or round, by its radius.
+  hollowsOf(boxes) {
+    const back = new THREE.Matrix4().makeRotationZ(-ABBEY_TURN);
+    return boxes.map(({ at: [u, v, z], half: [a, b, h], lean: [k, l] = [0, 0], round = false }) => new THREE.Matrix4().set(
+      1 / a, -k / a, 0, (k * v - u) / a,
+      -l / b, 1 / b, 0, (l * u - v) / b,
+      0, 0, 1 / h, -z / h,
+      0, 0, 0, round ? 1 : 0,
+    ).multiply(back));
+  }
+
+  // Put in its place among the rest, less what the big model has there.
   openRoom(place, plan, mesh) {
-    const turn = new THREE.Matrix4().makeRotationZ(ABBEY_TURN);
-    const hollows = [];
-    for (const { at: [u, v, z], half: [a, b, h], lean: [k, l] = [0, 0], round = false } of plan.creux) {
-      hollows.push(new THREE.Matrix4().set(
-        1 / a, -k / a, 0, (k * v - u) / a,
-        -l / b, 1 / b, 0, (l * u - v) / b,
-        0, 0, 1 / h, -z / h,
-        0, 0, 0, round ? 1 : 0,
-      ).multiply(turn.clone().invert()));
-    }
     const turned = new THREE.Group();
     turned.rotation.z = ABBEY_TURN;
     turned.add(mesh);
     this.scene.add(turned);
-    this.openRooms.set(place, { ...plan, group: turned, hollows });
+    this.openRooms.set(place, { ...plan, group: turned, hollows: this.hollowsOf(plan.creux) });
     this.dig();
   }
 
@@ -543,7 +564,10 @@ export class ColorScene {
   dig() {
     const { creux, creuxN } = this.uniforms;
     creuxN.value = 0;
-    for (const { hollows } of this.openRooms.values()) for (const hollow of hollows) creux.value[creuxN.value++].copy(hollow);
+    const take = (hollows) => { for (const hollow of hollows) creux.value[creuxN.value++].copy(hollow); };
+    for (const [place, { hollows }] of this.openRooms) if (!this.isOfToday(place)) take(hollows);
+    // What the laser saw in a room of today goes as well when an older one stands there, loaded or not.
+    for (const [place, { creuxAncien }] of this.plans ?? []) if (creuxAncien && this.isOfToday(place)) take(this.hollowsOf(creuxAncien));
   }
 
   // Shown alone, a room makes no sense from outside its walls.
@@ -557,8 +581,43 @@ export class ColorScene {
   }
 
   // One triangle for each leaf.
+  // Whole trees, each kind drawn as many times as it stands (see pipeline/trees).
+  async addTrees([data, kinds, places, feuilles, ecorce], place, material) {
+    this.leafPictures = { feuilles: { value: feuilles }, ecorce: { value: ecorce } };
+    this.climbing = places.grimpe;
+    for (const [name, plan] of Object.entries(kinds)) {
+      const mine = places.arbres[name];
+      if (!mine) continue;
+      const slice = ([start, length]) => new Uint8Array(data, start, length);
+      const attribute = sendVertices(this.renderer, unpackVertices(plan.v, TREE_BYTES, slice(plan.vb)), TREE_BYTES);
+      const geometry = new THREE.InstancedBufferGeometry();
+      geometry.setAttribute('pos', attribute('u16', 3, 0, true));
+      geometry.setAttribute('uv', attribute('u16', 2, 3, true));
+      geometry.setAttribute('nor', attribute('i8', 3, 10, true));
+      geometry.setAttribute('vu', attribute('u8', 2, 13, false));
+      const each = (size, values) => new THREE.InstancedBufferAttribute(new Float32Array(mine.flatMap(values)), size);
+      geometry.setAttribute('pied', each(4, ([x, y, z, , , , , , turn]) => [x, y, z, turn]));
+      geometry.setAttribute('pied2', each(4, ([, , , x, y, z, wide]) => [x, y, z, wide]));
+      geometry.setAttribute('taille', each(1, ([, , , , , , , tall]) => [tall]));
+      geometry.instanceCount = mine.length;
+      geometry.setIndex(unpackIndex(this.renderer, plan.i, plan.v, slice(plan.ib)));
+      // The leaves come after the wood, in no order: fewer of them still make a whole crown.
+      if (this.light) geometry.setDrawRange(0, plan.wood + Math.floor(((plan.i - plan.wood) / 6) * PHONE_LEAVES) * 6);
+      const own = { ...this.leafPictures, feuille: { value: plan.leaf }, lo: { value: new THREE.Vector3(...plan.lo) }, sp: { value: new THREE.Vector3(...plan.sp) } };
+      place(geometry, material(GROWN_VERTEX, GROWN_FRAGMENT, own), material(GROWN_VERTEX, GROWN_DEPTH, own), false);
+      await pause();
+    }
+  }
+
+  // The rebuilt abbey is kept up: nothing grows on its walls.
+  clearWalls() {
+    const bare = this.standing === 'all' ? this.climbing ?? 0 : 0;
+    for (const { geometry, total, copies } of this.leafy) geometry.instanceCount = total - bare * copies;
+  }
+
   addLeaves(plan, packed, place, material, box) {
     const count = plan.leaves;
+    this.leafy = [];
     const sent = sendVertices(this.renderer, unpackVertices(count, LEAF_BYTES, packed), LEAF_BYTES, { instanced: true });
     const foliage = (attribute, instances) => {
       const geometry = new THREE.InstancedBufferGeometry();
@@ -570,6 +629,7 @@ export class ColorScene {
       geometry.setAttribute('alb', attribute('u8', 3, 13, true));
       geometry.setAttribute('amb', attribute('u8', 3, 16, true));
       geometry.instanceCount = instances;
+      this.leafy.push({ geometry, total: instances, copies: instances / count });
       return geometry;
     };
     place(foliage(sent, count), material(LEAF_VERTEX, LEAF_FRAGMENT, box), material(LEAF_VERTEX, DEPTH_ONLY, box, { OMBRE: 1 }), false);
@@ -582,6 +642,7 @@ export class ColorScene {
         sprays = new THREE.Mesh(foliage(sent.repeated(FINES), count * FINES), material(FINE_LEAF_VERTEX, LEAF_FRAGMENT, box, { FINES }));
         sprays.frustumCulled = false;
         this.scene.add(sprays);
+        this.clearWalls();
       }
       usual.visible = !fine;
       if (sprays) sprays.visible = fine;
@@ -684,7 +745,7 @@ export class ColorScene {
     }
     const shapes = 3;
     const triangles = 420;
-    const crowded = material(TREE_VERTEX, TREE_FRAGMENT);
+    const crowded = material(TREE_VERTEX, TREE_FRAGMENT, { feuilles: this.leafPictures.feuilles });
     for (let shape = 0; shape < shapes; shape++) {
       const clumps = Array.from({ length: 24 }, () => {
         const angle = random() * 6.28;
@@ -699,7 +760,7 @@ export class ColorScene {
         const away = direction().multiplyScalar(clump[3] * (0.6 + random() * 0.4));
         const along = direction();
         const across = new THREE.Vector3().crossVectors(along, direction()).normalize();
-        const size = 1.6 * (0.7 + random() * 0.6);
+        const size = 2.7 * (0.7 + random() * 0.6);
         const center = new THREE.Vector3(clump[0] + away.x, clump[1] + away.y, clump[2] + away.z * 0.8);
         [[-1, 0], [0.7, 0.8], [0.7, -0.8]].forEach(([a, b], corner) => {
           center.clone().addScaledVector(along, a * size).addScaledVector(across, b * size).toArray(positions, i * 9 + corner * 3);
@@ -734,6 +795,7 @@ export class ColorScene {
     if (room) return CHURCH_EXPOSURE[room.name];
     const spot = [x * Math.cos(ABBEY_TURN) + y * Math.sin(ABBEY_TURN), y * Math.cos(ABBEY_TURN) - x * Math.sin(ABBEY_TURN), z];
     const dim = DIM_PLACES.find(({ low, high }) => spot.every((at, k) => at > low[k] && at < high[k]));
+    if (dim && this.isOfToday(dim.name)) return CHURCH_EXPOSURE.dayroom;
     if (dim) return this.openRooms.get(dim.name)?.expo ?? dim.exposure;
     if (z - this.onGround(this.heights, 1, 0, x, y) > ABOVE_GROUND) return EXPOSURE_ABOVE;
     const light = 2 * (this.onGround(this.tint, 4, 1, x, y) / 255) ** 2;
@@ -773,6 +835,7 @@ export class ColorScene {
     // The rebuilt refectory stands where the shop is.
     const shop = this.openRooms.get('boutique');
     if (shop) shop.group.visible = this.standing !== 'refectory' && this.standing !== 'all';
+    for (const { group } of this.openRooms.values()) group.traverse((mesh) => { if (mesh.userData.today) mesh.visible = this.standing !== 'all'; });
     uniforms.pas0.value = (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)) / h;
     // Under the lower sun, that strikes the walls full in the face, a little less light outside.
     const seen = this.wantedExposure(camera.position);

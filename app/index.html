@@ -68,16 +68,20 @@
         <h2 id="menu-title">Menu</h2>
         <button id="menu-close" class="icon" aria-label="Fermer le menu" title="Fermer le menu">×</button>
       </div>
-      <div class="menu-group">
-        <h3>Changer de visite</h3>
-        <div class="visits" id="visits">
+      <div class="menu-group visits" id="visits">
+        <section class="abbey">
+          <h3>L’abbaye d’aujourd’hui</h3>
           <button id="tour"><strong>Visite guidée</strong><span id="tour-note"></span></button>
-          <button id="free-open"><strong>Explorer librement</strong><span>L’abbaye d’aujourd’hui</span></button>
-          <button id="visit-whole" class="of-rebuilt" hidden><strong>Abbaye reconstruite</strong><span>Une interprétation</span></button>
-          <button id="monk-open" class="of-rebuilt" hidden><strong>Dans la peau d’un moine</strong><span>Parler aux habitants</span></button>
-          <button id="drone" hidden><strong>Vol en drone</strong><span>Trois minutes de vol</span></button>
-          <button id="vr-open" hidden><strong>Dans le casque</strong><span>En réalité virtuelle</span></button>
-        </div>
+          <button id="drone" hidden><strong>Vol en drone</strong></button>
+          <button id="free-open"><strong>Exploration libre</strong></button>
+          <button id="vr-open" hidden><strong>Dans le casque</strong></button>
+        </section>
+        <section class="abbey of-rebuilt" id="visits-rebuilt" hidden>
+          <h3>L’abbaye reconstruite</h3>
+          <button id="monk-open"><strong>Dans la peau d’un moine</strong><span>Parler aux habitants</span></button>
+          <button id="drone-rebuilt"><strong>Vol en drone</strong></button>
+          <button id="visit-whole"><strong>Exploration libre</strong></button>
+        </section>
       </div>
       <div class="menu-group on-foot">
         <h3>Son et textes</h3>
@@ -206,7 +210,7 @@
       </div>
       <div class="panel cockpit-bar">
         <div class="cockpit-time">
-          <div class="cockpit-laps"><button id="lap-today" title="Au début du vol d’aujourd’hui">Aujourd’hui</button><button id="lap-rebuilt" title="Au début du vol dans l’abbaye reconstruite">Reconstruite</button></div>
+          <strong class="cockpit-lap" id="drone-lap"></strong>
           <input id="drone-seek" type="range" min="0" step="0.1" value="0" aria-label="Avancer ou reculer dans le vol" title="Glissez pour avancer ou reculer (flèches ← et →)" />
           <output id="drone-clock" aria-live="off"></output>
         </div>
@@ -231,7 +235,7 @@
           <div class="monk-choices" id="monk-choices"></div>
         </div>
         <div class="monk-dialog" id="monk-people" role="dialog" aria-labelledby="monk-people-title" hidden>
-          <h2 id="monk-people-title">Qui rencontrer ?</h2>
+          <h2 id="monk-people-title">Qui rencontrer&nbsp;?</h2>
           <button id="monk-people-close" class="icon" aria-label="Fermer la liste" title="Fermer la liste">×</button>
           <p>Personnages et paroles sont inventés. Choisissez quelqu’un pour vous rendre auprès de lui.</p>
           <div class="monk-choices" id="monk-people-list"></div>
@@ -239,12 +243,20 @@
         <div class="monk-bar">
           <span class="monk-place" id="monk-place"></span>
           <button id="monk-menu" class="menu-toggle" aria-controls="menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg><span>Menu</span></button>
-          <button id="monk-meet" aria-expanded="false" aria-controls="monk-people">Qui rencontrer ?</button>
+          <button id="monk-meet" aria-expanded="false" aria-controls="monk-people">Qui rencontrer&nbsp;?</button>
           <button id="monk-sound" aria-pressed="true" title="Les voix et les pas">Son</button>
           <button id="monk-quit" title="Rester ici et se promener librement">Quitter</button>
         </div>
       </div>
       <div class="monk-stick" id="monk-stick" aria-hidden="true"><i id="monk-knob"></i></div>
+    </section>
+
+    <!-- At the end of a visit: what to see next (see showEnding in main.js). -->
+    <section class="panel ending" id="ending" role="dialog" aria-labelledby="ending-title" aria-describedby="ending-text" hidden>
+      <button id="ending-close" class="icon" aria-label="Fermer" title="Fermer">×</button>
+      <h2 id="ending-title"></h2>
+      <p id="ending-text"></p>
+      <div class="ending-choices" id="ending-choices"></div>
     </section>
 
     <p class="color-note" id="color-note" role="status" hidden></p>
@@ -269,6 +281,8 @@
         </div>
         <dt>Habitants de l'abbaye reconstruite</dt>
         <dd>Personnages inventés. Visages, mains et peaux tirés de <a href="https://static.makehumancommunity.org" target="_blank" rel="noopener">MakeHuman</a>, licence CC0.</dd>
+        <dt>Arbres et haies</dt>
+        <dd>Générés avec <a href="https://github.com/dgreenheck/ez-tree" target="_blank" rel="noopener">EZ-Tree</a> de Daniel Greenheck, licence MIT. Écorce de <a href="https://polyhaven.com/a/bark_brown_02" target="_blank" rel="noopener">Poly Haven</a>, licence CC0. Place et taille d'après le laser, espèces supposées.</dd>
         <dt>Bruits de pas</dt>
         <dd>D'après des enregistrements de <a href="https://kenney.nl" target="_blank" rel="noopener">Kenney</a>, licence CC0.</dd>
         <dt>Textes des lieux</dt>
@@ -301,21 +315,30 @@
       <div class="card" role="dialog" aria-labelledby="welcome-title">
         <h2 id="welcome-title">Bienvenue à l'abbaye de la Grainetière</h2>
         <div class="welcome-step">
-          <p>Comment voulez-vous la découvrir ? Le bouton Menu permet d'en changer à tout moment.</p>
+          <p>Deux abbayes à découvrir : celle qui est debout, et celle d'autrefois. Le bouton Menu mène de l'une à l'autre.</p>
           <div class="prepare" id="prepare" hidden>
             <p id="prepare-text"></p>
             <div class="tour-track" id="prepare-track" hidden><div id="prepare-fill"></div></div>
             <button id="prepare-start" class="primary" hidden></button>
             <button id="prepare-clear" hidden>Effacer les données téléchargées</button>
           </div>
-          <button id="enter-guided" class="primary choice"><strong>▶ Visite guidée</strong><span id="guided-note"></span></button>
-          <button id="enter-beginning" class="choice" hidden><strong>Depuis le début</strong><span>La visite guidée complète, dès les abords de l'abbaye.</span></button>
-          <div class="choices">
-            <button id="enter-free" class="choice"><strong>Explorer librement</strong><span>L’abbaye d’aujourd’hui, à votre rythme.</span></button>
-            <button id="enter-whole" class="choice of-rebuilt" hidden><strong>Abbaye reconstruite</strong><span>Telle qu’elle a pu être : une interprétation.</span></button>
-            <button id="enter-monk" class="choice of-rebuilt" hidden><strong>Dans la peau d’un moine</strong><span>Marchez et parlez avec les habitants.</span></button>
-            <button id="enter-drone" class="choice" hidden><strong>Vol en drone</strong><span>Trois minutes : aujourd’hui, puis reconstruite.</span></button>
-            <button id="enter-headset" class="choice" hidden><strong>Dans le casque</strong><span>La visite guidée en réalité virtuelle.</span></button>
+          <div class="abbeys">
+            <section class="abbey" aria-labelledby="enter-today-title">
+              <h3 id="enter-today-title">L’abbaye d’aujourd’hui</h3>
+              <p>Les vestiges, relevés au laser.</p>
+              <button id="enter-guided" class="primary choice"><strong>▶ Visite guidée</strong><span id="guided-note"></span></button>
+              <button id="enter-beginning" class="choice" hidden><strong>Depuis le début</strong><span>La visite guidée complète.</span></button>
+              <button id="enter-drone" class="choice" hidden><strong>Vol en drone</strong><span>Une minute et demie de vol.</span></button>
+              <button id="enter-free" class="choice"><strong>Exploration libre</strong><span>À votre rythme.</span></button>
+              <button id="enter-headset" class="choice" hidden><strong>Dans le casque</strong><span>La visite guidée en réalité virtuelle.</span></button>
+            </section>
+            <section class="abbey of-rebuilt" id="enter-rebuilt" aria-labelledby="enter-rebuilt-title" hidden>
+              <h3 id="enter-rebuilt-title">L’abbaye reconstruite</h3>
+              <p>Telle qu’elle a pu être : une interprétation.</p>
+              <button id="enter-monk" class="choice"><strong>Dans la peau d’un moine</strong><span>Marchez et parlez avec les habitants.</span></button>
+              <button id="enter-drone-rebuilt" class="choice"><strong>Vol en drone</strong><span>Deux minutes de vol.</span></button>
+              <button id="enter-whole" class="choice"><strong>Exploration libre</strong><span>À votre rythme.</span></button>
+            </section>
           </div>
           <div class="welcome-links">
             <button id="welcome-credits" class="credits-link">Crédits et contact</button>

@@ -252,7 +252,7 @@ Si le navigateur refuse son espace de stockage (navigation privée, cache abîm�
 
 ### Accueil
 
-Un clic suffit : « Visite guidée » en premier, en couleurs, avec la voix et sans musique, puis les autres visites en plus petit. Le reste se règle ensuite dans le menu. Ce clic sert aussi à autoriser le son, ce que les navigateurs exigent. Avec un casque, un bouton de plus ouvre la visite dedans.
+Deux colonnes, une par abbaye : « L’abbaye d’aujourd’hui » (visite guidée, vol en drone, exploration libre) et, en bleu, « L’abbaye reconstruite » (dans la peau d’un moine, vol en drone, exploration libre). Un clic suffit. La visite guidée démarre en couleurs, avec la voix et sans musique. Le reste se règle ensuite dans le menu. Ce clic sert aussi à autoriser le son, ce que les navigateurs exigent. Avec un casque, un bouton de plus ouvre la visite dedans.
 
 La visite guidée attend les couleurs 10 s au plus (`COLOR_HEAD_START`), pour que le vol d'ouverture se fasse en couleurs. Un visiteur qui se déplace entre-temps n'est pas interrompu.
 
@@ -275,6 +275,8 @@ Deux règles, les mêmes sur ordinateur et sur téléphone :
 - **La barre (`#bar`)** ne montre que ce qui sert à la visite en cours. Pendant la visite guidée : pause, avancement, lieu précédent et suivant. En exploration libre : « Aujourd'hui » ou « Reconstruite », et « Se rendre à ». La classe `touring` de la page choisit.
 - **Le menu (`#menu`)** contient tout le reste, en trois groupes : changer de visite, son et textes, image et vitesse. C'est un panneau au-dessus de son bouton sur ordinateur, une feuille en bas de l'écran sur téléphone. Il se ferme par la croix, Échap ou un clic dans l'image.
 
+Les visites y sont rangées comme à l’accueil, en deux sections, une par abbaye. « Se rendre à » ne liste que les lieux de l’abbaye affichée (`listPlaces`).
+
 Le même bouton « Menu » ouvre le même menu pendant le vol en drone et dans la peau du moine. Il n'y propose que les visites, car ces modes ont leurs propres boutons. La visite en cours est marquée (`aria-current`).
 
 Les réglages en oui ou non sont des interrupteurs (`.switch`) : leur nom ne change jamais, seul leur état change (`aria-pressed`).
@@ -290,7 +292,7 @@ Les réglages en oui ou non sont des interrupteurs (`.switch`) : leur nom ne cha
 
 | Dans le menu | Fonction |
 | --- | --- |
-| `#visits` | Visite guidée, exploration libre, abbaye reconstruite, moine, drone, casque |
+| `#visits` | Aujourd’hui : visite guidée, drone, exploration libre, casque. Reconstruite (`#visits-rebuilt`) : moine, drone, exploration libre |
 | `#voice`, `#subtitles-toggle` | Voix off et sous-titres |
 | `#mute`, `#music-tools` | Musique. Le morceau et le volume apparaissent quand elle joue, sauf sur un écran tactile |
 | `#story-toggle` | Explications : texte court, texte détaillé à la demande. Le texte détaillé suspend la visite |
@@ -301,6 +303,10 @@ Les réglages en oui ou non sont des interrupteurs (`.switch`) : leur nom ne cha
 | `#guide-open`, `#menu-open`, `#credits-open` | Aide, accueil, crédits |
 
 Sur un écran étroit, tablette droite comprise, l'avancement ou « Se rendre à » occupe sa propre ligne, au-dessus des boutons.
+
+### La fin de chaque visite : `showEnding`
+
+À la fin de la visite guidée ou d'un vol, et quand on quitte le moine, la carte `#ending` propose d'abord la visite équivalente de l'autre abbaye, puis les autres choix (`endTour`, `endFlight`, `endWalk`). Si les couleurs manquent, rien de l'abbaye reconstruite n'est proposé.
 
 ### Profils (`PROFILES`)
 
@@ -357,16 +363,17 @@ Lecture dans un ordre aléatoire, à la suite. Le volume passe par un `GainNode`
 Un second modèle, en triangles, remplace les points par défaut. Le bouton « En couleurs » ramène aux points, et ce choix est retenu. Il partage le repère du relevé : le parcours, la voix et le plan ne changent pas.
 
 - **Où :** les 15 lieux de `COLOR_PLACES` ([`color-files.js`](../app/src/color-files.js)), la vue d'ensemble et les salles de `COLOR_ROOMS` : la boutique, la salle Saint-Benoît, la salle capitulaire et les trois niveaux de la tour de l'abbé. Ailleurs, le modèle est sombre et troué, et la visite revient aux points. Le casque et l'outil de nettoyage gardent toujours les points.
-- **Salles ouvertes** (salle Saint-Benoît, boutique, salle capitulaire, passage aux champs, tour) : leur modèle, habillé avec des photos, prend place dans le grand (`openRoom`), qui s'efface dans les `creux` donnés par `salles.json` (seize au plus, `MAX_HOLES`). On les voit donc aussi depuis le cloître, par les portes ouvertes, et en drone. Leur mobilier, comme l'entrée de la boutique, est un modèle à part (`avec` dans `salles.json`), ajouté juste après la salle. Leurs couleurs sont remises à la lumière de l'instant par `ROOM_FRAGMENT`. La boutique s'efface quand le grand réfectoire reconstitué, qui occupe la même place, est debout. Une salle ouverte dont les fichiers manquent reste en points.
+- **Salles ouvertes** (salle Saint-Benoît, boutique, salle capitulaire, passage aux champs, tour) : leur modèle, habillé avec des photos, prend place dans le grand (`openRoom`), qui s'efface dans les `creux` donnés par `salles.json` (seize au plus, `MAX_HOLES`). On les voit donc aussi depuis le cloître, par les portes ouvertes, et en drone. Leur mobilier, comme l'entrée de la boutique, est un modèle à part (`avec` dans `salles.json`), ajouté juste après la salle. Leurs couleurs sont remises à la lumière de l'instant par `ROOM_FRAGMENT`. La boutique s'efface quand le grand réfectoire reconstitué, qui occupe la même place, est debout. Une salle ouverte dont les fichiers manquent reste en points. Ce qui porte `aujourdhui` dans `salles.json` (la salle Saint-Benoît et le mobilier de la salle capitulaire) s’efface dans l’abbaye reconstruite (`isOfToday`), où un aménagement ancien le remplace ; `creuxAncien` dit alors ce que le grand modèle doit y perdre, et `nu`, les endroits des murs où la pierre recouvre icônes et tableaux.
 - **Salles fermées** : une salle sans `creux` s'affiche seule, sans éclairage calculé. Il n'y en a plus, mais le code le permet encore.
 - **Murs droits :** les façades sont des plans calés sur le laser, habillés d'une image de leurs vraies pierres, `murs.jpg` (une vignette par mur, `murs` dans `scene.json`, réduite de moitié sur écran tactile). Les autres pierres prennent `pierre.jpg`, un échantillon répété. Matières : à partir de 10, le numéro du mur ; 8 et 9, le bois et la pierre taillée des portes, qui restent dans les `creux`.
 - **Verre :** les parties `verre*` de `scene.json`, transparentes et sans ombre (`GLASS_FRAGMENT`) : une teinte légère, un reflet pâle en biais et le ciel vu de côté. Pas de barres dans les vitres de la salle capitulaire, de la salle Saint-Benoît et de la boutique : il n'y en a pas sur place.
 - **Passage :** `watchColor`, dans `main.js`, décide à chaque image. Le changement tombe sous le fondu de la visite guidée quand il y en a un, sinon il a son propre fondu.
-- **Chargement :** 40 Mo, téléchargés après le clic d'accueil, sauf si le visiteur était revenu aux points. Si le modèle tarde, la visite commence dans les points et passe aux couleurs quand le modèle est prêt. En cas d'échec, elle continue dans les points avec un message. Les parties reconstituées suivent, puis les salles ; tant que l'une manque, elle reste en points.
+- **Chargement :** environ 40 Mo, téléchargés après le clic d'accueil, sauf si le visiteur était revenu aux points. Si le modèle tarde, la visite commence dans les points et passe aux couleurs quand le modèle est prêt. En cas d'échec, elle continue dans les points avec un message. Les parties reconstituées suivent, puis les salles ; tant que l'une manque, elle reste en points.
 - **Abbaye reconstruite :** `lens.js` reprend l'image une fois dessinée : ombre douce là où les choses se touchent, rayons de soleil dans la nef, le chœur et le réfectoire, halo autour des clartés, contraste, et rebouchage des fentes entre deux morceaux. Sur téléphone et en qualité « Fluide », ni ombre douce ni rayons. Le relief des pierres, des carreaux et du bois est calculé dans `color-shaders.js` (`RELIEF`).
 - **Soleil de l'abbaye reconstruite :** celui du 28 septembre à 15 h (`AUTUMN_LIGHT`), 39° de hauteur, qui entre par les grandes fenêtres du sud. La lumière intérieure enregistrée par `lightbake.py` garde le soleil d'été.
 - **Soleil fixe de l'abbaye d'aujourd'hui :** celui du jour d'été par défaut, dont les ombres sont calculées une fois au chargement. La lumière du ciel est enregistrée dans le modèle ; `CIEL` et `FOND`, dans `color-shaders.js`, règlent la clarté des ombres. Le panneau de réglages, qui n'agit que sur les points, est masqué en couleurs.
 - **Qualité (`DETAILS`, `setDetail`) :** « Fluide » dessine moins de pixels. « Auto » en retire quand l'image saccade et en rend quand elle est à l'aise, sans remonter au-dessus de ce que la machine n'a pas tenu. « Haute » suit la finesse de l'écran et dessine 1,5 fois plus de pixels dans chaque sens, au plus 9 millions, remplace chaque feuille par trois plus petites et épaissit l'herbe ; rien n'est retiré, sauf si l'image devient inutilisable, auquel cas retour à « Auto » avec un message. Le choix n'est pas proposé sur écran tactile.
+- **Arbres et haies :** de vrais arbres, avec tronc et branches, faits avec EZ-Tree (`addTrees`, `pipeline/trees`). Chaque modèle est répété à la place et à la taille mesurées par le laser. Il ne reste de feuilles isolées qu’au ras du sol et sur les murs, et celles des murs disparaissent dans l’abbaye reconstruite (`clearWalls`). Un téléphone n’en dessine que 55 % (`PHONE_LEAVES`).
 - **Fichiers absents :** sans les trois fichiers de `app/src/color/`, le bouton n'apparaît pas.
 
 ### Ses habitants : `people.js`
@@ -385,7 +392,7 @@ Un second modèle, en triangles, remplace les points par défaut. Le bouton « E
 Une marche à hauteur d'homme (1,60 m) dans l'abbaye reconstituée. Le module et sa carte (`marche.bin`, 400 Ko) ne se chargent qu'avec ce mode.
 
 - **Marcher :** Z, Q, S, D ou ↑ ↓, Maj pour presser le pas, ← → pour tourner. Un clic dans l'image capture la souris pour tourner la tête, Échap la libère. Sur écran tactile, un rond à gauche pour marcher et un doigt pour regarder.
-- **Obstacles :** `Floor` donne la hauteur du sol tous les 10 cm, et rien là où se dresse un mur, une table ou une haie. Le moine glisse le long des obstacles et contourne les gens. Les marcheurs s'arrêtent devant lui. Les pièces privées d'aujourd'hui sont fermées.
+- **Obstacles :** `Floor` donne la hauteur du sol tous les 10 cm, et rien là où se dresse un mur, une table ou une haie. Le moine glisse le long des obstacles et contourne les gens. S’il bute contre un poteau ou manque une porte de peu, il cherche seul le court détour qui mène devant lui (`findDetour`). On sort par le portail ouest, l’église, le passage aux champs et la salle commune. Les marcheurs s'arrêtent devant lui. Le reste de l’angle sud-est et la sacristie sont fermés.
 - **Bruit des pas (`steps.js`) :** sept sols, chacun avec six bruits qui ne se répètent jamais deux fois de suite : dalles, carreaux, bois, gravier, herbe, terre du potager, paille. S'y ajoute le frottement de la coule. Le lieu répond : rien dehors, un peu dans les pièces, davantage sous les galeries et au réfectoire, longuement dans l'église. La carte donne la matière et la résonance sous chaque pas (`Floor.underfoot`). L'écho est calculé, pas mesuré sur place.
 - **Parler :** à moins de 2,70 m d'une personne en vue, un bouton « Parler à… » apparaît (touche E). 76 personnages sur 91 répondent à deux ou trois questions ou affirmations écrites, au choix (touches 1 à 4). Tous parlent de vive voix. Au réfectoire, on chuchote. Quinze se taisent et répondent d'un signe, décrit par une phrase : le chœur pendant l'office, le lecteur et quatre moines à table, celui qui prie devant l'autel.
 - **« Qui rencontrer ? » :** la liste des 76 personnages, rangée par lieu, ouverte au lieu où l'on est. Un clic mène auprès d'eux.
@@ -396,30 +403,30 @@ Une marche à hauteur d'homme (1,60 m) dans l'abbaye reconstituée. Le module et
 
 ### L'abbaye reconstituée : `church.js`
 
-Sa pierre a la teinte médiane des murs relevés et reprend leur vraie maçonnerie (`pierre.jpg`). Sous les galeries, la lumière du ciel est ramenée au même gris sur les quatre côtés.
+Sa pierre a la teinte médiane des murs relevés et reprend leur vraie maçonnerie (`pierre.jpg`). La galerie ouest et la façade est, qui sont les vraies, prennent alors le même dessin de pierre et la même clarté (`STONES`, partagé par les deux shaders). Sous les galeries, la lumière du ciel est ramenée au même gris sur les quatre côtés.
 
 
-L'église, les galeries sud, est et nord du cloître, le grand réfectoire et l'aile ouest (cellier, hôtellerie, entrée, cuisine). Une hypothèse, tirée du même projet que le modèle en couleurs et dans le même repère, sauf l'aile ouest, bâtie ici (`pipeline/walls`). Ce qui a été bâti ici : l'aile ouest et ses pièces, l'angle des galeries nord et ouest, le toit de la salle Saint-Benoît, la chambre des cloches, et, d'après un dessin de restitution de 2026, les toits pointus des deux tours rondes et l'étage de l'aile est. Le plan suit les murs relevés, les hauteurs de l'église viennent de gravures anciennes, les arcades de la galerie ouest, le reste est supposé. Une seule partie se relève à la fois, celle dont parle la voix (`choose`), sauf en drone et avec le bouton « Abbaye reconstruite » (`#whole`, et `#enter-whole` à l'accueil), qui relève tout (`all`) et laisse le visiteur s'y promener librement ; le même bouton rend les ruines.
+L'église, les galeries sud, est et nord du cloître, le grand réfectoire et l'aile ouest (cellier, hôtellerie, entrée, cuisine). S’y ajoutent la salle capitulaire vide de son mobilier actuel et la salle Saint-Benoît en salle commune chauffée. Une hypothèse, tirée du même projet que le modèle en couleurs et dans le même repère, sauf l'aile ouest, bâtie ici (`pipeline/walls`). Ce qui a été bâti ici : l'aile ouest et ses pièces, l'angle des galeries nord et ouest, le toit de la salle Saint-Benoît, la chambre des cloches, et, d'après un dessin de restitution de 2026, les toits pointus des deux tours rondes et l'étage de l'aile est. Le plan suit les murs relevés, les hauteurs de l'église viennent de gravures anciennes, les arcades de la galerie ouest, le reste est supposé. Une seule partie se relève à la fois, celle dont parle la voix (`choose`), sauf en drone et avec le bouton « Abbaye reconstruite » (`#whole`, et `#enter-whole` à l'accueil), qui relève tout (`all`) et laisse le visiteur s'y promener librement ; le même bouton rend les ruines.
 
 - **Quand :** pendant les plans marqués `church` du cloître, du grand réfectoire, de la nef et de la croisée, que le visiteur ait pris la main ou non. Elle disparaît quand la voix raconte les démolitions. Hors de la visite, on y va par « Se rendre à », groupe bleu : elle reste debout jusqu'au choix suivant ou au départ de la visite. La mention `#church-note` (`REBUILT_NOTES`) reste affichée tant qu'elle est debout, et la voix le dit aussi.
 - **Ce qui s'efface d'aujourd'hui :** au-delà du masque, des zones écrites dans les shaders : `ouest` (l'aile ouest), `angle` (la cuisine et buanderie moderne, avec les galeries), `combles` (le toit bas de Saint-Benoît) et `haut` (les toits des deux tours et de l'aile est), seulement quand tout est debout. `recule` y décale de 38 m les arbres qui cachent la façade ouest, et retire ceux qui cachent le réfectoire quand tout est debout. `gone`, `corner`, `roofs` et `heights`, dans `fly_drone.py`, répètent ces zones : les changer ensemble.
 - **Comment :** `watchChurch`, dans `main.js`, appelle `raiseChurch`. Un masque retire les ruines, les feuillages et l'herbe qu'elle recouvre, et les ombres sont recalculées.
 - **Où elle manque :** dans le relevé laser, un message la signale. Dans le casque, qui n'a pas les couleurs, la voix en parle sans la montrer.
 - **Lumière :** `roomAt` dit dans quelle pièce est la caméra, et `CHURCH_EXPOSURE` règle l'exposition.
-- **Chargement :** 9,4 Mo après les salles, puis 3,2 Mo pour les habitants. Sur téléphone, seulement quand on va les voir.
+- **Chargement :** 9,7 Mo après les salles, puis 3,2 Mo pour les habitants. Sur téléphone, seulement quand on va les voir.
 
 ### Le vol en drone : `drone.js`
 
-Un vol simulé, vu par la caméra d'un drone de course : un tour dans l'abbaye d'aujourd'hui, puis un tour dans l'abbaye reconstituée. Les deux commencent et finissent au même point, face à l'abbaye, où elle se relève. Le trajet est calculé d'avance par [`fly_drone.py`](03-pipeline.md#le-vol-en-drone--fly_dronepy).
+Deux vols simulés, vus par la caméra d'un drone de course : l’un dans l'abbaye d'aujourd'hui, l’autre dans l'abbaye reconstruite. Chacun se lance à part. Le trajet est calculé d'avance par [`fly_drone.py`](03-pipeline.md#le-vol-en-drone--fly_dronepy).
 
 - **`startDrone`, `leaveDrone`** : entrent en vol et en sortent. La visite guidée s'arrête, les panneaux s'effacent (classe `flying`), les couleurs sont activées. En quittant, on reste où est le drone, l'horizon à plat.
 - **`stepDrone`** : avance dans le tour en cours, place et penche la caméra. Le drone attend sur place tant que les couleurs ou les parties reconstituées ne sont pas chargées.
-- **Tout est debout au second tour**, contrairement au reste de la visite : `watchChurch` demande `all`. La mention « interprétation » reste affichée, réduite à son titre.
+- **Tout est debout dans le vol reconstruit**, contrairement au reste de la visite : `watchChurch` demande `all`. La mention « interprétation » reste affichée, réduite à son titre.
 - **`roomAt`** dit à quelles secondes le drone est dans la boutique. Il ne sert que si elle redevient une salle fermée.
 - **`nameAt`** : le nom affiché, là où le lieu de visite le plus proche ne serait pas le bon.
 - **`DIM_PLACES`**, dans `color.js` : l'exposition sous les voûtes du passage aux champs et de la salle capitulaire, et en haut de la tour de l'abbé.
 - **`Motors`** : le bruit est fabriqué par le navigateur, sans fichier son.
-- **`seekFlight`** : le curseur couvre les deux tours à la suite. On peut le glisser en vol, en pause ou après la fin ; le vol attend tant que le doigt est posé. `Aujourd'hui` et `Reconstituée` mènent au début de chaque tour.
+- **`seekFlight`** : le curseur couvre le vol en cours. On peut le glisser en vol, en pause ou après la fin ; le vol attend tant que le doigt est posé.
 - **`droneOsd`** : vitesse, hauteur, horizon et viseur ne s'affichent que si on les demande, avec le bouton « Indicateurs ».
 - **Clavier** : Espace met en pause, les flèches gauche et droite reculent et avancent de 5 secondes, Échap quitte. Si le système demande moins d'animations, le drone ne penche pas.
 
