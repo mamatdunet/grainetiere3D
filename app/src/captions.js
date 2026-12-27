@@ -1,9 +1,10 @@
-// What the page shows over the picture while the voice tells the place: subtitles, photographs, and figures that count
+// What the page shows over the picture while the voice tells the place: subtitles, photographs, maps, and figures that count
 // up as they are said. Everything is dated on the recordings (see pipeline/make_captions.py).
 import captions from './captions.json';
 import photos from './photos.json';
 
 const FILES = import.meta.glob('./photos/*.jpg', { eager: true, query: '?url', import: 'default' });
+const MAPS = import.meta.glob('./maps/*.svg', { query: '?raw', import: 'default' });
 const COUNT_TIME = 1.2;
 // A year counts from a lifetime before, anything else from nothing.
 const YEAR = 1000;
@@ -16,6 +17,7 @@ export class Captions {
     this.subtitles = document.getElementById('subtitles');
     this.photo = document.getElementById('tour-photo');
     this.figure = document.getElementById('tour-figure');
+    this.map = document.getElementById('tour-map');
     this.wanted = false;
     this.place = null;
     this.shown = {};
@@ -29,9 +31,11 @@ export class Captions {
       this.place = place;
       // Asked for ahead of time, for the picture to be there when its words come.
       for (const { photo } of told?.photos ?? []) new Image().src = FILES[`./photos/${photo}.jpg`];
+      for (const { map } of told?.maps ?? []) MAPS[`./maps/${map}.svg`]().catch(() => { /* asked for again when it is to show */ });
     }
     this.showLine(this.wanted ? at(told?.lines, seconds) : undefined);
     this.showPhoto(at(told?.photos, seconds));
+    this.showMap(at(told?.maps, seconds), seconds);
     this.showFigure(at(told?.figures, seconds), seconds);
   }
 
@@ -55,6 +59,24 @@ export class Captions {
     image.alt = caption;
     this.photo.querySelector('.photo-caption').textContent = caption;
     this.photo.querySelector('.photo-credit').textContent = `${author}, ${licence}${cropped ? ', recadrée' : ''}`;
+  }
+
+  showMap(cue, seconds) {
+    const drawing = this.map.querySelector('.map-drawing');
+    if (cue !== this.shown.map) {
+      this.shown.map = cue;
+      if (!cue) this.map.classList.remove('shown');
+      else {
+        MAPS[`./maps/${cue.map}.svg`]().then((svg) => {
+          if (this.shown.map !== cue) return;
+          drawing.innerHTML = svg;
+          drawing.setAttribute('aria-label', cue.caption);
+          this.map.querySelector('.photo-caption').textContent = cue.caption;
+          this.map.classList.add('shown');
+        }).catch(() => { /* the visit goes on without it */ });
+      }
+    }
+    cue?.items?.forEach(([when, name]) => drawing.querySelector(`[data-name="${name}"]`)?.classList.toggle('said', seconds >= when));
   }
 
   showFigure(cue, seconds) {

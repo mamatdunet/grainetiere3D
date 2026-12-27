@@ -3,9 +3,11 @@
 Everything is dated on the voice itself, to the character, from the recordings (see make_voice.py): a figure or a
 photograph comes up on the words it is named by here. To be run again whenever the voice changes, as aim_tour.py.
 Writes app/src/captions.json: python pipeline/make_captions.py
+The maps alone, when the raw recordings are not at hand: python pipeline/make_captions.py maps
 """
 import json
 import re
+import sys
 
 import make_voice as voice
 
@@ -15,6 +17,7 @@ SHORT = 40              # a sentence this short goes with its neighbour
 LINGER = 0.6            # seconds a subtitle stays after its last word, when nothing follows
 FIGURE = 5.5            # seconds a figure stays, unless another one comes
 PHOTO = 7.0
+MAP = 7.0
 APART = 0.3
 
 # For each place: the words it comes up on, what goes above, the figure, what goes below, and what is listed under it
@@ -100,6 +103,16 @@ PHOTOS = {
     "passage_champs": [("Il s’ouvre entre", "passage", 6)],
 }
 
+# For each place: the words it comes up on, the name of the map in make_maps.py, how long it stays, its caption, and what
+# lights up on it as the voice names it.
+MAPS = {
+    "abords": [("Vendée où", "france", 5, "La Vendée, dans l’ouest de la France, à 340 km de Paris"),
+               ("Que sait-on", "vendee", MAP, "Au nord-est de la Vendée, sur la commune des Herbiers"),
+               ("de Fontdouce", "fontdouce", MAP, "Les premiers moines viennent de Fontdouce, à 125 km au sud"),
+               ("des seigneurs", "voisins", 9.5, "Les seigneurs voisins aident à bâtir l’abbaye",
+                ("Mouchamps", "mouchamps"), ("Les Herbiers", "herbiers"), ("Ardelay, La", "ardelay"), ("La Barotière", "barotiere"), ("Vendrennes", "vendrennes"))],
+}
+
 
 def split(text):
     """Cuts a text into subtitles: whole sentences where they fit, otherwise at the punctuation nearest to equal parts."""
@@ -141,6 +154,36 @@ def subtitles(text, starts, moment):
     return shown
 
 
+def maps_of(name, lines, length):
+    """The maps of a place, dated on its subtitles: to a fraction of a second, without the raw recording."""
+    def heard(words):
+        found = [(line, line[2].find(words)) for line in lines if words in line[2]]
+        if len(found) != 1:
+            raise SystemExit(f"{name}: {words!r} found {len(found)} times in the subtitles")
+        (begin, end, text), at = found[0]
+        return round(begin + (end - begin) * at / len(text), 2)
+
+    maps = []
+    for words, drawn, stay, caption, *named in MAPS.get(name, []):
+        if not (APP / "maps" / f"{drawn}.svg").exists():
+            raise SystemExit(f"{name}: no map named {drawn}")
+        begin = heard(words)
+        maps.append({"from": begin, "to": min(begin + stay, length), "map": drawn, "caption": caption,
+                     **({"items": [[heard(said), key] for said, key in named]} if named else {})})
+    for shown, following in zip(maps, [*maps[1:], None]):
+        shown["to"] = round(min(shown["to"], following["from"] if following else length), 2)
+    return {"maps": maps} if maps else {}
+
+
+def only_maps():
+    captions = json.loads((APP / "captions.json").read_text())
+    for place in json.loads((voice.ROOT / "pipeline" / "tour_plan.json").read_text())["places"]:
+        entry = captions[place["id"]]
+        entry.pop("maps", None)
+        entry |= maps_of(place["id"], entry["lines"], place["to"] - place["from"])
+    (APP / "captions.json").write_text(json.dumps(captions, ensure_ascii=False, separators=(",", ":")) + "\n")
+
+
 def main():
     texts = json.loads((voice.ROOT / "pipeline" / "narration.json").read_text())
     known = json.loads((APP / "photos.json").read_text())
@@ -174,6 +217,7 @@ def main():
                 raise SystemExit(f"{name}: no picture named {picture}")
             begin = moment(starts[said(words)])
             photos.append({"from": round(begin, 2), "to": round(min(begin + (stay[0] if stay else PHOTO), length), 2), "photo": picture})
+        entry |= maps_of(name, entry["lines"], length)
         entry |= {"figures": figures} if figures else {}
         entry |= {"photos": photos} if photos else {}
         captions[name] = entry
@@ -185,4 +229,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    only_maps() if sys.argv[1:] == ["maps"] else main()

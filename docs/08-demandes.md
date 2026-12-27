@@ -10,7 +10,7 @@ Toutes les consignes écrites par le responsable du projet, dans l’ordre et mo
 
 Aucun mot de passe ni aucune clé ne figurait dans ces messages. Le recueil commence le 22 décembre 2026 : les demandes précédentes ont été faites dans d’autres conversations et n’y sont pas.
 
-Il y a 73 demandes et 38 feux verts. L’IA ne met rien en ligne sans feu vert.
+Il y a 75 demandes et 39 feux verts. L’IA ne met rien en ligne sans feu vert.
 
 ## 22 décembre 2026
 
@@ -493,3 +493,13 @@ Il y a 73 demandes et 38 feux verts. L’IA ne met rien en ligne sans feu vert.
 > Le bouton "Mode couleur" sur la vue d'aujourd'hui devrait être proposé en direct sans devoir passer par le menu.
 
 - Feu vert, pour les demandes 72 et 73, le site et le dépôt GitHub : « Oui, mets en ligne »
+
+### 74
+
+> dans la visite guidée en étape 1, tu devrais ajouter une ou plusieurs cartes de France, Vendée... pour se rendre compte de la localisation de l'abbaye pour quelqu'un qui la découvre.
+
+### 75
+
+> Mets à jour https://grainetiere3d.vercel.app/historique.html et le github
+
+- Vaut feu vert, pour les demandes 74 et 75, le site et le dépôt GitHub

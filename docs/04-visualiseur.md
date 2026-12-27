@@ -8,15 +8,15 @@ Le code tient dans ces fichiers :
 | [`app/src/cloud.js`](../app/src/cloud.js) | 692 | Octree, sélection, chargement, filtres, mémoire |
 | [`app/src/music.js`](../app/src/music.js) | 101 | Lecteur audio |
 | [`app/src/voice.js`](../app/src/voice.js) | 67 | Voix off de la visite guidée |
-| [`app/src/captions.js`](../app/src/captions.js) | 113 | Sous-titres, chiffres animés, photos et leurs crédits |
+| [`app/src/captions.js`](../app/src/captions.js) | 135 | Sous-titres, chiffres animés, cartes, photos et leurs crédits |
 | [`app/src/color.js`](../app/src/color.js), `color-shaders.js`, `color-files.js` | 880 | Visite en couleurs |
 | [`app/src/lens.js`](../app/src/lens.js) | 206 | « Développement » de l'image de l'abbaye reconstruite |
 | [`app/src/church.js`](../app/src/church.js) | 125 | Église, galeries, réfectoire et aile ouest reconstitués |
 | [`app/src/people.js`](../app/src/people.js), `people-shaders.js` | 419 | Habitants inventés de l'abbaye reconstituée |
 | [`app/src/monk.js`](../app/src/monk.js), `dialogues.json` | 708 | Marche d'un moine dans l'abbaye reconstituée, conversations avec les habitants |
-| [`app/src/drone.js`](../app/src/drone.js) | 111 | Vol simulé en drone : position à chaque instant, bruit des moteurs, cloche |
+| [`app/src/drone.js`](../app/src/drone.js) | 134 | Vol simulé en drone : position à chaque instant, bruit des moteurs, cloche |
 | [`app/src/gpu.js`](../app/src/gpu.js) | 42 | Envoi à la carte graphique, sans copie gardée dans la page |
-| [`app/historique.html`](../app/historique.html), `historique.css`, `historique.js` | 268 | Page « Historique », à `/historique` : les versions du site, date par date. Images dans `app/src/history/`, prises dans chaque version reconstruite depuis Git. La section `#atelier` montre les images de travail (`atelier-*.webp`) |
+| [`app/historique.html`](../app/historique.html), `historique.css`, `historique.js` | 362 | Page « Historique », à `/historique` : les versions du site, date par date. Images dans `app/src/history/`, prises dans chaque version reconstruite depuis Git. La section `#atelier` montre les images de travail (`atelier-*.webp`) |
 | [`app/index.html`](../app/index.html), [`style.css`](../app/src/style.css) | 240 + 753 | Interface |
 
 ## Le cycle d'une image
@@ -434,9 +434,9 @@ Deux vols simulés, vus par la caméra d'un drone de course : l’un dans l'abba
 - **`seekFlight`** : le curseur couvre le vol en cours. On peut le glisser en vol, en pause ou après la fin ; le vol attend tant que le doigt est posé.
 - **Clavier** : Espace met en pause, les flèches gauche et droite reculent et avancent de 5 secondes, Échap quitte. Si le système demande moins d'animations, le drone ne penche pas.
 
-### Sous-titres, chiffres et photos : `captions.js`
+### Sous-titres, chiffres, cartes et photos : `captions.js`
 
-`showCaptions`, dans `main.js`, donne à chaque image le lieu et la seconde : celle du son quand la voix parle, sinon celle du parcours. Les sous-titres marchent donc aussi voix coupée. Ils sont éteints par défaut et leur choix est retenu. Les nombres défilent jusqu'à leur valeur, sauf si le visiteur demande moins d'animations (`prefers-reduced-motion`). Rien de tout cela n'apparaît dans le casque. `--foot`, mesuré à chaque changement de taille, place le tout juste au-dessus des commandes.
+`showCaptions`, dans `main.js`, donne à chaque image le lieu et la seconde : celle du son quand la voix parle, sinon celle du parcours. Les sous-titres marchent donc aussi voix coupée. Ils sont éteints par défaut et leur choix est retenu. Les nombres défilent jusqu'à leur valeur, sauf si le visiteur demande moins d'animations (`prefers-reduced-motion`). Les cartes de situation (`#tour-map`) sont des SVG chargés à l'arrivée dans le lieu, dont les noms prennent les polices de la page. Rien de tout cela n'apparaît dans le casque. `--foot`, mesuré à chaque changement de taille, place le tout juste au-dessus des commandes.
 
 ### Pause : `pauseTour`
 

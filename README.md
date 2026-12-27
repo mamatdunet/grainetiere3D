@@ -1,6 +1,6 @@
 # Abbaye de la Grainetière en 3D
 
-Visite web de l'abbaye Notre-Dame de la Grainetière (Vendée), à partir de son relevé au scanner laser : une visite guidée de 22 minutes ou une déambulation libre dans 2 milliards de points, depuis un simple navigateur.
+Visite web de l'abbaye Notre-Dame de la Grainetière (Vendée), à partir de son relevé au scanner laser : une visite guidée de 22 minutes, un vol en drone ou une promenade libre parmi 2 milliards de points, depuis un simple navigateur. L'abbaye reconstruite, une interprétation, se visite aussi : en drone, librement ou dans la peau d'un moine.
 
 - **En ligne :** <https://grainetiere3d.vercel.app>, en accès libre et non indexé par les moteurs de recherche. Seule `/admin`, qui ajoute les chambres des moines, demande un mot de passe.
 - **Source :** 643 stations de scan, 389 Gio de fichiers E57, 19,2 milliards de points, sans couleur.
@@ -18,7 +18,7 @@ flowchart LR
   E --> F[Navigateur du visiteur]
 ```
 
-Les données lourdes ne passent jamais par le serveur du site : le navigateur lit directement, dans le Blob, les morceaux d'octree dont la vue a besoin. Seules les chambres passent par le serveur, pour `/admin` uniquement. Le site lui-même pèse 33 Mo, dont 20 Mo de musique et 12 Mo de voix off, chargés au fil de la visite.
+Les données lourdes ne passent jamais par le serveur du site : le navigateur lit directement, dans le Blob, les morceaux d'octree dont la vue a besoin. Seules les chambres passent par le serveur, pour `/admin` uniquement. Le site lui-même pèse environ 135 Mo, dont 77 Mo pour le modèle en couleurs, 19 Mo de musique, 12 Mo de voix off et 9 Mo de dialogues, chargés au fil de la visite.
 
 ## Contenu du dépôt
 
@@ -30,6 +30,9 @@ Les données lourdes ne passent jamais par le serveur du site : le navigateur li
 | [`app/src/tour.json`](app/src/tour.json), [`places.json`](app/src/places.json) | Le parcours calculé et les textes de chaque lieu |
 | [`app/src/voice/`](app/src/voice), [`pipeline/narration.json`](pipeline/narration.json) | La voix off de la visite guidée et son texte |
 | [`app/src/photos/`](app/src/photos), [`captions.json`](app/src/captions.json) | Les photos, chiffres et sous-titres affichés pendant la visite |
+| [`app/src/maps/`](app/src/maps) | Les cartes qui situent l'abbaye au début de la visite, d'après l'IGN |
+| [`app/src/monk.js`](app/src/monk.js), [`dialogues.json`](app/src/dialogues.json) | La promenade dans la peau d'un moine et les réponses des habitants |
+| [`app/src/drone.js`](app/src/drone.js), [`drone.json`](app/src/drone.json) | Les deux vols en drone, calculés d'avance |
 | [`app/src/color/`](app/src/color) | Le modèle en couleurs, proposé pour les extérieurs et deux salles, et l'église, les galeries, le réfectoire et l'aile ouest reconstitués |
 | [`app/middleware.js`](app/middleware.js) | La page de mot de passe |
 | [`pipeline/`](pipeline) | Les scripts Python hors ligne : conversion, masques, parcours, plan |

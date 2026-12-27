@@ -32,7 +32,8 @@ Vue d'ensemble :
 | `make_lips.py` | Tire de chaque réponse enregistrée les mouvements des lèvres. À relancer quand un enregistrement change | Local | `lips.json` |
 | `make_voice.py` | Enregistre la voix off et la cale sur le parcours | Local | `voice/*.mp3` |
 | `make_photos.py` | Recadre et réduit les photos | Local | `photos/*.jpg`, `photos.json` |
-| `make_captions.py` | Date les sous-titres, les chiffres et les photos sur la voix | Local | `captions.json` |
+| `make_maps.py` | Dessine les cartes de situation à partir des contours de l'IGN | Réseau | `maps/*.svg` |
+| `make_captions.py` | Date les sous-titres, les chiffres, les photos et les cartes sur la voix. `maps` seul : les cartes, sans les enregistrements bruts | Local | `captions.json` |
 | `trees/` | Remplace les arbres et les haies de feuilles isolées par de vrais arbres ; voir [`trees/README.md`](../pipeline/trees/README.md) | Local | `color/arbres*`, `feuilles.webp`, `ecorce.jpg`, `scene.bin`, `scene.json` |
 | `clean_color.py` | Nettoie le modèle en couleurs | Local | `color/scene.bin`, `color/scene.json` |
 | `minimap_color.mjs` | Dessine les deux plans isométriques à partir du modèle en couleurs du site | Local | Images de travail |

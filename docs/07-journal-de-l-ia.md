@@ -4,7 +4,7 @@ Ce projet a été écrit par un assistant de code, Claude Code (Anthropic), diri
 
 ## Ce que cette page sait, et ne sait pas
 
-- **Du 22 au 24 décembre 2026 :** écrit d'après l'historique Git et les échanges de travail.
+- **Du 22 au 27 décembre 2026 :** écrit d'après l'historique Git et les échanges de travail.
 - **Avant le 9 novembre 2026 :** l'historique Git a été remis à neuf avant la publication, pour en retirer une musique sans droits. Le premier commit contient déjà un visualiseur complet. Cette période n'est connue que par la documentation écrite à l'époque.
 
 ## Qui a fait quoi
@@ -48,6 +48,9 @@ Le point décisif est l'étape des images. L'IA ne voit pas la page qu'elle écr
 | 25 décembre | Tours pointues, aile est plus haute, pignons et croix de l'abbaye reconstruite ; plan au doigt | voir `git log` | Suivre un dessin sans déplacer les murs que le laser a mesurés |
 | 26 décembre | Abbaye reconstruite habitée : mobilier, 98 figures animées, puis de vrais visages et de vraies mains ; même pierre partout | voir `git log` | Sculpter des visages à la formule donnait des poupées : partir d'un corps humain libre de droits ; comprendre que le bleu d'un mur venait de sa lumière autant que de sa pierre |
 | 26 décembre | Nef meublée, 76 habitants qui répondent, pas différents selon le sol et le lieu | voir `git log` | Faire dire au modèle lui-même la matière sous chaque pas, plutôt que dessiner des zones à la main : une seule carte sert aux pieds et aux oreilles |
+| 26 décembre | Promenade d'un moine et conversations à voix haute ; soleil à sa vraie place, relief et ombres de contact ; menu unique ; mémoire des couleurs divisée par deux sur téléphone | `a130f27` à `0b460a6` | Ajouter sans compliquer : une fonction de plus demande souvent de retirer un bouton |
+| 27 décembre | Deux abbayes séparées dès l'accueil ; salles anciennes ; portes ouvertes au moine ; vrais arbres ; lèvres animées | `734de35` à `880dfbb` | Séparer deux époques qui partagent les mêmes murs |
+| 27 décembre, ensuite | Vol de drone reconstruit plus complet, cloche, noms des pièces, fin en vue d'ensemble ; pas enregistrés ; cartes de situation | `9fd8916` et suivants | Garder un vol calme avec plus de pièces à traverser |
 
 ## Les choix qui structurent le code
 
@@ -69,6 +72,8 @@ Le point décisif est l'étape des images. L'IA ne voit pas la page qu'elle écr
 | De grandes fenêtres dans la salle des gardes | Des niches prises pour des fenêtres, sans vérifier où le laser traversait le mur | Trois meurtrières et un petit jour vitré, à leurs mesures | Une ouverture se mesure dans les points avant de se dessiner |
 | Plusieurs bâtiments se relevaient ensemble pendant la visite | Un seul interrupteur pour tout | Chaque partie se relève seule, quand la voix en parle | Le récit commande l'image |
 | Le drone donnait le mal de mer | Inclinaison réaliste | Au plus 9° dans les virages, regard tenu sur l'abbaye | Le réalisme n'est pas toujours le but |
+| Image dédoublée dans l'abbaye reconstruite | Le bouchage des jours entre les pierres lisait l'image de travail avec les coordonnées de l'écran, faux dès que leurs finesses diffèrent | Coordonnées ramenées à l'image de travail | Tester à plusieurs finesses d'image |
+| Plus aucun nom de pièce pendant le vol | Les noms vivaient dans l'affichage « Indicateurs », supprimé à la demande | Noms rétablis, toujours visibles | Avant de retirer un bouton, lister tout ce qu'il commande |
 
 ## Ce qui est contrôlé avant une mise en ligne
 
@@ -102,4 +107,4 @@ Sans photo, il reste le relief : une façade aplatie en image de profondeur suff
 3. Pour une correction de géométrie, partir de [`pipeline/walls/README.md`](../pipeline/walls/README.md). Les étapes lourdes demandent les nuages de points, qui ne sont pas dans le dépôt.
 4. Avant de publier une photo ou un texte, lire [les droits](06-limites-et-droits.md#droits-et-publication).
 
-Trois dettes à connaître : `main.js` dépasse 3 000 lignes ; plusieurs scripts de `pipeline/walls/` ont été écrits pour servir une fois et sont très compacts ; les contrôles ci-dessus gagneraient à entrer dans le dépôt.
+Trois dettes à connaître : `main.js` dépasse 3 600 lignes ; plusieurs scripts de `pipeline/walls/` ont été écrits pour servir une fois et sont très compacts ; les contrôles ci-dessus gagneraient à entrer dans le dépôt.

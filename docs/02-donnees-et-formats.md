@@ -184,7 +184,8 @@ Ce que la page affiche pendant que la voix parle, écrit par `make_captions.py`.
 
 - `lines` : les sous-titres, `[début, fin, texte]` ;
 - `figures` : les chiffres animés, avec le texte au-dessus (`above`), en dessous (`below`) et la liste éventuelle (`items`, chacun daté) ;
-- `photos` : les photos, désignées par leur nom.
+- `photos` : les photos, désignées par leur nom ;
+- `maps` : les cartes de situation (`app/src/maps/`), avec leur légende (`caption`) et les lieux qui s'allument quand la voix les nomme (`items`).
 
 `photos.json`, écrit par `make_photos.py`, donne pour chaque image de `app/src/photos/` sa légende, son auteur, sa licence et sa page d'origine.
 

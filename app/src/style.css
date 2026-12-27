@@ -519,6 +519,31 @@ select option:not(.rebuilt), select optgroup:not(.rebuilt) { color: var(--ink); 
 /* As wide as the picture, whatever its caption says. */
 .tour-photo figcaption { display: grid; gap: 2px; width: 0; min-width: 100%; margin-top: 8px; font-size: 14px; line-height: 1.3; }
 .photo-credit { font-size: 11px; opacity: 0.75; }
+/* The maps that place the abbey (see pipeline/make_maps.py). */
+.tour-map.shown { transform: none; }
+.tour-map svg { display: block; width: min(30vw, 460px, calc(100vh - var(--foot, 160px) - 130px)); background: #d5e3e6; }
+.tour-map .land { fill: #ece3d1; stroke: #cbbd9f; stroke-width: 0.8; stroke-linejoin: round; }
+.tour-map .here { fill: #cda866; stroke: #8a6c3c; stroke-width: 1.2; }
+.tour-map .border { fill: none; stroke: #b9a886; stroke-width: 1; stroke-dasharray: 4 3; }
+.tour-map .river { fill: none; stroke: #8fb3bd; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.tour-map .wood { fill: #bccb9f; }
+.tour-map .built { fill: #cfb9a4; }
+.tour-map .way { fill: none; stroke: #9c3b26; stroke-width: 2.5; stroke-dasharray: 7 5; }
+.tour-map .ruler { fill: none; stroke: #33302b; stroke-width: 1.4; }
+.tour-map .town { fill: #fff; stroke: #33302b; stroke-width: 1.5; }
+.tour-map :is(.abbey, .mother) { fill: #9c3b26; stroke: #fff; stroke-width: 2; }
+.tour-map .abbey-ring { fill: none; stroke: #9c3b26; stroke-width: 2; transform-box: fill-box; transform-origin: center; animation: map-ring 2s ease-out infinite; }
+.tour-map text { fill: #33302b; font: 400 14.5px var(--body); stroke: #f8f5ef; stroke-width: 3.5px; stroke-linejoin: round; paint-order: stroke; }
+.tour-map :is(.abbey-name, .mother-name) { fill: #8a2f1c; font: 400 18px var(--display); }
+.tour-map .here-name { font: 400 19px var(--display); }
+.tour-map .sea-name { fill: #4f7682; stroke: none; font-style: italic; }
+.tour-map .area-name { fill: #7a6a4b; font: italic 400 17px var(--display); }
+.tour-map .wood-name { fill: #55683a; font-style: italic; font-size: 13px; }
+.tour-map .ruler-name { font-size: 12.5px; }
+.tour-map .lord { fill: #fff; stroke: #33302b; stroke-width: 1.5; transition: fill 0.4s ease; }
+.tour-map .said .lord { fill: #cda866; }
+.tour-map .said text { font-weight: 700; }
+@keyframes map-ring { from { transform: scale(1); opacity: 0.9; } to { transform: scale(3.2); opacity: 0; } }
 .story-open .tour-photo { left: 408px; }
 .tour-figure {
   right: 292px;
@@ -947,6 +972,11 @@ kbd {
   .tour-photo { top: 12px; left: 12px; padding: 6px 6px 8px; }
   .tour-photo img { max-width: min(70vw, 300px); max-height: 30vh; }
   .tour-photo figcaption { font-size: 13px; }
+  .tour-map svg { width: min(74vw, 320px, 40vh); }
+  .tour-map text { font-size: 17px; }
+  /* The name of the place would lie over the map. */
+  body:has(.tour-map.shown) .place-title:not(.centered) { opacity: 0; }
+  body:has(.tour-map.shown) .color-note { top: auto; bottom: calc(var(--foot, 130px) + 12px); }
   .tour-figure { right: 0; max-width: 100vw; padding: 20px 24px 20px 32px; bottom: calc(var(--foot, 130px) + 84px); }
   .figure-above, .figure-below { font-size: 17px; }
   .figure-big { font-size: min(56px, 14vw); }
@@ -1020,6 +1050,8 @@ kbd {
   .figure-above, .figure-below { font-size: 15px; }
   .tour-figure ul { font-size: 16px; }
   .tour-photo img { max-width: 34vw; max-height: 38vh; }
+  .tour-map svg { width: min(38vw, 58vh); }
+  .tour-map text { font-size: 20px; }
   .church-standing .tour-photo { top: 12px; }
 }
 
@@ -1042,5 +1074,5 @@ kbd {
 
 @media (prefers-reduced-motion: reduce) {
   .tour-photo, .tour-photo.shown, .tour-figure li { transform: none; }
-  .tour-figure.shown, .shown .figure-big::after { animation: none; }
+  .tour-figure.shown, .shown .figure-big::after, .tour-map .abbey-ring { animation: none; }
 }
