@@ -383,6 +383,7 @@ Un second modèle, en triangles, remplace les points par défaut. Le bouton « E
 - **Visages et mains :** 12 visages tirés au hasard dans les formes du corps humain MakeHuman (CC0), avec leur peau. Les yeux ont un iris, une pupille et un reflet.
 - **Cheveux et barbes :** la même surface dessinée plusieurs fois, un peu plus loin à chaque fois et avec moins de mèches (`COATS`, 16 couches de près, 9 sur téléphone).
 - **Mouvement :** calculé dans le shader (`people-shaders.js`), d'après l'heure et le métier de chacun. Un marcheur suit un chemin échantillonné tous les 35 cm.
+- **Bouche :** la mâchoire tourne sous les oreilles, d'après la part que chaque point du visage en suit (`mouths.mjs`). Les dents et la langue sont peintes sur une petite pièce derrière les lèvres. Seules les têtes les plus fines ont une bouche qui s'ouvre : celui à qui on parle garde la sienne à toute distance.
 - **Lumière :** six valeurs par lieu, calculées d'avance, une ombre portée autour de l'œil et une tache sombre sous les pieds.
 - **Cadence :** la page se redessine jusqu'à 30 fois par seconde tant qu'une figure est en vue. Sinon, elle reste au repos comme avant. La mesure de fluidité en tient compte (`QUALITY.idle`).
 - **« Habitants » :** cet interrupteur apparaît dans le menu, dans l'abbaye reconstruite. Si l'appareil demande moins d'animations, les figures restent immobiles.
@@ -398,6 +399,7 @@ Une marche à hauteur d'homme (1,60 m) dans l'abbaye reconstituée. Le module et
 - **« Qui rencontrer ? » :** la liste des 76 personnages, rangée par lieu, ouverte au lieu où l'on est. Un clic mène auprès d'eux.
 - **Corps :** en baissant les yeux, on voit la coule du moine et son ombre (`people.embody`).
 - **Textes :** `dialogues.json`. Ce qui est entre parenthèses au début d'une réplique est un geste, écrit mais jamais enregistré. `voice` est la voix prévue. `who` est le rang du personnage dans `cast.py` ; `from`, l'endroit où se placer quand un objet le cacherait. Les personnages et leurs paroles sont inventés. Les faits viennent des textes des lieux et de la Règle de saint Benoît.
+- **Lèvres :** `lips.json` donne 25 fois par seconde l'ouverture de la bouche et l'arrondi des lèvres, tirés du son de chaque réponse (`make_lips.py`). `moveLips` suit l'heure de l'enregistrement ; son coupé, les lèvres bougent quand même le temps de la lecture.
 
 **Attention :** ajouter ou retirer quelqu'un au milieu de `cast.py` décale les rangs `who`. Changer une réplique demande un nouvel enregistrement, facturé. `make_dialogues.py` compte les caractères sans rien enregistrer. Un geste comme « (Tout bas.) » dans le salut d'un personnage fait chuchoter toutes ses réponses.
 

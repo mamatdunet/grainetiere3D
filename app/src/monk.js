@@ -6,6 +6,7 @@ import { MeshoptDecoder } from 'meshoptimizer/decoder';
 
 import { FILES } from './color-files.js';
 import dialogues from './dialogues.json';
+import lips from './lips.json';
 import { fromAxes, mapTurn } from './map-places.js';
 import { Steps } from './steps.js';
 
@@ -28,6 +29,8 @@ const ASIDE = [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.2, -1.2, 1.45, -1.45];
 const DETOUR = { ahead: 1.2, aside: 0.8, steps: 3.2, turned: 0.6 };
 const REPLY_TIME = { least: 1.6, each: 0.055 };
 const GESTURE_TIME = 5;
+// Seconds the lips take to go most of the way to their next shape, and how far ahead of the voice they are.
+const LIPS = { ease: 0.035, ahead: 0.04 };
 // What is said takes the bottom of the picture: the face goes above it, by this share of its height over the middle.
 const FACE_HIGH = 0.29;
 
@@ -406,6 +409,7 @@ export class Monk {
         changing = true;
       }
       one.speaking = answering && Boolean(this.speaking);
+      if (this.moveLips(one, dt)) changing = true;
       if (!answering && one.heed === 0 && (away > REACH || !level)) continue;
       if (answering) one.toward = Math.atan2(ey - y, ex - x);
       const off = Math.abs(between(Math.atan2(y - ey, x - ex), this.look.yaw));
@@ -507,6 +511,10 @@ export class Monk {
     const source = SOUNDS[`./dialogues/${lines.id}-${rank}.mp3`];
     this.audio.pause();
     this.silent = !source || !this.sound;
+    const shapes = lips.lines[`${lines.id}-${rank}`];
+    this.shapes = shapes ? Uint8Array.from(atob(shapes), (letter) => letter.charCodeAt(0)) : null;
+    this.lipTime = 0;
+    this.heard = null;
     this.speaking = { left: Infinity };
     this.timeReply(text.length);
     if (!this.silent) {
@@ -516,10 +524,35 @@ export class Monk {
       this.audio.play().catch((error) => {
         if (error.name === 'AbortError') return;
         console.warn('voix', error);
+        this.silent = true;
         this.timeReply(text.length);
       });
     }
     this.onSpeaking(!this.silent);
+  }
+
+  // The lips follow the recording, picture by picture (see pipeline/make_lips.py); in silence, they go through it all the same.
+  moveLips(one, dt) {
+    const line = one.speaking && this.talk?.one === one ? this.shapes : null;
+    if (!line && !one.lips[0] && !one.lips[1]) return false;
+    let goal = [0, 0];
+    if (line) {
+      const mute = this.silent || !this.sound;
+      const heard = this.audio.currentTime;
+      // Some browsers tell the time of a sound by jumps: between two, it goes on by itself.
+      if (mute) this.lipTime += dt;
+      else if (heard === this.heard) this.lipTime += heard > 0 && !this.audio.paused ? Math.min(dt, 0.1) : 0;
+      else this.lipTime = heard;
+      this.heard = heard;
+      const x = (this.lipTime + LIPS.ahead) * lips.rate;
+      const at = (k) => line[k] ?? 0;
+      const k = Math.floor(x);
+      const f = x - k;
+      goal = [4, 0].map((shift) => (((at(k) >> shift) & 15) * (1 - f) + ((at(k + 1) >> shift) & 15) * f) / 15);
+    }
+    const ease = 1 - Math.exp(-dt / LIPS.ease);
+    one.lips = one.lips.map((value, k) => (Math.abs(goal[k] - value) < 0.004 ? goal[k] : value + (goal[k] - value) * ease));
+    return true;
   }
 
   timeReply(length) {
@@ -635,7 +668,7 @@ export class Monk {
     this.listeners.abort();
     const people = this.crowd();
     people?.embody(false);
-    for (const one of people?.everyone ?? []) Object.assign(one, { heed: 0, speaking: false });
+    for (const one of people?.everyone ?? []) Object.assign(one, { heed: 0, speaking: false, lips: [0, 0] });
     if (document.pointerLockElement) document.exitPointerLock();
     for (const id of ['talk', 'gesture', 'dialog', 'people']) part(id).hidden = true;
     part('meet').setAttribute('aria-expanded', 'false');

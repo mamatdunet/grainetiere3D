@@ -5,11 +5,13 @@
 // wei: how much a point follows its part (on a head: how much hair shades the skin; hair: its length), and the light its folds
 // let through. lieuPeau: where on the sheet of skins; on an eye, where on the iris.
 // POIL: hair, laid in coats one over the other, each with fewer strands than the one before.
+// levre: how much a point of the face follows the jaw, and whether it is inside the mouth. bouche: height, half width and
+// front of the lips; parle: how far the mouth opens and how much the lips are rounded (see pipeline/life/mouths.mjs).
 // lieu: place and size; cap: which way; marche: phase of the step, how much it walks, breath, sway.
-export const PEOPLE_VERTEX = /* glsl */ `in vec3 pos,nor;in float mat,part;in vec2 wei,lieuPeau;
+export const PEOPLE_VERTEX = /* glsl */ `in vec3 pos,nor;in float mat,part;in vec2 wei,lieuPeau,levre;
 uniform vec3 lo,sp;uniform mat4 viewMatrix,projectionMatrix;uniform vec4 lieu,marche;uniform vec2 cap,tete;uniform float penche,enTete,bete,assis;
-uniform vec3 epauleD,epauleG,brasD,brasG,cou,teintes[4];
-out vec3 P,N,Q,C;out vec2 U;out float J,W;flat out float K;
+uniform vec3 bouche;uniform vec2 parle;uniform vec3 epauleD,epauleG,brasD,brasG,cou,teintes[4];
+out vec3 P,N,Q,C;out vec2 U;out float J,W;flat out float K;out vec4 dedans;
 #ifdef POIL
 uniform float couches;out float H;
 #endif
@@ -20,6 +22,10 @@ void main(){vec3 p=lo+pos*sp,n=normalize(nor);int M=int(mat+.5),B=int(part+.5);Q
 #ifdef POIL
  H=(float(gl_InstanceID)+1.)/couches;{float l=wei.x*.025*H;p+=n*l+vec3(0.,0.,-.35*l*H);}
 #endif
+ // The jaw turns under the ears; the upper lip lifts a little; rounded lips draw in and come forward.
+ dedans=vec4(0.);if(enTete>.5&&bouche.y>0.&&parle.x+parle.y>.001){vec3 r=p-vec3(0.,bouche.z,bouche.x);float g=exp(-dot(r.xz,r.xz)/(bouche.y*bouche.y*1.1))*smoothstep(-.05,-.01,r.y);
+  plie(p,n,vec3(0.,.02,.15),tour(vec3(-.108*parle.x*levre.x,0.,0.)));p.z+=.0016*parle.x*g*(1.-levre.x);p.x*=1.-g*(.34*parle.y+.07*parle.x);p.y+=.0045*parle.y*g;
+  dedans=vec4(p.x,p.z-bouche.x,levre.y,parle.x);}
  float va=marche.y*(1.-assis),ph=marche.x;
  if(enTete>.5){float w=smoothstep(-.12,.06,p.z);plie(p,n,vec3(0.,0.,.03),tour(vec3(-tete.y*w,0.,0.))*tour(vec3(0.,0.,tete.x*w)));p+=cou;}
  else if(bete<.5){
@@ -44,7 +50,7 @@ void main(){vec3 p=lo+pos*sp,n=normalize(nor);int M=int(mat+.5),B=int(part+.5);Q
 // The light of the place from the six sides of the world, the sun where it comes. Cloth: its weave, small creases, and the shine
 // of its nap seen aslant, without which black wool would show no fold. Skin: its own picture, light that goes through a
 // little, redder, and a thin sheen. Eyes: iris, pupil, and the wet light on them. Hair: strands.
-export const PEOPLE_FRAGMENT = /* glsl */ `in vec3 P,N,Q,C;in vec2 U;in float J,W;flat in float K;uniform vec3 cube[6];uniform float plein;uniform sampler2D peaux;uniform vec3 teintes[4];out vec4 o;
+export const PEOPLE_FRAGMENT = /* glsl */ `in vec3 P,N,Q,C;in vec2 U;in float J,W;flat in float K;in vec4 dedans;uniform vec3 cube[6];uniform float plein;uniform sampler2D peaux;uniform vec3 teintes[4];out vec4 o;
 #ifdef POIL
 in float H;
 #endif
@@ -68,6 +74,9 @@ void main(){if(plein<.999&&h1(ivec3(gl_FragCoord.xy,7))>plein)discard;vec3 n=nor
  else if(M==2)a*=.72+.6*vn(Q*vec3(240.,240.,46.));else if(M==5||M==9)a*=.7+.6*vn(Q*vec3(90.,90.,30.));
  else if(M==11){float r=length(U-.5)*2.,i=1.-smoothstep(.43,.48,r);vec2 d=U-.5;float w=vn(vec3(atan(d.x,d.y)*9.,r*6.,3.));
   a=mix(a*(1.-.25*smoothstep(.5,1.,r)),mix(vec3(.16,.12,.075),vec3(.05,.035,.022),smoothstep(.25,.45,r))*(.6+.8*w),i);a*=smoothstep(.17,.21,r)*.97+.03;l=min(l+.25,1.);a*=.72;}
+ // Inside the mouth: dark, with the upper teeth just under the lip, the tongue lower down.
+ if(M==1&&dedans.z>.001){float i=smoothstep(.45,.95,dedans.z)*smoothstep(.0,.05,dedans.w),x=dedans.x/.0068,t=smoothstep(-.0056,-.0044,dedans.y)*smoothstep(.019,.012,abs(dedans.x)),e=smoothstep(.0,.09,abs(fract(x)-.5)*-1.+.5);
+  vec3 m=mix(vec3(.05,.014,.012),vec3(.30,.09,.08),smoothstep(-.0065,-.0105,dedans.y));m=mix(m,vec3(.40,.29,.19)*(.72+.28*e)*smoothstep(.021,.004,abs(dedans.x)),t);a=mix(a,m,i);l=mix(l,mix(.3,.62,t),i);n=normalize(mix(n,v,.7*i));}
  vec3 b=autour(n)*mix(.16,1.,l);
  if(M==1)b=mix(b,(cube[0]+cube[1]+cube[2]+cube[3]+cube[4]+cube[5])/6.*mix(.3,1.,l),vec3(.26,.18,.13));
  float d=dot(n,L),e=d>-.3?ombreA(P+L*.07+n*.04):0.;vec3 k=max(vec3(d),0.);if(M==1)k=max((vec3(d)+vec3(.26,.15,.10))/vec3(1.26,1.15,1.10),0.);k*=mix(.55,1.,l);

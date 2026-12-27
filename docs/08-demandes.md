@@ -10,7 +10,7 @@ Toutes les consignes écrites par le responsable du projet, dans l’ordre et mo
 
 Aucun mot de passe ni aucune clé ne figurait dans ces messages. Le recueil commence le 22 décembre 2026 : les demandes précédentes ont été faites dans d’autres conversations et n’y sont pas.
 
-Il y a 65 demandes et 34 feux verts. L’IA ne met rien en ligne sans feu vert.
+Il y a 67 demandes et 36 feux verts. L’IA ne met rien en ligne sans feu vert.
 
 ## 22 décembre 2026
 
@@ -442,3 +442,14 @@ Il y a 65 demandes et 34 feux verts. L’IA ne met rien en ligne sans feu vert.
 > La pierre et la texture dans la galerie ouest de l'abbaye reconstruite devraient avoir le même motif / les mêmes textures propres que les autres galeries. Le mur extérieur de la galerie est devrait avoir une teinte plus claire comme les autres murs. Les arbres à l'extérieur de l'abbaye devraient être mieux modélisés, plus réalistes et pas avoir certaines feuilles qui semblent être en apesanteur. Trouve des bibliothèques en ce sens. [capture d’écran]
 
 - Feu vert, pour les demandes 60, 61, 64 et 65 : « Oui, mets en ligne »
+- Feu vert, pour le dépôt GitHub : « Oui, mets à jour »
+
+### 66
+
+> Supprime la branche deux-abbayes.
+
+### 67
+
+> Fais évoluer la bouche des personnages avec qui on discute pour qu'elle s'anime lorsqu'on les fait parler.
+
+- Feu vert, pour le site et le dépôt GitHub : « Oui, mets en ligne »

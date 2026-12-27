@@ -165,6 +165,7 @@ export class People {
         geometry.setAttribute('part', attribute('u8', 1, 10, false));
         geometry.setAttribute('wei', attribute('u8', 2, 11, true));
         geometry.setAttribute('lieuPeau', attribute('u16', 2, 7, true));
+        geometry.setAttribute('levre', attribute('u8', 2, 18, true));
         geometry.setIndex(index);
         return geometry;
       };
@@ -201,6 +202,8 @@ export class People {
       teintes: { value: one.t.map((hex) => new THREE.Color().setHex(parseInt(hex, 16), THREE.SRGBColorSpace)) },
       cube: { value: Array.from({ length: SIDES }, () => new THREE.Vector3()) },
       plein: { value: 1 },
+      bouche: { value: vector(this.figures[one.h]?.mouth ?? [0, 0, 0]) },
+      parle: { value: new THREE.Vector2() },
       bete: { value: one.h ? 0 : one.b === 'hen' ? 2 : 1 },
       assis: { value: one.b.startsWith('sit_') || one.b === 'kneeler' ? 1 : 0 },
     };
@@ -224,7 +227,7 @@ export class People {
     stain.frustumCulled = false;
     stain.renderOrder = 5;
     this.group.add(stain);
-    return { ...one, rank, shared, meshes, stain, height: one.h ? 0.95 : one.b === 'hen' ? 0.2 : 0.7, late: rank * 7.31, walk: one.speed ? this.schedule(one) : null, heed: 0, toward: 0, held: 0, speaking: false };
+    return { ...one, rank, shared, meshes, stain, height: one.h ? 0.95 : one.b === 'hen' ? 0.2 : 0.7, late: rank * 7.31, walk: one.speed ? this.schedule(one) : null, heed: 0, toward: 0, held: 0, speaking: false, lips: [0, 0] };
   }
 
   // A walk: from one end to the other, a halt, a turn, and back; or round and round.
@@ -311,6 +314,7 @@ export class People {
     shared.brasD.value.set(...(both ?? right));
     shared.brasG.value.set(...(both ?? left));
     shared.tete.value.set(...head);
+    shared.parle.value.set(...one.lips);
   }
 
   // Everyone in their place at this moment, for this eye. Returns whether someone in sight moves.
@@ -339,7 +343,8 @@ export class People {
       for (const { mesh, caster, levels, casts: shades, isHead, coats } of one.meshes) {
         mesh.visible = seen;
         caster.visible = casts;
-        const level = distance < near * (isHead ? HEADS_NEAR : 1) ? 0 : 1;
+        // Only the finest heads have a mouth that opens.
+        const level = distance < near * (isHead ? HEADS_NEAR : 1) || (isHead && one.heed > 0) ? 0 : 1;
         if (mesh.geometry === levels[level]) continue;
         mesh.geometry = levels[level];
         caster.geometry = shades[level];
