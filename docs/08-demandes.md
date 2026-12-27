@@ -10,7 +10,7 @@ Toutes les consignes écrites par le responsable du projet, dans l’ordre et mo
 
 Aucun mot de passe ni aucune clé ne figurait dans ces messages. Le recueil commence le 22 décembre 2026 : les demandes précédentes ont été faites dans d’autres conversations et n’y sont pas.
 
-Il y a 61 demandes et 33 feux verts. L’IA ne met rien en ligne sans feu vert.
+Il y a 63 demandes et 33 feux verts. L’IA ne met rien en ligne sans feu vert.
 
 ## 22 décembre 2026
 
@@ -401,13 +401,25 @@ Il y a 61 demandes et 33 feux verts. L’IA ne met rien en ligne sans feu vert.
 
 - Feu vert : « Oui »
 
+### 60
+
+> Améliore le bruit des pas en mode exploration par moine quand il marche selon la surface sous ses pieds.
+>
+> Et crée plus de dialogues avec les différents personnages présents pour qu'il y ait qu'une petite partie des personnages qui ne parlent pas.
+>
+> Également, peuple plus le fond de l'église d'objets et mobilier (bancs...)
+
+### 61
+
+> J'ai ajouté les crédits dont tu dois pouvoir ajouter des dialogues
+
 ## 27 décembre 2026
 
-### 60
+### 62
 
 > la visite par drone est cassée à partir de l'entrée dans l'abbatiale
 
-### 61
+### 63
 
 > Regarde dans la nef par exemple, chez moi ça rend ça : [lien vers la nef du site, capture d’écran]
 

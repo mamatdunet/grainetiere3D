@@ -40,7 +40,8 @@ Dans `app/src/color/`, livré avec le site. Il vient du projet « Visite libre d
 | `eglise.bin`, `eglise.json` | 9,4 Mo | L'église et sa chambre des cloches, trois galeries du cloître, le grand réfectoire, l'aile ouest et ses pièces reconstitués : surfaces rangées par bâtiment (`parts` : début, longueur, longueur sans les vitraux), puis la hauteur du sol et le masque des ruines qu'ils recouvrent |
 | `peaux.webp` | 0,1 Mo | Peau de 12 visages inventés et des mains, tirée de MakeHuman (CC0). Écrite en part de la teinte moyenne, pour prendre n'importe quel teint |
 | `gens.bin`, `gens.json` | 3,1 Mo | Les habitants inventés de l'abbaye reconstituée : corps, têtes et cheveux en deux finesses, puis la place, le chemin, la lumière et les couleurs de chacun |
-| `marche.bin`, `marche.json` | 240 Ko | Où un moine peut marcher dans l’abbaye reconstituée : hauteur du sol tous les 10 cm, 0 où l’on ne passe pas ; et d’où l’on voit chacun. Chargés seulement avec ce mode |
+| `marche.bin`, `marche.json` | 410 Ko | Où un moine peut marcher dans l’abbaye reconstituée : hauteur du sol tous les 10 cm, 0 où l’on ne passe pas ; puis, dans une deuxième carte, ce qu’il a sous les pieds et combien le lieu résonne (1 + matière + 8 × résonance) ; et d’où l’on voit chacun. Chargés seulement avec ce mode |
+| `../steps/pas.mp3` | 290 Ko | Bruits de pas : six par matière, puis la coule. Chargé avec ce mode |
 | `eglise-enduit.jpg`, `eglise-granit.jpg` | 0,2 et 0,3 Mo | Ses matières |
 | `salles.json` | 1 Ko | Index des salles : position, échelle, tailles des morceaux. Pour une salle ouverte, `creux` (les boîtes ou cylindres où le grand modèle s'efface) et `expo` (l'exposition à laquelle elle s'affiche telle quelle). Pour un mobilier, `avec` (la salle qu'il meuble) |
 | `boutique.bin`, `saint-benoit.bin` | 0,8 et 0,9 Mo | Surfaces de chaque salle ; pour la seconde, une carte d'obstacles suit, que le site n'utilise pas |

@@ -2996,7 +2996,7 @@ function stepMonk(dt) {
   setText(monkWait, there ? '' : `Vous revêtez la coule… ${colorScene?.ready ? '' : `${Math.floor((colorScene?.progress ?? 0) * 99)} %`}`);
   // Walls and floor first: he would walk on nothing.
   if (!there) return;
-  document.getElementById('monk-hint').hidden = !(performance.now() - monk.hintFrom < MONK_HINT && monk.walked < 3) || Boolean(monk.talk);
+  document.getElementById('monk-hint').hidden = !(performance.now() - monk.hintFrom < MONK_HINT && monk.strides < 2) || Boolean(monk.talk);
   if (monk.step(dt)) dirty = true;
   const { x, y, z } = camera.position;
   const here = rebuiltAt({ x, y, z });

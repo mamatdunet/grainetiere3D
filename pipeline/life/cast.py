@@ -58,8 +58,8 @@ who('kneeler', (3.72, 33.7), E, 'h_coif', BROWN, act='pray')
 who('kneeler', (6.42, 38.9), E, 'h_hood_beard', BROWN, act='pray')
 who('sit_rest', (8.6, 32.4), E, 'h_beard', BROWN, act='rest')
 who('woman', (10.72, 38.75), N, 'h_veil', '5a3a34', act='stand')
-who('walk', (-19, 38.2), E, move={'to': [(-6, 38.0), (1.2, 38.0)], 'speed': .55, 'waits': (5, 9)}, act='walk')
-who('sweeper', (-9.5, 32.6), 200, 'h_coif', BROWN, act='sweep')
+who('walk', (-19, 36.5), E, move={'to': [(-6, 36.45), (1.6, 36.5)], 'speed': .55, 'waits': (5, 9)}, act='walk')
+who('sweeper', (-15.9, 34.0), 200, 'h_coif', BROWN, act='sweep')
 who('kneeler', (17.2, 46.6), N, act='pray')
 # ---- the meal, in silence, while one reads
 for u0, ks in ((-18.9, (1, 2, 5)), (-11.6, (1, 2, 4, 6)), (-3.7, (0, 2, 3))):
@@ -123,6 +123,16 @@ who('villager', (26.4, -6.4), 330, 'h_straw', '7a5a3a', act='stand')
 for i, (u, v) in enumerate(((26.5, -5.0), (27.2, -6.2), (27.7, -5.2), (28.3, -6.9), (28.9, -5.0), (26.6, -7.6), (29.1, -6.2), (27.5, -7.8))):
     who('hen', (u, v), 47 * i, cloth=('9c4a1f', 'd8cbb0', '4a2f20')[i % 3], second=('6e3115', 'b9a988', '241811')[i % 3], act='peck')
 who('reader', (35.0, -9), N, 'h_tonsure', move={'to': [(34.9, -3), (35.3, 2), (35.0, 9.6)], 'speed': .45, 'waits': (8, 8)}, act='walk')
+
+# ---- more of the faithful in the nave: last, for the others to keep the rank dialogues.json knows them by
+who('villager', (-16.55, 37.7), 150, 'h_straw', '5b5236', act='stand')
+who('sit_rest', (-2.24, 32.6), E, 'h_coif', '6b4a33', act='rest')
+who('sit_rest', (-4.68, 38.55), E, 'h_hat', '4f5a4a', act='rest')
+who('sit_book', (-1.02, 38.0), E, 'h_beard', '5a3a34', act='read')
+who('sit_rest', (-7.12, 33.3), E, 'h_coif', '55603f', act='rest')
+who('woman', (-14.05, 37.65), N, 'h_veil', '4a5a48', act='stand')
+who('pilgrim', (-16.3, 33.1), 215, 'h_hat', '7a5f42', act='stand')
+who('kneeler', (-14.6, 33.0), S, 'h_beard', '6b4a33', act='pray')
 
 # ---- the abbey as one mesh, with the light every point of it holds
 P = plan(str(unpacked))
