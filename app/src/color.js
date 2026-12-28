@@ -83,6 +83,9 @@ export class ColorScene {
     // closed for want of memory, so even less.
     this.light = light;
     this.frugal = frugal;
+    this.roomsNear = ROOMS_NEAR;
+    // Beyond the survey: how many trees, and leaves in each.
+    this.woods = { trees: light ? 700 : 1600, leaves: 420, size: 2.7 };
     this.plans = null;
     this.fetching = false;
     this.retryAt = 0;
@@ -482,7 +485,7 @@ export class ColorScene {
       const at = [x * Math.cos(ABBEY_TURN) + y * Math.sin(ABBEY_TURN), y * Math.cos(ABBEY_TURN) - x * Math.sin(ABBEY_TURN), z];
       return Math.hypot(...at.map((value, k) => Math.max(lo[k] - value, 0, value - lo[k] - sp[k])));
     };
-    const { reach, leave, closer, most } = ROOMS_NEAR;
+    const { reach, leave, closer, most } = this.roomsNear;
     const near = [];
     for (const [place, plan] of this.plans) {
       if (!plan.creux || this.isOfToday(place)) continue;
@@ -755,7 +758,7 @@ export class ColorScene {
     };
     const modulo = (a, b) => ((a % b) + b) % b;
     const trees = [];
-    for (let k = 0; k < 40_000 && trees.length < (this.light ? 700 : 1600); k++) {
+    for (let k = 0; k < 40_000 && trees.length < this.woods.trees; k++) {
       const x = random() * 1500 - 750;
       const y = random() * 1500 - 750;
       const far = Math.hypot(x, y);
@@ -765,7 +768,7 @@ export class ColorScene {
       if ((far > 330 && wood > 0.1) || far > 560 || (hedge && random() < 0.8)) trees.push([x, y, -3.2, 0.65 + random() * 0.5, random() * 6.28]);
     }
     const shapes = 3;
-    const triangles = 420;
+    const triangles = this.woods.leaves;
     const crowded = material(TREE_VERTEX, TREE_FRAGMENT, { feuilles: this.leafPictures.feuilles });
     for (let shape = 0; shape < shapes; shape++) {
       const clumps = Array.from({ length: 24 }, () => {
@@ -781,7 +784,7 @@ export class ColorScene {
         const away = direction().multiplyScalar(clump[3] * (0.6 + random() * 0.4));
         const along = direction();
         const across = new THREE.Vector3().crossVectors(along, direction()).normalize();
-        const size = 2.7 * (0.7 + random() * 0.6);
+        const size = this.woods.size * (0.7 + random() * 0.6);
         const center = new THREE.Vector3(clump[0] + away.x, clump[1] + away.y, clump[2] + away.z * 0.8);
         [[-1, 0], [0.7, 0.8], [0.7, -0.8]].forEach(([a, b], corner) => {
           center.clone().addScaledVector(along, a * size).addScaledVector(across, b * size).toArray(positions, i * 9 + corner * 3);

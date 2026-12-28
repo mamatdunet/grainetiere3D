@@ -13,11 +13,11 @@ const VERTEX_BYTES = 20;
 const SIDES = 6;
 // Metres between two places of a path.
 const STEP = 0.35;
-// Nearer than the first, a figure is drawn whole; farther than the second, not at all: for the finest picture, then a phone.
-const REACH = { usual: [7, 70], light: [3.5, 38] };
+// Nearer than the first, a figure is drawn whole; farther than the second, not at all: for the finest picture, a phone, then a headset.
+const REACH = { usual: [7, 70], light: [3.5, 38], sparing: [2.2, 25] };
 const HEADS_NEAR = 0.6;
-// Coats of hair laid one over the other: near then far, for the finest picture, then a phone.
-const COATS = { usual: [16, 4], light: [9, 3] };
+// Coats of hair laid one over the other: near then far, for the finest picture, a phone, then a headset.
+const COATS = { usual: [16, 4], light: [9, 3], sparing: [5, 2] };
 // So near the eye, a figure fades, for no one to be walked through: gone, then whole. Nearer still for one who walks among them.
 const FADE = [0.45, 1.05];
 const FADE_AMONG = [0.25, 0.5];
@@ -78,7 +78,7 @@ function cycle(t, length) {
 }
 
 export class People {
-  static async load({ renderer, material, uniforms, light, picture }) {
+  static async load({ renderer, material, uniforms, light, picture, sparing = false }) {
     const read = async (name, as) => {
       const response = await fetch(FILES[`./color/${name}`]);
       if (!response.ok) throw new Error(`${name} : ${response.status}`);
@@ -86,15 +86,17 @@ export class People {
     };
     const [plan, data, skins] = await Promise.all([read('gens.json', 'json'), read('gens.bin', 'arrayBuffer'), picture('peaux.webp'), MeshoptDecoder.ready]);
     uniforms.peaux = { value: skins };
-    return new People(renderer, plan, new Uint8Array(data), material, uniforms, light);
+    return new People(renderer, plan, new Uint8Array(data), material, uniforms, light, sparing);
   }
 
-  constructor(renderer, { figures, cast, places: [tail, count] }, data, material, uniforms, light) {
+  constructor(renderer, { figures, cast, places: [tail, count] }, data, material, uniforms, light, sparing) {
     this.renderer = renderer;
     this.material = material;
     this.uniforms = uniforms;
-    this.reach = light ? REACH.light : REACH.usual;
-    this.coats = light ? COATS.light : COATS.usual;
+    // sparing: for a headset, that draws everything twice. No moving shadows either, only the stain at their feet.
+    this.sparing = sparing;
+    this.reach = sparing ? REACH.sparing : light ? REACH.light : REACH.usual;
+    this.coats = sparing ? COATS.sparing : light ? COATS.light : COATS.usual;
     this.group = new THREE.Group();
     this.casters = new THREE.Scene();
     this.places = new Float32Array(data.slice(tail, tail + count * 12).buffer);
@@ -338,7 +340,7 @@ export class People {
       const whole = beside ? smooth(...(this.embodied ? FADE_AMONG : FADE), flat) : 1;
       const seen = distance < far && whole > 0.02 && this.frustum.intersectsSphere(this.around);
       // Their shadows may be seen when they are not.
-      const casts = whole > 0.5 && distance < SHADOW.half + 3;
+      const casts = !this.sparing && whole > 0.5 && distance < SHADOW.half + 3;
       one.stain.visible = seen;
       for (const { mesh, caster, levels, casts: shades, isHead, coats } of one.meshes) {
         mesh.visible = seen;

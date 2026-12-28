@@ -423,6 +423,9 @@ let flight = null;
 let dirty = true;
 let cleanup = null;
 let headset = null;
+// The rebuilt abbey has a walk of its own in there (see vr-walk.js).
+let headsetWalk = null;
+const headsetOn = () => Boolean(headset?.active || headsetWalk?.active);
 let drone = null;
 // The walk of a monk through the rebuilt abbey (see monk.js).
 let monk = null;
@@ -461,7 +464,7 @@ function applyLook() {
 const ratioNow = () => (colorShown && colorQuality === 'haute' && !isTouch ? Math.max(pixelRatio, Math.min(devicePixelRatio, 2)) : pixelRatio);
 
 function resize() {
-  if (headset?.active) return;
+  if (headsetOn()) return;
   const w = innerWidth, h = innerHeight;
   const ratio = ratioNow();
   renderer.setPixelRatio(ratio);
@@ -1025,7 +1028,7 @@ const tourMinutes = Math.round(tourPlan.places.reduce((sum, place) => sum + plac
 function tourStops() {
   return tourPlan.places.filter((place) => !chosenPlaces || chosenPlaces.includes(place.id))
     .map((place) => {
-      const chain = headset?.active ? place.ground ?? place.chain : place.chain;
+      const chain = headsetOn() ? place.ground ?? place.chain : place.chain;
       return { ...place, chain, keys: tourPlan.chains[chain] };
     });
 }
@@ -1369,7 +1372,7 @@ function resumeTour() {
   }
   const from = { position: camera.position.clone(), yaw: look.yaw, pitch: look.pitch, clock: 0 };
   placeOnTour();
-  const near = !headset?.active && from.position.distanceTo(camera.position) < (Math.min(from.position.z, camera.position.z) > OVERVIEW_HEIGHT ? GLIDE_REACH_FLYING : GLIDE_REACH);
+  const near = !headsetOn() && from.position.distanceTo(camera.position) < (Math.min(from.position.z, camera.position.z) > OVERVIEW_HEIGHT ? GLIDE_REACH_FLYING : GLIDE_REACH);
   if (near) {
     tour.glide = from;
     setCurrentPlace(tour.stops[tour.index].id);
@@ -1568,7 +1571,7 @@ const catmullRom = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * 
 // While the voice tells of something else, other views of the abbey are cut into the walk (see VIEWS in aim_tour.py).
 // Not in a headset: nobody should be thrown up in the air with their eyes covered.
 function viewAt(stop, time) {
-  const cut = headset?.active ? undefined : stop.views?.findLast(({ from }) => time >= stop.from + from);
+  const cut = headsetOn() ? undefined : stop.views?.findLast(({ from }) => time >= stop.from + from);
   return cut?.keys || cut?.church ? cut : null;
 }
 
@@ -1790,7 +1793,7 @@ function warmNextPlace() {
 // The same for the next view cut into this place.
 function warmNextView(stop) {
   const next = stop.views?.find(({ from }) => stop.from + from > tour.time);
-  if (!next || next === tour.viewWarmed || headset?.active || colorHere() || stop.from + next.from - tour.time > WARM_LEAD / 2) return;
+  if (!next || next === tour.viewWarmed || headsetOn() || colorHere() || stop.from + next.from - tour.time > WARM_LEAD / 2) return;
   tour.viewWarmed = next;
   warmView(next.keys?.[0] ?? stop.keys[Math.round(stop.from + next.from)]);
 }
@@ -1832,7 +1835,7 @@ function arriveAtNextPlace() {
 const SITUATE_TIME = 3.6;
 const situateLayer = document.getElementById('situate');
 function situate(stop) {
-  if (headset?.active || tour.index === 0 || tour.time > stop.from + 1) return false;
+  if (headsetOn() || tour.index === 0 || tour.time > stop.from + 1) return false;
   const [x, y, z] = groundKeys(stop)[stop.from];
   const yaw = groundKeys(stop)[stop.from][3];
   const at = (turn, reach) => onMap(x + Math.cos(yaw + turn) * reach, y + Math.sin(yaw + turn) * reach, z).map((n) => n.toFixed(1)).join(',');
@@ -1900,7 +1903,7 @@ function stepTour(dt) {
   }
   if (tour.phase === 'next') {
     leaveSituate(false);
-    if (cloud.store && !headset?.active) {
+    if (cloud.store && !headsetOn()) {
       holdLastPicture();
       arriveAtNextPlace();
     } else {
@@ -1948,7 +1951,7 @@ function stepTour(dt) {
         tour.index += 1;
         setCurrentPlace(next.id);
         if (!situate(next)) cueVoice();
-      } else if (!next && !tour.over && !headset?.active) {
+      } else if (!next && !tour.over && !headsetOn()) {
         // The last place: it stays there. Taken up again, the tour starts over.
         tour.over = true;
         tour.held = true;
@@ -2583,7 +2586,7 @@ function refreshOcclusion() {
   };
   renderer.readRenderTargetPixelsAsync(reduceB, 0, 0, width, height, pixels).then(() => {
     occlusionBusy = false;
-    if (!improved || !cloud || headset?.active) return;
+    if (!improved || !cloud || headsetOn()) return;
     seen.distance = new Float32Array(width * height);
     let moved = 0;
     const before = cloud.occlusion?.distance;
@@ -2608,7 +2611,7 @@ let lastLively = 0;
 let fps = 0;
 function frame(now) {
   requestAnimationFrame(frame);
-  if (headset?.active || skipRefresh(now)) return;
+  if (headsetOn() || skipRefresh(now)) return;
   const dt = Math.min((now - previous) / 1000, 0.1);
   previous = now;
   step(dt);
@@ -2695,7 +2698,7 @@ let colorDissolveAt = 0;
 const POINTS_AT_REST = { touch: 500_000, desktop: 4_000_000 };
 
 function colorHere() {
-  if (!colorWanted || !colorScene?.ready || headset?.active || cleanup) return null;
+  if (!colorWanted || !colorScene?.ready || headsetOn() || cleanup) return null;
   if (drone) {
     // The shop has a model of its own; until it is there, the drone sees the dark inside of the other one.
     const room = drone.roomAt(drone.lap, drone.time);
@@ -2759,7 +2762,7 @@ function watchColor(now) {
     colorScene?.target.dispose();
   }
   if (here && !drone && !note) tellColor(here === 'outside' ? 'shown' : 'inside');
-  else if (colorWanted && !headset?.active && !COLOR_ROOMS[currentPlace]) tellColor('room');
+  else if (colorWanted && !headsetOn() && !COLOR_ROOMS[currentPlace]) tellColor('room');
 }
 
 // The church, the galleries and the refectory as they may have stood, raised while the voice describes them, whoever
@@ -2770,7 +2773,7 @@ function watchChurch(now, here) {
   const told = drone ? drone.lap === 'rebuilt' && 'all' : tour ? stop && viewAt(stop, tour.time)?.church : rebuilt?.part;
   if (here && (told || rebuiltSoon())) colorScene.wantChurch(told === 'all');
   const standing = told && here === 'outside' && colorScene.church ? told : null;
-  if (told && !standing && !drone && !headset?.active) tellColor(colorWanted ? 'churchLate' : 'churchColour');
+  if (told && !standing && !drone && !headsetOn()) tellColor(colorWanted ? 'churchLate' : 'churchColour');
   if (standing) {
     const [title, text] = REBUILT_NOTES[standing];
     setText(document.getElementById('church-note-title'), title);
@@ -2809,7 +2812,7 @@ const namesLayer = document.getElementById('tour-names');
 const nameSpot = new THREE.Vector3();
 let namesOf = null;
 function showNames() {
-  const stop = tour?.phase === 'walking' && !tour.free && colorScene?.standing === 'all' && !headset?.active ? tour.stops[tour.index] : null;
+  const stop = tour?.phase === 'walking' && !tour.free && colorScene?.standing === 'all' && !headsetOn() ? tour.stops[tour.index] : null;
   const names = stop?.names ?? null;
   if (names !== namesOf) {
     namesOf = names;
@@ -2830,7 +2833,7 @@ function showNames() {
 const marksLayer = document.getElementById('tour-marks');
 let marksOf = null;
 function showMarks() {
-  const stop = tour?.phase === 'walking' && tour.target === undefined && !tour.free && !headset?.active ? tour.stops[tour.index] : null;
+  const stop = tour?.phase === 'walking' && tour.target === undefined && !tour.free && !headsetOn() ? tour.stops[tour.index] : null;
   const marks = stop?.marks ?? null;
   if (marks !== marksOf) {
     marksOf = marks;
@@ -2859,7 +2862,7 @@ function showMarks() {
 const TODAY_PLACES = new Set(['tour_garde', 'tour_abbe', 'tour_sommet']);
 const todayNote = document.getElementById('today-note');
 function showToday() {
-  const wanted = TODAY_PLACES.has(currentPlace) && !drone && !monk && !headset?.active && tour?.phase !== 'loading';
+  const wanted = TODAY_PLACES.has(currentPlace) && !drone && !monk && !headsetOn() && tour?.phase !== 'loading';
   if (todayNote.hidden !== !wanted) {
     todayNote.hidden = !wanted;
     document.body.classList.toggle('today-standing', wanted);
@@ -2972,7 +2975,7 @@ async function startDrone(lap = 'today') {
   leaveMonk();
   // From the click itself, or browsers would refuse the sound.
   const { LAPS, CLIMB, lengthOf, poseAt, climbAt, roomAt, nameAt, bellAt, Motors, Score } = droneTools ?? await import('./drone.js');
-  if (drone || headset?.active) return;
+  if (drone || headsetOn()) return;
   stopTour();
   forgetTour();
   chooseRebuilt(null);
@@ -3174,7 +3177,7 @@ async function startMonk() {
     tellColor('failed');
     return;
   }
-  if (headset?.active) return;
+  if (headsetOn()) return;
   leaveDrone();
   stopTour();
   forgetTour();
@@ -3314,7 +3317,7 @@ function setVoice(enabled) {
 const captions = new Captions();
 const subtitlesButton = document.getElementById('subtitles-toggle');
 function showCaptions() {
-  const stop = tour?.phase === 'walking' && tour.target === undefined && !headset?.active ? tour.stops[tour.index] : null;
+  const stop = tour?.phase === 'walking' && tour.target === undefined && !headsetOn() ? tour.stops[tour.index] : null;
   const heard = stop && voice.speaking && voice.place === stop.id && !voice.audio.seeking;
   captions.show(stop?.id ?? null, stop ? (heard ? voice.audio.currentTime : tour.time - stop.from) : 0);
   showNames();
@@ -3462,7 +3465,7 @@ function setupMusic() {
     document.getElementById('enter-guided').focus();
   };
   document.getElementById('menu-open').addEventListener('click', () => openWelcome());
-  const enter = ({ guided, inHeadset = false, fromBeginning = false, inDrone = null, inWhole = false, asMonk = false }) => {
+  const enter = ({ guided, inHeadset = false, fromBeginning = false, inDrone = null, inWhole = false, asMonk = false, walkInHeadset = false }) => {
     welcome.hidden = true;
     // Kept back until now: on a phone it would sit half under the welcome card.
     document.getElementById('help').hidden = guided || inDrone || asMonk;
@@ -3472,9 +3475,14 @@ function setupMusic() {
         if (fromBeginning || !tourLeftAt) fromTheTop();
       } else if (!fromBeginning) startElsewhere();
     }
-    const colours = colorByDefault() ? setColor(true) : null;
+    // In there, the rebuilt abbey has a model of its own: the page's can wait.
+    const colours = !walkInHeadset && colorByDefault() ? setColor(true) : null;
     canvas.focus();
     onEnter();
+    if (walkInHeadset) {
+      enterWalk();
+      return;
+    }
     if (inHeadset) enterHeadset();
     if (guided) openTour(inHeadset ? null : colours);
     if (inDrone) startDrone(inDrone);
@@ -3499,6 +3507,7 @@ function setupMusic() {
   document.getElementById('enter-beginning').addEventListener('click', () => enter({ guided: true, fromBeginning: true }));
   document.getElementById('enter-guided').addEventListener('click', () => enter({ guided: true }));
   document.getElementById('enter-headset').addEventListener('click', () => enter({ guided: true, inHeadset: true }));
+  document.getElementById('enter-headset-rebuilt').addEventListener('click', () => enter({ guided: false, walkInHeadset: true }));
   flying.addEventListener('click', () => enter({ guided: false, inDrone: 'today' }));
   flyingRebuilt.addEventListener('click', () => enter({ guided: false, inDrone: 'rebuilt' }));
   whole.addEventListener('click', () => enter({ guided: false, inWhole: true }));
@@ -3636,6 +3645,20 @@ async function setupHeadset() {
     showMenu(false);
     enterHeadset();
   });
+  if (!colorAvailable) return;
+  const { HeadsetWalk } = await import('./vr-walk.js');
+  headsetWalk = new HeadsetWalk({
+    renderer,
+    music,
+    suns: { sun: sunDirection(summerDay(SUMMER_HOUR)), lowSun: sunDirection(AUTUMN_LIGHT) },
+    nameOf: ({ id, title }) => title ?? placeTexts.places[id].title,
+    onLeave: leftWalk,
+  });
+  for (const id of ['vr-rebuilt', 'enter-headset-rebuilt']) document.getElementById(id).hidden = false;
+  document.getElementById('vr-rebuilt').addEventListener('click', () => {
+    showMenu(false);
+    enterWalk();
+  });
 }
 
 // The flight that opens the tour is for the screen, the walk for the headset: both last as long.
@@ -3651,7 +3674,7 @@ function changeOpening() {
 }
 
 function enterHeadset() {
-  if (!headset || headset.active) return;
+  if (!headset || headsetOn()) return;
   leaveDrone();
   leaveMonk();
   flight = null;
@@ -3670,6 +3693,37 @@ function enterHeadset() {
     console.error(error);
     showError("Le casque n'a pas pu démarrer. Réessayez depuis le navigateur du casque.");
   });
+}
+
+// The rebuilt abbey in the headset. The page behind draws nothing meanwhile, and lets go of most of its points.
+function enterWalk() {
+  if (!headsetWalk || headsetOn()) return;
+  leaveDrone();
+  leaveMonk();
+  stopTour();
+  forgetTour();
+  flight = null;
+  headsetWalk.enter().then(() => cloud.rest(POINTS_AT_REST.touch)).catch((error) => {
+    console.error(error);
+    showError("Le casque n'a pas pu démarrer. Réessayez depuis le navigateur du casque.");
+    leftWalk(null);
+  });
+}
+
+// Back on the page, in the same abbey and at the same spot.
+function leftWalk(spot) {
+  if (colorByDefault()) setColor(true);
+  if (spot) {
+    showZone(null, true);
+    chooseRebuilt(WHOLE);
+    camera.position.copy(spot.position);
+    look.yaw = spot.yaw;
+    look.pitch = 0;
+    applyLook();
+  } else showWhole();
+  setSpeed(FREE_SPEED);
+  resize();
+  stale = dirty = true;
 }
 
 async function start() {
@@ -3756,4 +3810,4 @@ if (straightThere) document.getElementById('enter-free').click();
 else document.getElementById('welcome').hidden = false;
 
 // Read by automated checks and handy in the console.
-window.__nuage = { camera, look, applyLook, draw, step, renderer, music, voice, setColor, get color() { return { wanted: colorWanted, shown: Boolean(colorShown), view: colorShown, scene: colorScene }; }, get cloud() { return cloud; }, get tour() { return tour; }, get drone() { return drone; }, get monk() { return monk; }, tourPlan, showPlaceTitle, sunDirection };
+window.__nuage = { camera, look, applyLook, draw, step, renderer, music, voice, setColor, get color() { return { wanted: colorWanted, shown: Boolean(colorShown), view: colorShown, scene: colorScene }; }, get cloud() { return cloud; }, get tour() { return tour; }, get drone() { return drone; }, get monk() { return monk; }, get walk() { return headsetWalk; }, tourPlan, showPlaceTitle, sunDirection };

@@ -63,11 +63,11 @@ const MONKS_CLOTH = '2a2725';
 const nameOf = ({ b, t }) => FOLK[b] ?? (t[0] === MONKS_CLOTH ? 'un moine' : t[0] === '5d4933' ? 'un convers' : 'un voyageur');
 
 const [cos, sin] = [Math.cos(mapTurn), Math.sin(mapTurn)];
-const toAxes = (x, y) => [x * cos + y * sin, -x * sin + y * cos];
+export const toAxes = (x, y) => [x * cos + y * sin, -x * sin + y * cos];
 const between = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 
 // Where one can walk, and how high the floor is there.
-class Floor {
+export class Floor {
   static async load() {
     const read = async (name, as) => {
       const response = await fetch(FILES[`./color/${name}`]);

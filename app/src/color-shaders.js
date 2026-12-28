@@ -51,6 +51,20 @@ float retenu(){return min(1.,1.1/expo);}
 const vec3 SOL=vec3(2.9,2.65,2.28);const float CIEL=1.55;const vec3 FOND=vec3(.115,.108,.095);
 `;
 
+// The same for a headset (see headset-scene.js), whose model has already been sorted: all of the rebuilt abbey stands, nothing
+// is hidden any more, and a single look at the shadows, that the graphics card softens by itself.
+const lineOf = (start) => {
+  const from = COMMON.indexOf(start);
+  if (from < 0) throw new Error(start);
+  return COMMON.slice(from, COMMON.indexOf('\n', from) + 1);
+};
+export const HEADSET_COMMON = /* glsl */ `precision highp float;precision highp int;precision highp sampler2D;precision highp sampler2DShadow;precision highp sampler2DArray;
+uniform vec3 L,cam;uniform sampler2DShadow ombre;uniform mat4 matO;uniform float expo;const float restit=5.;
+${COMMON.slice(COMMON.indexOf('float h1('), COMMON.indexOf('float ombreA('))}
+float ombreA(vec3 p){return texture(ombre,(matO*vec4(p,1.)).xyz*.5+.5);}
+${lineOf('vec2 enUV(')}${lineOf('bool preau(')}bool cache(vec3 p){return false;}bool vide(vec3 p){return false;}vec3 recule(vec3 p){return p;}
+${lineOf('vec3 brume(')}${lineOf('vec3 ton(')}${lineOf('float retenu(')}${lineOf('const vec3 SOL')}`;
+
 // Materials: 0 stone, 1 wood, 2 dressed stone, 3 tiles, 5 ground, 6 plants, 8 and 9
 // wood and dressed stone of the doors, which stay even inside the rooms that have a model of their own; from 10 on, the walls drawn straight, each
 // with its own piece of the picture of the real stones, which the laser saw (see pipeline/walls). faces: where each
@@ -63,13 +77,13 @@ if(M>9){vec4 f=faces[(M-10)*2],g=faces[(M-10)*2+1];T=(g.xy+vec2(dot(enUV(P.xy)-f
 if(M==6&&P.z<3.)gl_Position=vec4(2.,2.,2.,1.);}
 `;
 
-const RELIEF = /* glsl */ `// The relief of a surface, from its height h in metres: the slope of h across the picture bends the way it faces.
+export const RELIEF = /* glsl */ `// The relief of a surface, from its height h in metres: the slope of h across the picture bends the way it faces.
 vec3 relief(vec3 n,float h){vec3 a=dFdx(P),b=dFdy(P),r=cross(b,n),t=cross(n,a);float d=dot(a,r);return normalize(abs(d)*n-sign(d)*(dFdx(h)*r+dFdy(h)*t)+n*1e-12);}
 // How much of the light of the place a slope takes: more when it faces up, or the side of the sun and of the great windows.
 float versJour(vec3 n,vec3 n0){return clamp(1.+.9*dot(n-n0,normalize(vec3(L.xy,.9))),.45,1.6);}
 `;
 
-const STONES = /* glsl */ `// The real masonry of the abbey, as on the surveyed walls, so that what is rebuilt is of the same stone.
+export const STONES = /* glsl */ `// The real masonry of the abbey, as on the surveyed walls, so that what is rebuilt is of the same stone.
 float vraie(vec3 q,vec3 w){vec4 a=vec4(q.y+.7,q.x+2.3,-q.z,q.z)/4.4;float t=texture(pierre,a.xz).r*w.x+texture(pierre,a.yz).r*w.y+texture(pierre,q.xy/4.4).r*w.z,
  u=texture(pierre,a.xz*.61+.37).r*w.x+texture(pierre,a.yz*.61+.37).r*w.y+texture(pierre,q.xy/7.2).r*w.z;t=mix(t,u,smoothstep(.35,.65,vn(q*.45)));return 1.+1.05*clamp((t*255.-128.)/210.,-.5,.45);}
 vec3 tri(sampler2D t,vec3 q,vec3 w,float s){return (texture(t,q.yz*s).rgb*w.x+texture(t,q.xz*s).rgb*w.y+texture(t,q.xy*s).rgb*w.z)*2.;}

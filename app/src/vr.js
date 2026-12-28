@@ -58,15 +58,15 @@ const moving = new THREE.Vector3();
 const direction = new THREE.Vector3();
 const side = new THREE.Vector3();
 // Nothing in the dead zone, then gentle at first for fine moves, and full speed at the end of the stick's travel.
-function eased(value) {
+export function eased(value) {
   const beyond = Math.max(Math.abs(value) - STICK_DEADZONE, 0) / (1 - STICK_DEADZONE);
   return Math.sign(value) * beyond * beyond;
 }
 // Headsets count height along Y, the survey along Z.
-const Y_UP_TO_Z_UP = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2);
+export const Y_UP_TO_Z_UP = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2);
 
 // A sign in the air, a little below eye level, that stays where it was put.
-class Panel {
+export class Panel {
   constructor() {
     this.canvas = document.createElement('canvas');
     this.canvas.width = 1024;
@@ -98,31 +98,36 @@ class Panel {
   write(title, lines) {
     const context = this.canvas.getContext('2d');
     const { width, height } = this.canvas;
-    context.clearRect(0, 0, width, height);
-    context.fillStyle = 'rgba(13, 12, 10, 0.86)';
-    context.beginPath();
-    context.roundRect(0, 0, width, height, 28);
-    context.fill();
-    context.fillStyle = '#f8f5ef';
-    context.font = '400 52px Marcellus, Georgia, serif';
-    context.fillText(title, 48, 88, width - 96);
-    context.fillStyle = '#c9bda8';
-    context.font = '34px Lato, "Helvetica Neue", sans-serif';
+    const font = '34px Lato, "Helvetica Neue", sans-serif';
+    context.font = font;
+    const rows = [];
     let y = 152;
     for (const line of lines) {
       let row = '';
       for (const word of line.split(' ')) {
         if (context.measureText(`${row} ${word}`).width > width - 96 && row) {
-          context.fillText(row, 48, y);
+          rows.push([row, y]);
           y += 46;
           row = word;
         } else {
           row = row ? `${row} ${word}` : word;
         }
       }
-      context.fillText(row, 48, y);
+      rows.push([row, y]);
       y += 52;
     }
+    context.clearRect(0, 0, width, height);
+    context.fillStyle = 'rgba(13, 12, 10, 0.86)';
+    context.beginPath();
+    // No taller than what it says.
+    context.roundRect(0, 0, width, Math.min(y - 8, height), 28);
+    context.fill();
+    context.fillStyle = '#f8f5ef';
+    context.font = '400 52px Marcellus, Georgia, serif';
+    context.fillText(title, 48, 88, width - 96);
+    context.fillStyle = '#c9bda8';
+    context.font = font;
+    for (const [row, at] of rows) context.fillText(row, 48, at);
     this.texture.needsUpdate = true;
   }
 

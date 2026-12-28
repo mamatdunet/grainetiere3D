@@ -79,6 +79,7 @@ Le point décisif est l'étape des images. L'IA ne voit pas la page qu'elle écr
 | Plus aucun nom de pièce pendant le vol | Les noms vivaient dans l'affichage « Indicateurs », supprimé à la demande | Noms rétablis, toujours visibles | Avant de retirer un bouton, lister tout ce qu'il commande |
 | Le mur d’entrée de la boutique disparaissait | Une salle ne pouvait avoir qu’un modèle associé : la nouvelle porte chassait l’ancien | Une liste au lieu d’une seule place | Une structure qui remplace en silence cache la perte |
 | Portes de travers, avec du vide autour | Vantaux dessinés à l’angle du relevé, sans les raccorder au mur | Vantaux posés à plat contre leur embrasure (`portes.py`) | Regarder les raccords, pas seulement les pièces |
+| Trous noirs dans les murs, vus dans le casque | Les morceaux proches et lointains du modèle n’étaient pas coupés aux mêmes endroits | Chaque morceau allégé seul, bords fixes | Chercher la cause avant de changer les réglages : trois essais au hasard n’ont rien donné |
 
 ## Ce qui est contrôlé avant une mise en ligne
 
@@ -90,7 +91,7 @@ Le dépôt n'a pas de tests automatiques. Les contrôles sont des scripts écrit
 - nombre de changements de modèle à l'arrêt, erreurs de la page ;
 - après la mise en ligne : chaque fichier du site comparé à celui construit localement, et `/admin` toujours fermé.
 
-**Limites :** ces images viennent d'un navigateur sans carte graphique. Elles prouvent ce qui est dessiné, pas la fluidité. Aucun téléphone réel ni casque n'a été utilisé par l'IA.
+**Limites :** ces images viennent d'un navigateur sans carte graphique. Elles prouvent ce qui est dessiné, pas la fluidité. Aucun téléphone réel ni casque n'a été utilisé par l'IA : la promenade au casque a été essayée dans un Quest 2 simulé.
 
 ## D'une photo à une pièce en 3D
 
@@ -112,4 +113,4 @@ Sans photo, il reste le relief : une façade aplatie en image de profondeur suff
 3. Pour une correction de géométrie, partir de [`pipeline/walls/README.md`](../pipeline/walls/README.md). Les étapes lourdes demandent les nuages de points, qui ne sont pas dans le dépôt.
 4. Avant de publier une photo ou un texte, lire [les droits](06-limites-et-droits.md#droits-et-publication).
 
-Trois dettes à connaître : `main.js` dépasse 3 600 lignes ; plusieurs scripts de `pipeline/walls/` ont été écrits pour servir une fois et sont très compacts ; les contrôles ci-dessus gagneraient à entrer dans le dépôt.
+Trois dettes à connaître : `main.js` dépasse 3 800 lignes ; plusieurs scripts de `pipeline/walls/` ont été écrits pour servir une fois et sont très compacts ; les contrôles ci-dessus gagneraient à entrer dans le dépôt.
