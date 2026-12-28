@@ -2,6 +2,9 @@
 // rebuilt. The way was computed ahead, clear of the walls (see pipeline/fly_drone.py).
 import laps from './drone.json';
 import bellSound from './steps/cloche.mp3?url';
+import told from './flight/names.json';
+import namesSound from './flight/names.mp3?url';
+import musicSound from './flight/music.mp3?url';
 
 const { rate } = laps;
 export const LAPS = ['today', 'rebuilt'];
@@ -124,11 +127,85 @@ export class Motors {
     for (const { voice, ratio } of this.propellers) voice.frequency.setTargetAtTime((150 + 9 * speed + 90 * effort) * ratio, now, 0.08);
     this.band.frequency.setTargetAtTime(350 + 45 * speed, now, 0.15);
     this.wind.gain.setTargetAtTime(Math.min(speed / 15, 1) ** 2 * 0.22, now, 0.15);
-    this.out.gain.setTargetAtTime(heard ? 0.6 : 0, now, 0.12);
+    this.out.gain.setTargetAtTime(heard ? 0.25 : 0, now, 0.12);
   }
 
   close() {
     for (const { gain } of [this.out, this.ringing]) gain.setTargetAtTime(0, this.ctx.currentTime, 0.08);
     setTimeout(() => this.ctx.close(), 400);
+  }
+}
+
+// The music of the flight, and a voice that says where it goes, just before it gets there (see
+// pipeline/make_flight_sound.py). Whatever the lap, the great ending of the piece comes with its last seconds.
+const MUSIC = { ends: 238, level: 1, under: 0.35 };
+export class Score {
+  // Made from the click, as the motors: phones only let a sound start later if it was started by hand once.
+  constructor(ctx, volume) {
+    this.ctx = ctx;
+    this.level = MUSIC.level * volume;
+    this.audio = new Audio(musicSound);
+    this.audio.preload = 'auto';
+    this.gain = ctx.createGain();
+    this.gain.gain.value = 0;
+    ctx.createMediaElementSource(this.audio).connect(this.gain).connect(ctx.destination);
+    this.audio.play().then(() => { if (!this.on) this.audio.pause(); }, () => {});
+    // Nothing is drawn any more in a hidden page: the music must not go on without the flight.
+    this.hide = () => { if (document.hidden) this.hold(); };
+    document.addEventListener('visibilitychange', this.hide);
+    fetch(namesSound).then((answer) => answer.arrayBuffer()).then((data) => ctx.decodeAudioData(data)).then((names) => { this.names = names; }).catch((error) => console.error('annonces', error));
+  }
+
+  // At each step: whether it is heard, and whether the voice speaks. `time` goes on during the climb; `jumped` when it
+  // was moved by hand.
+  follow(lap, time, heard, spoken, jumped) {
+    if (!heard) {
+      this.hold();
+      return;
+    }
+    if (jumped || !this.on) {
+      this.hush();
+      this.audio.currentTime = Math.max(MUSIC.ends - lengthOf(lap) - CLIMB + time, 0);
+    }
+    if (!this.on) {
+      this.on = true;
+      clearTimeout(this.stopping);
+      this.audio.play().catch((error) => { if (error.name !== 'AbortError') console.warn('musique du vol', error); });
+    }
+    const name = spoken && this.names ? told[lap].find(([clip, at]) => time >= at && time < at + told.clips[clip][1]) : null;
+    if (name && name !== this.name) this.say(name);
+    const speaking = this.voice && this.ctx.currentTime < this.until;
+    this.gain.gain.setTargetAtTime(this.level * (speaking ? MUSIC.under : 1), this.ctx.currentTime, speaking ? 0.1 : 0.5);
+  }
+
+  say(name) {
+    this.hush();
+    const [from, length] = told.clips[name[0]];
+    this.name = name;
+    this.voice = this.ctx.createBufferSource();
+    this.voice.buffer = this.names;
+    this.voice.connect(this.ctx.destination);
+    this.voice.start(0, from, length);
+    this.until = this.ctx.currentTime + length;
+  }
+
+  hush() {
+    this.voice?.stop();
+    this.voice = null;
+    this.name = null;
+  }
+
+  hold() {
+    if (!this.on) return;
+    this.on = false;
+    this.hush();
+    this.gain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.1);
+    this.stopping = setTimeout(() => this.audio.pause(), 500);
+  }
+
+  // The context is closed with the motors.
+  close() {
+    this.hold();
+    document.removeEventListener('visibilitychange', this.hide);
   }
 }

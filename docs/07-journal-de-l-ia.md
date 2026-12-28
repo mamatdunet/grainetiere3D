@@ -53,6 +53,7 @@ Le point décisif est l'étape des images. L'IA ne voit pas la page qu'elle écr
 | 27 décembre, ensuite | Vol de drone reconstruit plus complet, cloche, noms des pièces, fin en vue d'ensemble ; pas enregistrés ; cartes de situation | `9fd8916` et suivants | Garder un vol calme avec plus de pièces à traverser |
 | 27 décembre, le soir | Visite guidée revue lieu par lieu : basse-cour, destructions successives, photos de la ferme et de la restauration, plan agrandi avant chaque lieu, réfectoire des moines en couleurs, portes ajustées aux murs | voir `git log` | Montrer ce qui a disparu sans le faire passer pour attesté |
 | 28 décembre | Gros plan à côté de la vue pour chaque détail cité : photo, ou image tirée du relevé laser ; détail entouré dans la vue en couleurs ; « Vue actuelle » dans la tour de l'abbé ; dessin du blason retiré | voir `git log` | Montrer la pierre elle-même, sans charger le nuage de points |
+| 28 décembre | Vol en drone : musique d'aventure, et voix qui annonce chaque lieu | voir `git log` | Donner du souffle au vol et dire où l'on va |
 
 ## Les choix qui structurent le code
 
