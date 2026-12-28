@@ -5,10 +5,6 @@ __pycache__/
 # Point clouds and scans live on Drive and Vercel Blob, only the inventory is kept here
 data/*
 !data/inventory/
-# And the raw recording of the names told in the drone's flight, needed to date them again
-!data/voice/
-data/voice/*
-!data/voice/flight.*
 
 # Local tool settings
 .claude/

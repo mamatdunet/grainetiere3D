@@ -3094,7 +3094,7 @@ function stepDrone(dt) {
   const gone = Math.hypot(x - camera.position.x, y - camera.position.y, z - camera.position.z);
   // A jump along the slider is no speed.
   const pace = flying && dt > 0 && !drone.moved ? Math.min(gone / dt, 20) : drone.moved ? drone.pace ?? 0 : 0;
-  drone.score?.follow(lap, drone.time + drone.climb, droneSound && flying, voice.enabled, drone.moved);
+  drone.score?.follow(lap, drone.time + drone.climb, droneSound && flying, drone.moved);
   drone.moved = false;
   drone.pace = (drone.pace ?? pace) + (pace - (drone.pace ?? pace)) * Math.min(6 * dt, 1);
   drone.motors?.follow(drone.pace, Math.min(Math.abs(lean) * 1.5 + Math.max(z - camera.position.z, 0) / (dt * 12 || 1), 1), droneSound && !drone.held && !drone.ended && !document.hidden);

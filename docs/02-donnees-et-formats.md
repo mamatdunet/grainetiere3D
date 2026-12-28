@@ -234,7 +234,7 @@ Quatre morceaux de Kevin MacLeod ([incompetech.com](https://incompetech.com)), s
 
 ### `flight/`
 
-Le son du vol en drone, écrit par `make_flight_sound.py`. `music.mp3` : « Call to Adventure », de Kevin MacLeod, même licence, passages doux relevés. `names.mp3` : les noms des lieux, bout à bout. `names.json` : `clips`, le début et la durée de chacun ; `today` et `rebuilt`, à quelle seconde du vol le dire.
+La musique du vol en drone, écrite par `make_flight_sound.py`. `music.mp3` : « Call to Adventure », de Kevin MacLeod, même licence, passages doux relevés.
 
 ## Dans le dépôt : `data/inventory/`
 

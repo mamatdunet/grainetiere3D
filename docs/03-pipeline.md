@@ -23,7 +23,7 @@ Vue d'ensemble :
 | `plan_tour.py` | Calcule le parcours | Local | `pipeline/tour_plan.json` |
 | `aim_tour.py` | Dirige la caméra vers ce que dit la voix, ajoute le vol d'ouverture | Local | `tour.json` |
 | `fly_drone.py` | Calcule le vol en drone, sans toucher les murs | Local, Node | `drone.json` |
-| `make_flight_sound.py` | Annonces des lieux et musique du vol en drone | Local | `flight/` |
+| `make_flight_sound.py` | Musique du vol en drone | Local | `flight/` |
 | `film_drone.mjs`, `edit_film.py` | Filment le vol image par image, puis le montent avec le son | Local, Node, Playwright, ffmpeg | Deux films, hors du dépôt |
 | `split_church.mjs` | Range l'abbaye reconstituée par bâtiment et ajoute un muret entre le sol des galeries et le terrain actuel, une fois à chaque nouvel export | Local | `color/eglise.bin`, `eglise.json` |
 | `add_rebuilt.mjs` | Ajoute à l'abbaye reconstituée ce que bâtit `walls/` : aile ouest, angle des galeries, toit de Saint-Benoît, chambre des cloches, aménagement ancien des deux salles ; après `split_church.mjs` | Local | `color/eglise.bin`, `eglise.json` |
@@ -239,17 +239,13 @@ Moins d'une minute, sans secret. Avec le nom d'un tour, l'autre est gardé tel q
 
 À relancer si le modèle en couleurs change.
 
-### Le son du vol : `make_flight_sound.py`
+### La musique du vol : `make_flight_sound.py`
 
 ```bash
-python pipeline/make_flight_sound.py [record | music fichier-original.mp3]
+python pipeline/make_flight_sound.py fichier-original.mp3
 ```
 
-À relancer après `fly_drone.py` : l'heure de chaque annonce dépend des noms de `drone.json`. `TOLD` dit quel passage est annoncé, et comment.
-
-Avec `record`, ElevenLabs redit d'abord les noms de `NAMES`, avec la voix de la visite guidée, en une seule prise pour garder le même ton (environ 330 crédits, clé lue dans `ELEVENLABS_API_KEY`). L'enregistrement brut est gardé dans Git, seul de `data/voice/` (`flight.mp3` et `flight.json`) : sans lui, le script ne peut pas recaler les annonces, il faut réenregistrer. Il coupe aux silences complets entre deux noms, et s'arrête s'il n'en trouve pas un par nom.
-
-Avec `music`, le script refait aussi la musique et relève ses passages doux, sinon couverts par les moteurs.
+Refait `app/src/flight/music.mp3` et relève les passages doux de la musique, sinon couverts par les moteurs. Une voix a annoncé les lieux pendant quelques heures, le 28 décembre 2026 ; elle a été retirée à la demande du responsable du projet et reste dans l'historique Git.
 
 ### Le film du vol : `film_drone.mjs` et `edit_film.py`
 

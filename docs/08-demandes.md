@@ -10,7 +10,7 @@ Toutes les consignes écrites par le responsable du projet, dans l’ordre et mo
 
 Aucun mot de passe ni aucune clé ne figurait dans ces messages. Le recueil commence le 22 décembre 2026 : les demandes précédentes ont été faites dans d’autres conversations et n’y sont pas.
 
-Il y a 79 demandes et 42 feux verts. L’IA ne met rien en ligne sans feu vert.
+Il y a 80 demandes et 42 feux verts. L’IA ne met rien en ligne sans feu vert.
 
 ## 22 décembre 2026
 
@@ -573,3 +573,7 @@ Il y a 79 demandes et 42 feux verts. L’IA ne met rien en ligne sans feu vert.
 > enregistre les voix avec mon crédit Elevenlabs
 
 - Feu vert, pour les demandes 78 et 79 : « Mettre le vol en ligne »
+
+### 80
+
+> en fait la voix off n'a pas d'intérêt sur les vols en drones. Garde la musique cependant.
