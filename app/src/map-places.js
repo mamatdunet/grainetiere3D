@@ -85,16 +85,18 @@ export const mapTurn = axis;
 const [cos, sin] = [Math.cos(axis), Math.sin(axis)];
 export const fromAxes = (u, v) => [u * cos - v * sin, u * sin + v * cos];
 
-// The place of the rebuilt abbey one stands in, if any. One stands above a place that lies on the ground.
+// The place of an abbey one stands in, if any. One stands above a place that lies on the ground.
 const HEADROOM = 4;
-export function rebuiltAt({ x, y, z }) {
+export function placeAt(places, { x, y, z }) {
   const [u, v] = [x * cos + y * sin, -x * sin + y * cos];
-  return rebuilt.find(({ on, asToday }) => !asToday && on.some((shape) => {
+  return places.find(({ on, asToday }) => !asToday && on.some((shape) => {
     if (shape.round) return Math.hypot(u - shape.round[0], v - shape.round[1]) < shape.round[2] && z > shape.round[3] && z < shape.round[4];
     const [low, south, east, north, bottom, top = bottom + HEADROOM] = shape;
     return u > low && u < east && v > south && v < north && z > bottom && z < top;
   })) ?? null;
 }
+
+export const rebuiltAt = (eye) => placeAt(rebuilt, eye);
 
 // Seen from the south-west, along the axes of the buildings.
 const spot = (u, v, z) => [((u - v) * Math.cos(Math.PI / 6) - left) * scale + pad, (-(u + v) / 2 - z - high) * scale + pad];

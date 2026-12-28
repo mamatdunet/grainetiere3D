@@ -48,8 +48,8 @@ export function bellAt(lap, seconds) {
 }
 
 // Where the drone is at a second of a lap: position, yaw, pitch and lean, on a smooth curve between the positions kept.
-export function poseAt(lap, seconds) {
-  const keys = laps[lap];
+export const poseAt = (lap, seconds) => along(laps[lap], seconds, rate);
+export function along(keys, seconds, rate) {
   const at = Math.min(Math.max(seconds * rate, 0), keys.length - 1);
   const i = Math.min(Math.floor(at), keys.length - 2);
   const t = at - i;
@@ -152,14 +152,15 @@ export class Score {
     document.addEventListener('visibilitychange', this.hide);
   }
 
-  // At each step: whether it is heard. `time` goes on during the climb; `jumped` when it was moved by hand.
-  follow(lap, time, heard, jumped) {
+  // At each step: whether it is heard. `time` goes on during the climb; `jumped` when it was moved by hand. `left`: seconds before the
+  // end, for a flight at another pace than the usual one.
+  follow(lap, time, heard, jumped, left = lengthOf(lap) + CLIMB - time) {
     if (!heard) {
       this.hold();
       return;
     }
     if (jumped || !this.on) {
-      this.audio.currentTime = Math.max(MUSIC.ends - lengthOf(lap) - CLIMB + time, 0);
+      this.audio.currentTime = Math.max(MUSIC.ends - left, 0);
     }
     if (!this.on) {
       this.on = true;

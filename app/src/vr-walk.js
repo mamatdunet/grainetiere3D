@@ -1,11 +1,13 @@
-// The abbey rebuilt, in a headset: one walks through it at eye level, among those who live there, or flies over it. Walls stop
-// the walker, as they do the monk (see monk.js); the model is one made for headsets (see headset-scene.js).
+// The abbey in a headset, as it stands or rebuilt: one walks through it at eye level, or flies over it. Walls stop the walker, as they do
+// the monk (see monk.js); the models are made for headsets (see headset-scene.js). A drone or a guide may lead instead (see vr-rides.js).
 import * as THREE from 'three';
 import { HeadsetScene } from './headset-scene.js';
-import { fromAxes, mapTurn, MAP_PLACES, rebuiltAt } from './map-places.js';
-import { Floor, toAxes } from './monk.js';
+import { toAxes } from './floor.js';
+import { fromAxes, mapTurn, MAP_PLACES, placeAt } from './map-places.js';
 import { Steps } from './steps.js';
+import tourPlan from './tour.json';
 import { eased, Panel, Y_UP_TO_Z_UP } from './vr.js';
+import { Flight, Guided } from './vr-rides.js';
 
 const EYE = 1.6;
 // Metres per second, on foot then in the air, and how much the trigger adds.
@@ -15,17 +17,14 @@ const MOST_BOOST = 2.4;
 const RISE = 3;
 const STICK_RESPONSE = 10;
 const DEADZONE = 0.15;
-// Turning by steps, as headsets do, is what makes the fewest people dizzy.
-const TURN = Math.PI / 6;
-const TURN_AT = 0.7;
-const TURN_AGAIN = 0.4;
+// Radians per second, the stick pushed all the way.
+const TURNING = Math.PI / 2;
 const RISE_AT = 0.4;
 const ASIDE = [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.2, -1.2, 1.45, -1.45];
 const APART = 0.5;
 const STRIDE = 1.4;
 // Eyes shut for a moment when one is taken elsewhere, in seconds.
 const BLINK = 0.22;
-const HELP_TIME = 20;
 const TITLE_TIME = 5;
 const STORY_TIME = 25;
 const NOTE_TIME = 9;
@@ -37,32 +36,87 @@ const PACE_CHECK = { every: 2500, least: 0.8, times: 2, after: 5000 };
 const [TRIGGER, STICK, LOWER, UPPER] = [0, 3, 4, 5];
 const START = { at: [-1.2, 9.4], to: [-3.9, 12.3] };
 
-const NOTE = ['Abbaye reconstruite : une interprétation', ['Ce n’est pas la vraie abbaye. Église, galeries, réfectoire et aile ouest sont en grande partie supposés.', 'Meubles, usage des salles et habitants sont inventés.']];
+const NOTES = {
+  rebuilt: ['Abbaye reconstruite : une interprétation', ['Ce n’est pas la vraie abbaye. Église, galeries, réfectoire et aile ouest sont en grande partie supposés.', 'Meubles, usage des salles et habitants sont inventés.']],
+  today: ['L’abbaye d’aujourd’hui', ['Les vestiges, relevés au laser. Le modèle est allégé pour le casque : de près, la pierre est redessinée.']],
+};
 const HELP = [
   'Stick gauche : marcher vers où vous regardez',
   'Gâchette : aller plus vite',
   'Stick droit, à gauche ou à droite : tourner',
   'Stick droit, vers le haut : s’envoler ; vers le bas : redescendre',
   'A : lieu suivant    B : lieu précédent',
-  'X : où suis-je ?    Y : cette aide',
+  'X : où suis-je ?    Y : ouvrir ou fermer cette aide',
   'Clic du stick droit : musique',
   'Bouton Oculus de la manette droite : quitter',
 ];
 // Where the buttons lead, one after the other: as one would show someone round.
-const ROUND = ['entree-abbaye', 'galerie_ouest', 'jardin', 'galerie-sud', 'grand_refectoire', 'salle_saint_benoit', 'galerie-est', 'salle_capitulaire', 'galerie-nord', 'nef', 'croisee', 'abside',
-  'transept_nord', 'absidioles_sud', 'clocher', 'cellier', 'hotellerie', 'cuisine', 'aile-ouest', 'cote_est'];
-const STOPS = ROUND.map((name) => MAP_PLACES.rebuilt.find(({ id, link, view }) => view && (link ?? id) === name)).filter(Boolean);
+const ROUND = {
+  rebuilt: ['entree-abbaye', 'galerie_ouest', 'jardin', 'galerie-sud', 'grand_refectoire', 'salle_saint_benoit', 'galerie-est', 'salle_capitulaire', 'galerie-nord', 'nef', 'croisee', 'abside',
+    'transept_nord', 'absidioles_sud', 'clocher', 'cellier', 'hotellerie', 'cuisine', 'aile-ouest', 'cote_est'],
+  today: ['cloitre', 'salle_capitulaire', 'passage_champs', 'refectoire_moines', 'salle_saint_benoit', 'grand_refectoire', 'boutique', 'galerie_ouest', 'galerie_etage', 'ancienne_cuisine', 'tour_garde', 'tour_abbe',
+    'tour_sommet', 'mur_ouest', 'nef', 'croisee', 'abside', 'transept_nord', 'absidioles_sud', 'cote_est', 'tour_defense'],
+};
+// Without a view of its own, a place opens where the tour begins it.
+function viewOf({ id, view }) {
+  if (view) return view;
+  const { ground, chain, from } = tourPlan.places.find((place) => place.id === id);
+  const [x, y, z, yaw] = tourPlan.chains[ground ?? chain][from];
+  return [...toAxes(x, y), z, THREE.MathUtils.radToDeg(yaw - mapTurn)];
+}
+const stopsOf = (abbey) => ROUND[abbey].map((name) => MAP_PLACES[abbey].find(({ id, link, view }) => (view || abbey === 'today') && (link ?? id) === name)).filter(Boolean)
+  .map((place) => ({ place, view: viewOf(place) }));
+
+// Which button opens the list of buttons: always in the lower right corner of what one sees.
+const BADGE = { at: [0.48, -0.46, -1], wide: 0.17 };
+class Badge {
+  constructor() {
+    this.canvas = Object.assign(document.createElement('canvas'), { width: 256, height: 96 });
+    this.texture = new THREE.CanvasTexture(this.canvas);
+    this.texture.colorSpace = THREE.SRGBColorSpace;
+    this.mesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(BADGE.wide, (BADGE.wide * 96) / 256),
+      new THREE.MeshBasicMaterial({ map: this.texture, transparent: true, depthTest: false, depthWrite: false }),
+    );
+    this.mesh.renderOrder = 11;
+    this.mesh.position.set(...BADGE.at);
+    this.mesh.lookAt(0, 0, 0);
+  }
+
+  say(text) {
+    if (text === this.text) return;
+    this.text = text;
+    const context = this.canvas.getContext('2d');
+    context.clearRect(0, 0, 256, 96);
+    context.fillStyle = 'rgba(13, 12, 10, 0.72)';
+    context.beginPath();
+    context.roundRect(0, 0, 256, 96, 48);
+    context.fill();
+    context.fillStyle = '#f8f5ef';
+    context.beginPath();
+    context.arc(48, 48, 36, 0, 2 * Math.PI);
+    context.fill();
+    context.textBaseline = 'middle';
+    context.font = '38px Lato, "Helvetica Neue", sans-serif';
+    context.fillText(text, 100, 51, 140);
+    context.fillStyle = '#17140f';
+    context.textAlign = 'center';
+    context.font = '700 50px Lato, "Helvetica Neue", sans-serif';
+    context.fillText('Y', 48, 52);
+    context.textAlign = 'start';
+    this.texture.needsUpdate = true;
+  }
+}
 
 const UP = new THREE.Vector3(0, 0, 1);
 const ahead = new THREE.Vector3();
 const aside = new THREE.Vector3();
 
 export class HeadsetWalk {
-  // music, suns; nameOf: how a place of the rebuilt abbey is called; onLeave: where the walk stopped, back on the page.
+  // music, voice, suns; textOf: what is said of a place, its title first; onLeave: which abbey it was and where one stopped, back on the page.
   constructor(app) {
     this.app = app;
     this.active = false;
-    this.model = new HeadsetScene(app.renderer, app.suns);
     this.rig = new THREE.Group();
     this.head = new THREE.PerspectiveCamera(70, 1, 0.05, 4000);
     this.panel = new Panel();
@@ -72,15 +126,42 @@ export class HeadsetWalk {
     );
     // The sign stays readable while the abbey is on its way.
     this.dark.renderOrder = 9.5;
-    this.head.add(this.dark);
+    this.badge = new Badge();
+    this.head.add(this.dark, this.badge.mesh);
     this.rig.add(this.head, this.panel.mesh);
     this.pressed = new Map();
     this.pace = new THREE.Vector3();
-    this.stop = -1;
+    this.turnRate = 0;
   }
 
-  // Must be called from a click: the headset asks for one. The abbey is fetched once inside.
-  async enter() {
+  // Must be called from a click: the headset asks for one. The abbey is fetched once inside. abbey: 'today' or 'rebuilt'; led: by a
+  // 'drone', a 'guide', or nobody.
+  async enter(abbey = 'rebuilt', led = null) {
+    const { renderer } = this.app;
+    const ride = led === 'drone' ? new Flight(this.app, abbey === 'rebuilt') : led === 'guide' ? new Guided(this.app) : null;
+    try {
+      await this.open();
+    } catch (error) {
+      ride?.close();
+      throw error;
+    }
+    if (abbey !== this.abbey) {
+      const old = this.model;
+      if (old) {
+        old.scene.remove(this.rig);
+        this.cleared = old.free().catch((error) => console.error(error));
+      }
+      this.model = new HeadsetScene(renderer, this.app.suns, abbey === 'rebuilt');
+      this.abbey = abbey;
+      this.stops = stopsOf(abbey);
+    }
+    this.ride = ride;
+    this.stop = -1;
+    this.active = true;
+    this.fetch();
+  }
+
+  async open() {
     const { renderer } = this.app;
     const session = await navigator.xr.requestSession('immersive-vr');
     this.session = session;
@@ -106,7 +187,6 @@ export class HeadsetWalk {
     }
     renderer.xr.setFoveation(1);
     renderer.autoClear = true;
-    this.active = true;
     this.ready = false;
     this.failed = false;
     this.opened = false;
@@ -116,6 +196,7 @@ export class HeadsetWalk {
     this.dark.material.opacity = 1;
     this.previous = performance.now();
     this.strides = 0;
+    this.turnRate = 0;
     this.goal = this.place = null;
     this.head.position.set(0, 0, 0);
     this.head.quaternion.identity();
@@ -123,17 +204,20 @@ export class HeadsetWalk {
     this.drawn = false;
     this.first = new Promise((resolve) => { this.sawFirst = resolve; });
     session.addEventListener('end', () => this.left());
-    this.fetch();
   }
 
   fetch() {
     this.failed = false;
-    this.model.scene.add(this.rig);
-    this.fetching = Promise.all([this.model.load(), this.floor ?? Floor.load(), this.first]).then(([, floor]) => {
-      if (this.model.failed) throw new Error('casque');
-      this.floor = floor;
-      if (!this.model.people) this.model.loadPeople().catch((error) => console.error('habitants', error));
-      this.arrive([...START.at], Math.atan2(START.to[1] - START.at[1], START.to[0] - START.at[0]));
+    const { model } = this;
+    model.scene.add(this.rig);
+    this.fetching = Promise.all([Promise.resolve(this.cleared).then(() => model.load()), this.first]).then(() => {
+      if (model.failed) throw new Error(model.file);
+      if (!this.active || model !== this.model) return;
+      model.adapting = this.ride?.adapting ?? 1.6;
+      this.floor = model.floors[0];
+      model.loadPeople();
+      if (this.ride) this.board();
+      else this.arrive([...START.at], Math.atan2(START.to[1] - START.at[1], START.to[0] - START.at[0]));
       this.ready = true;
       this.countFrom = 0;
     }).catch((error) => {
@@ -151,7 +235,9 @@ export class HeadsetWalk {
     this.panel.hide();
     this.active = false;
     this.session = null;
-    this.app.onLeave(this.ready ? { position: this.eye(new THREE.Vector3()), yaw: this.headYaw() } : null);
+    this.ride?.close();
+    this.app.onLeave(this.abbey, this.ready ? { position: this.eye(new THREE.Vector3()), yaw: this.headYaw() } : null);
+    this.ride = null;
   }
 
   eye(into) {
@@ -195,11 +281,20 @@ export class HeadsetWalk {
     this.arrived = true;
   }
 
+  // The highest floor one can come down to from there.
+  floorUnder(u, v, eye) {
+    return this.model.floors.findLast((floor) => floor.free(u, v) && floor.height(u, v) < eye) ?? null;
+  }
+
+  // Chooses the storey as well.
   floorNear(u, v, z) {
     for (let far = 0; far <= LANDING_REACH; far += 0.15) {
       for (let k = 0; k < (far ? 12 : 1); k++) {
         const spot = [u + Math.cos((k * Math.PI) / 6) * far, v + Math.sin((k * Math.PI) / 6) * far];
-        if (this.floor.free(...spot) && (z === null || Math.abs(this.floor.height(...spot) + EYE - z) < 2)) return spot;
+        const found = this.model.floors.find((floor) => floor.free(...spot) && (z === null || Math.abs(floor.height(...spot) + EYE - z) < 2));
+        if (!found) continue;
+        this.floor = found;
+        return spot;
       }
     }
     return null;
@@ -207,17 +302,64 @@ export class HeadsetWalk {
 
   go(way) {
     if (this.goal) return;
-    this.stop = (this.stop + way + STOPS.length) % STOPS.length;
-    this.goal = STOPS[this.stop];
+    this.stop = this.stop < 0 && way < 0 ? this.stops.length - 1 : (this.stop + way + this.stops.length) % this.stops.length;
+    const { place, view: [u, v, z, bearing] } = this.stops[this.stop];
+    this.goal = () => {
+      this.arrive([u, v], (bearing * Math.PI) / 180, z);
+      this.name(place);
+    };
+  }
+
+  // Led by the drone or by the guide: the eyes are where they were when it began, whether one stands or sits.
+  board() {
+    this.yaw ??= 0;
+    this.placeRig();
+    this.seat = this.head.position.clone();
+    const { yaw } = this.ride.step(0, false);
+    this.turned = yaw - (this.headYaw() - this.yaw);
+    this.ledYaw = yaw;
+    this.carry(0, false);
+    this.arrived = true;
+  }
+
+  carry(dt, awake) {
+    const { x, y, z, yaw } = this.ride.step(dt, awake);
+    this.turned += this.turnRate * dt;
+    this.yaw = this.turned + yaw - this.ledYaw;
+    this.placeRig();
+    this.rig.position.set(x, y, z).sub(aside.copy(this.seat).applyQuaternion(this.rig.quaternion));
+    this.rig.updateMatrixWorld(true);
+    const { ride } = this;
+    if (ride.leap) {
+      this.leap(ride.leap);
+      ride.leap = null;
+    }
+    if (ride.justEnded) {
+      ride.justEnded = false;
+      this.show('note', ...ride.ending(), Infinity);
+    }
+    // The guide names each place as one gets there.
+    if (ride.arrivedAt && awake) {
+      this.name(MAP_PLACES.today.find(({ id }) => id === ride.arrivedAt) ?? { id: ride.arrivedAt });
+      ride.arrivedAt = null;
+    }
+  }
+
+  leap(then) {
+    if (!then || this.goal) return;
+    this.goal = () => {
+      then();
+      if (this.panel.kind === 'note') this.panel.hide();
+      this.board();
+    };
   }
 
   // The eyes shut, then open elsewhere. Shut as well while the abbey is on its way.
   blink(dt) {
     if (this.goal && this.shut >= 1) {
-      const { view: [u, v, z, bearing] } = this.goal;
-      this.arrive([u, v], (bearing * Math.PI) / 180, z);
-      this.name(this.goal);
+      const { goal } = this;
       this.goal = null;
+      goal();
     }
     const wanted = this.goal || !this.ready ? 1 : 0;
     this.shut += THREE.MathUtils.clamp(wanted - this.shut, -dt / BLINK, dt / BLINK);
@@ -245,11 +387,15 @@ export class HeadsetWalk {
         if ((lower || upper) && this.failed) this.fetch();
         continue;
       }
+      const { ride } = this;
+      const trigger = this.justPressed(handedness, TRIGGER, pad.buttons[TRIGGER]);
       if (lower && isLeft) this.tell();
-      else if (lower) this.go(1);
+      else if (lower) ride ? this.leap(ride.skip(1)) : this.go(1);
       if (upper && isLeft) this.help();
-      else if (upper) this.go(-1);
-      if (click && !isLeft) {
+      else if (upper) ride ? this.leap(ride.skip(-1)) : this.go(-1);
+      if (trigger && ride) this.hold();
+      if (click && !isLeft && ride?.mute) ride.mute();
+      else if (click && !isLeft) {
         const { music } = this.app;
         if (music.playing) music.pause();
         else music.play();
@@ -257,11 +403,12 @@ export class HeadsetWalk {
     }
     if (!this.ready || this.goal) return;
 
-    if (Math.abs(turnX) < TURN_AGAIN) this.turned = false;
-    else if (Math.abs(turnX) > TURN_AT && !this.turned && Math.abs(turnX) > Math.abs(turnY)) {
-      this.turned = true;
-      this.turn(-Math.sign(turnX) * TURN);
-    }
+    // Up and down share the stick: only a push that is mostly sideways turns.
+    const sideways = Math.abs(turnX) > Math.abs(turnY) ? eased(turnX) : 0;
+    this.turnRate += (-sideways * TURNING - this.turnRate) * (1 - Math.exp(-dt * STICK_RESPONSE));
+    if (Math.abs(this.turnRate) < 1e-3) this.turnRate = 0;
+    if (this.ride) return;
+    if (this.turnRate) this.turn(this.turnRate * dt);
 
     const wanted = new THREE.Vector3();
     if (Math.hypot(walkX, walkY) > DEADZONE) {
@@ -281,19 +428,21 @@ export class HeadsetWalk {
   move(dt) {
     const eye = this.eye(new THREE.Vector3());
     let [u, v] = toAxes(eye.x, eye.y);
-    const { rig, pace, floor } = this;
+    const { rig, pace } = this;
     if (this.flying) {
       rig.position.addScaledVector(pace, dt);
       [u, v] = toAxes(eye.x + pace.x * dt, eye.y + pace.y * dt);
-      const under = floor.free(u, v) ? floor.height(u, v) : null;
-      const low = (under !== null && rig.position.z > under ? under : this.model.onGround(this.model.heights, 1, 0, eye.x, eye.y)) + EYE;
+      const floor = this.floorUnder(u, v, eye.z);
+      const under = floor?.height(u, v) ?? null;
+      const low = (under !== null ? under : this.model.onGround(this.model.heights, 1, 0, eye.x, eye.y)) + EYE;
       if (pace.z <= 0 && rig.position.z <= low + LANDING) {
         // On its feet again where there is a floor; elsewhere, a step above what lies there.
-        if (under !== null && pace.z < 0) this.flying = false;
+        if (floor && pace.z < 0) Object.assign(this, { flying: false, floor });
         rig.position.z = Math.max(rig.position.z, low);
       }
       return;
     }
+    const { floor } = this;
     const length = Math.hypot(pace.x, pace.y) * dt;
     let gone = 0;
     if (length > 0) {
@@ -334,7 +483,15 @@ export class HeadsetWalk {
 
   help() {
     if (this.panel.kind === 'help') this.panel.hide();
-    else this.show('help', 'Les manettes', HELP, HELP_TIME);
+    else this.show('help', 'Les manettes', this.ride?.help ?? HELP, Infinity);
+  }
+
+  // Pause, or on again; at the end, from the beginning.
+  hold() {
+    const { ride } = this;
+    this.leap(ride.press());
+    if (ride.held) this.show('note', 'En pause', ['Gâchette : reprendre.'], Infinity);
+    else if (this.panel.kind === 'note') this.panel.hide();
   }
 
   tell() {
@@ -342,20 +499,28 @@ export class HeadsetWalk {
       this.panel.hide();
       return;
     }
-    const place = rebuiltAt(this.eye(new THREE.Vector3()));
-    this.show('story', place ? this.app.nameOf(place) : 'Autour de l’abbaye', [NOTE[0], ...NOTE[1]], STORY_TIME);
+    const place = this.ride?.stop ?? this.here();
+    const [title, , ...told] = place ? this.app.textOf(place, this.abbey) : [this.ride?.where?.() ?? 'Autour de l’abbaye'];
+    const [note, lines] = NOTES[this.abbey];
+    this.show('story', title, this.abbey === 'today' && told.length ? told : [note, ...lines], STORY_TIME);
+  }
+
+  here() {
+    return placeAt(MAP_PLACES[this.abbey], this.eye(new THREE.Vector3()));
   }
 
   name(place) {
     this.place = place;
-    if (this.panel.kind !== 'help') this.show('title', this.app.nameOf(place), ['Reconstitution : une interprétation.'], TITLE_TIME);
+    if (this.panel.kind === 'help') return;
+    const [title, role] = this.app.textOf(place, this.abbey);
+    this.show('title', title, [this.abbey === 'today' ? role : 'Reconstitution : une interprétation.'], TITLE_TIME);
   }
 
   // The name of a place, as one walks into it.
   watchPlace(now) {
     if (now - (this.lookedAt ?? 0) < PLACE_EVERY) return;
     this.lookedAt = now;
-    const here = rebuiltAt(this.eye(new THREE.Vector3()));
+    const here = this.here();
     // Twice in a row, so that walking along a wall does not make the name flicker.
     if (here && here === this.seen && here !== this.place && !['note', 'story'].includes(this.panel.kind)) this.name(here);
     this.seen = here;
@@ -364,8 +529,9 @@ export class HeadsetWalk {
   // What is on its way, or what went wrong.
   wait() {
     const text = this.failed ? 'L’abbaye n’a pas pu être chargée. Appuyez sur A pour réessayer.' : `Chargement : ${Math.round(100 * this.model.progress)} %`;
-    if (this.panel.kind !== 'wait') this.show('wait', 'L’abbaye reconstruite', [text], Infinity);
-    else if (text !== this.waiting) this.panel.write('L’abbaye reconstruite', [text]);
+    const title = this.ride?.title ?? (this.abbey === 'today' ? 'L’abbaye d’aujourd’hui' : 'L’abbaye reconstruite');
+    if (this.panel.kind !== 'wait') this.show('wait', title, [text], Infinity);
+    else if (text !== this.waiting) this.panel.write(title, [text]);
     this.waiting = text;
   }
 
@@ -389,7 +555,9 @@ export class HeadsetWalk {
     this.previous = now;
     this.placeRig();
     if (this.drawn) this.controls(dt);
+    if (this.ready && this.ride) this.carry(dt, this.session.visibilityState === 'visible' && this.shut < 1 && !this.goal);
     this.panel.tick(dt);
+    this.badge.say(this.panel.kind === 'help' ? 'fermer' : 'aide');
     this.blink(dt);
     if (!this.ready) {
       if (this.drawn) this.wait();
@@ -398,10 +566,11 @@ export class HeadsetWalk {
         this.opened = true;
         this.openedAt = now;
         this.slow = 0;
-        this.show('note', NOTE[0], [...NOTE[1], 'Bouton Y : les commandes des manettes.'], NOTE_TIME);
+        if (this.ride?.where) this.show('note', this.ride.title, ['Regardez où vous voulez, tout autour de vous. Assis, c’est plus confortable.', 'Gâchette : pause.    Bouton Y : les commandes.'], NOTE_TIME);
+        else if (!this.ride) this.show('note', NOTES[this.abbey][0], [...NOTES[this.abbey][1], 'Bouton Y : les commandes des manettes.'], NOTE_TIME);
       }
-      this.watchPlace(now);
-      this.model.settle(now, dt, this.head, this.arrived);
+      if (!this.ride) this.watchPlace(now);
+      this.model.settle(now, dt, this.head, this.arrived, this.ride?.soon() ?? null);
       this.arrived = false;
       this.keepUp(now);
     }

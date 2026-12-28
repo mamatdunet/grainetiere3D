@@ -78,3 +78,22 @@ export function sendPicture(renderer, texture) {
   renderer.initTexture(texture);
   texture.image.close();
 }
+
+// What was sent this way is not known to three.js: a model that goes must take it along.
+export function forgetScene(renderer, scene) {
+  const gl = renderer.getContext();
+  const buffers = new Set();
+  const textures = new Set();
+  scene.traverse(({ geometry, material }) => {
+    for (const attribute of geometry ? [...Object.values(geometry.attributes), geometry.index] : []) {
+      const sent = attribute?.isInterleavedBufferAttribute ? attribute.data : attribute;
+      if (sent?.isGLBufferAttribute) buffers.add(sent.buffer);
+    }
+    geometry?.dispose();
+    for (const { value } of Object.values(material?.uniforms ?? {})) if (value?.isTexture) textures.add(value);
+    if (material?.map) textures.add(material.map);
+    material?.dispose();
+  });
+  for (const texture of textures) texture.dispose();
+  for (const buffer of buffers) gl.deleteBuffer(buffer);
+}

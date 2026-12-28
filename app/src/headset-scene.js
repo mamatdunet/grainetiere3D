@@ -1,5 +1,5 @@
-// The whole abbey rebuilt, for a headset: two eyes to draw 72 times a second on the chip of a phone. The coloured model and
-// the rebuilt parts would be far too much: this one is made from them (see pipeline/headset_model.mjs), already sorted, with
+// The whole abbey, rebuilt or as it stands, for a headset: two eyes to draw 72 times a second on the chip of a phone. The coloured model and
+// the rebuilt parts would be far too much: these are made from them (see pipeline/headset_model.mjs), already sorted, with
 // the light of each place in it. How stone, plaster or tiles are laid, which the other shaders work out at every picture,
 // is painted once on arrival, by the same functions, and repeats. The people, the grass and the leaves are the same.
 import * as THREE from 'three';
@@ -8,9 +8,10 @@ import { Church } from './church.js';
 import { COLOR_ROOMS, FILES } from './color-files.js';
 import { ColorScene } from './color.js';
 import {
-  COMMON, DEPTH_ONLY, GRASS_FRAGMENT, GRASS_VERTEX, GROWN_DEPTH, GROWN_FRAGMENT, GROWN_VERTEX, HEADSET_COMMON, RELIEF, SKY_FRAGMENT, SKY_VERTEX, STONES,
+  COMMON, DEPTH_ONLY, GRASS_FRAGMENT, GRASS_VERTEX, GROWN_DEPTH, GROWN_FRAGMENT, GROWN_VERTEX, headsetCommon, RELIEF, SKY_FRAGMENT, SKY_VERTEX, STONES,
 } from './color-shaders.js';
-import { forgetPlaces, sendPicture, sendVertices, unpackIndex, unpackVertices } from './gpu.js';
+import { Floor } from './floor.js';
+import { forgetPlaces, forgetScene, sendPicture, sendVertices, unpackIndex, unpackVertices } from './gpu.js';
 
 const VERTEX_BYTES = 20;
 const TREE_BYTES = 16;
@@ -22,7 +23,7 @@ const SHADOWS = 4096;
 const SKY_SIZE = 1024;
 const PAINTED = 1024;
 // What repeats, in the order of LAYER in headset_model.mjs: after how many metres, across and up. Whole numbers of courses.
-const REPEATS = [[4.4, 4.4], [4.4, 4.32], [4.1, 4.4], [4.08, 4.08], [3.9, 4.08], [4.2, 4.32], [2, 2], [5, 5], [3, 3], [2, 2], [4.4, 4.4]];
+const REPEATS = [[4.4, 4.4], [4.4, 4.32], [4.1, 4.4], [4.08, 4.08], [3.9, 4.08], [4.2, 4.32], [2, 2], [5, 5], [3, 3], [2, 2], [4.4, 4.4], [4.4, 4.4], [4.2, 4.14]];
 // Trees stand in lots of this many metres; nearer than this, they have all their leaves.
 const LOT = 30;
 const TREES_NEAR = 26;
@@ -70,7 +71,7 @@ const PAINT_FRAGMENT = /* glsl */ `in vec2 uvs;out vec4 o;uniform int k;uniform 
 ${REPEAT_SIZES}
 ${RELIEF}${STONES}
 float fb(vec3 p,float s){float r=0.,a=.55;for(int i=0;i<4;i++){r+=a*(vn(p*s)-.5);s*=2.13;a*=.6;}return r*2.;}
-void lay(vec2 p,out vec3 a,out float H,out vec3 pente,out vec3 n){bool sol=k==2||k==3||k==8||k==9||k==10;float poli;pente=vec3(0.);H=0.;
+void lay(vec2 p,out vec3 a,out float H,out vec3 pente,out vec3 n){bool sol=k==2||k==3||(k>7&&k!=11);float poli;pente=vec3(0.);H=0.;
  vec3 q=sol?vec3(p+vec2(40.8,44.),3.):vec3(p.x+31.2,7.,p.y+(k==1||k==5?43.2:k==4?40.8:44.)),m=sol?vec3(0.,0.,1.):vec3(0.,-1.,0.),w=abs(m);const float fp=.004,net=1.,fin=.4;n=m;
  if(k==0)moellon(q,w,fp,net,fin,a,H,pente);
  else if(k==1)taille(q,w,m,fp,net,fin,a,H);
@@ -81,11 +82,15 @@ void lay(vec2 p,out vec3 a,out float H,out vec3 pente,out vec3 n){bool sol=k==2|
  else if(k==5){float t=p.x/.21,l=p.y/.36,id=h1(ivec3(int(floor(t)),int(floor(l)),1)),x=fract(t)-.5;a=vec3(.36,.17,.09)*(.72+.6*id)*mix(vec3(1.),vec3(1.05,.92,.8),h1(ivec3(int(floor(t)),int(floor(l)),5)));a*=(.62+.5*cos(x*6.28))*(.75+.25*smoothstep(0.,.18,fract(l)));H=.012*id+.010*smoothstep(0.,.14,fract(l));a*=.8+.4*vn(q*.8);}
  else if(k==6){float ve=vn(q*vec3(26.,26.,2.5)),fi=vn(q*vec3(4.,4.,60.));a=vec3(.115,.062,.032)*(1.+.8*(ve-.5))*(1.+.4*(fi-.5));H=.0035*ve;}
  else if(k==7){vec2 c=mat2(1.,1.,-1.,1.)*vec2(p.x*1.5,p.y)*5.6;float pl=max(trait(c.x,.05,fp*8.),trait(c.y,.05,fp*8.)),h=h1(ivec3(floor(c),3)),bd=trait(p.y*1.6,.02,fp*1.6);a=mix(vec3(.9,.94,.86),h<.12?vec3(.55,.75,1.):h>.9?vec3(1.,.82,.45):vec3(.84,.95,.9),.75)*(.75+.4*h1(ivec3(floor(c),9)))*(1.-.86*max(pl,bd));}
+ // What the laser saw keeps its own colour: only its stones are laid here, then the uneven slabs of today's ways.
+ else if(k==11){float t=texture(pierre,vec2(p.x,-p.y)/4.4).r;H=.024*t;a=vec3((1.+1.15*clamp((t*255.-128.)/210.,-.5,.45))*(1.+.14*fb(q,30.)));}
+ else if(k==12){vec2 g=p+.03*vec2(vn(q*5.),vn(q*5.+7.));float r=floor(g.y/.46),x=g.x+h1(ivec3(int(r),3,1))*.9,s=.62+.22*h1(ivec3(int(r),5,2)),c=floor(x/s);vec2 e=vec2(x-c*s,g.y-r*.46);e=min(e,vec2(s,.46)-e);
+  float id=h1(ivec3(int(c),int(r),9)),j=smoothstep(.004,.022,min(e.x,e.y)+.012*vn(q*23.)-.004);a=vec3(1.10,1.,.80)*(.78+.36*id)*mix(.68,1.,j)*mix(vec3(.88,.97,.76),vec3(1.),j);H=.010*j+.008*id*j+.004*vn(q*11.);}
  else if(k==8)a=vec3(1.+.6*fb(q,7.));
  else a=vec3(1.+.3*(vn(q*7.)-.5)+.4*(vn(q*70.)-.5));}
 void main(){vec2 s=S[k],p=uvs*s,b=smoothstep(.88,1.,uvs);vec3 a=vec3(0.),pente=vec3(0.),n=vec3(0.);float H=0.;
  for(int y=0;y<2;y++)for(int x=0;x<2;x++){float f=(x==0?1.-b.x:b.x)*(y==0?1.-b.y:b.y);if(f<=0.)continue;vec3 c,e,m;float h;lay(p-vec2(x,y)*s,c,h,e,m);a+=c*f;H+=h*f;pente+=e*f;n+=m*f;}
- bool sol=k==2||k==3||k>7;vec3 n0=sol?vec3(0.,0.,1.):vec3(0.,-1.,0.);P=sol?vec3(p,0.):vec3(p.x,0.,p.y);n=normalize(n);n=relief(n,H);n=normalize(n-pente+dot(pente,n0)*n0);
+ bool sol=k==2||k==3||(k>7&&k!=11);vec3 n0=sol?vec3(0.,0.,1.):vec3(0.,-1.,0.);P=sol?vec3(p,0.):vec3(p.x,0.,p.y);n=normalize(n);n=relief(n,H);n=normalize(n-pente+dot(pente,n0)*n0);
  a*=clamp(1.+1.2*dot(n-n0,normalize(sol?vec3(-.4,.4,.8):vec3(-.4,-.75,.55))),.5,1.5);o=vec4(sqrt(clamp(a*.5,0.,1.)),1.);}
 `;
 
@@ -101,10 +106,14 @@ const pause = () => new Promise((resolve) => { setTimeout(resolve, 0); });
 const vector = (values) => new THREE.Vector3(...values);
 
 export class HeadsetScene extends ColorScene {
-  constructor(renderer, suns) {
+  // rebuilt: whether it is the abbey of the past, or the one of today.
+  constructor(renderer, suns, rebuilt = true) {
     super(renderer, { ...suns, light: true });
-    this.sun.copy(this.suns[1]);
-    this.standing = 'all';
+    this.sun.copy(this.suns[Number(rebuilt)]);
+    this.standing = rebuilt ? 'all' : null;
+    this.file = rebuilt ? 'casque' : 'casque-aujourdhui';
+    // Pictures drawn once, given back with the rest.
+    this.targets = [];
     this.roomsNear = ROOMS_NEAR;
     this.woods = WOODS;
     this.spared = 0;
@@ -129,10 +138,10 @@ export class HeadsetScene extends ColorScene {
   }
 
   async build() {
-    const plan = await this.read('casque.json', 'json');
-    const response = await fetch(FILES['./color/casque.bin']);
-    if (!response.ok) throw new Error(`casque.bin : ${response.status}`);
-    const data = new Uint8Array(plan.floor[0] + plan.floor[1] + 3);
+    const plan = await this.read(`${this.file}.json`, 'json');
+    const response = await fetch(FILES[`./color/${this.file}.bin`]);
+    if (!response.ok) throw new Error(`${this.file}.bin : ${response.status}`);
+    const data = new Uint8Array((([start, length]) => start + length + 3)(plan.floor ?? plan.walk.storeys.at(-1)[1]));
     let got = 0;
     for (const reader = response.body.getReader(); ;) {
       const { done, value } = await reader.read();
@@ -159,6 +168,7 @@ export class HeadsetScene extends ColorScene {
     depth.compareFunction = THREE.LessEqualCompare;
     depth.minFilter = depth.magFilter = THREE.LinearFilter;
     const shadow = new THREE.WebGLRenderTarget(SHADOWS, SHADOWS, { format: THREE.RedFormat, depthTexture: depth });
+    this.targets.push(shadow);
     const sunCamera = new THREE.OrthographicCamera(-75, 75, 75, -75, 1, 320);
     sunCamera.up.set(0, 0, 1);
     sunCamera.position.set(0, 10, 0).addScaledVector(this.sun, 160);
@@ -177,10 +187,11 @@ export class HeadsetScene extends ColorScene {
       matG: { value: new THREE.Matrix4() },
       gens: { value: 0 },
     };
+    const common = headsetCommon(this.standing);
     const material = (vertex, fragment, uniforms = {}, defines = {}, settings = {}) => new THREE.RawShaderMaterial({
       glslVersion: THREE.GLSL3,
-      vertexShader: HEADSET_COMMON + vertex,
-      fragmentShader: `${HEADSET_COMMON}uniform float pas0;\n${fragment}`,
+      vertexShader: common + vertex,
+      fragmentShader: `${common}uniform float pas0;\n${fragment}`,
       uniforms: { ...this.uniforms, ...uniforms },
       defines,
       side: THREE.DoubleSide,
@@ -240,7 +251,10 @@ export class HeadsetScene extends ColorScene {
     this.addDistantTrees(place, material);
     await pause();
     this.readGround(plan, slice, place, material);
-    this.church = Object.assign(Object.create(Church.prototype), { part: 'all', corner: plan.corner, floor: this.grid(slice(plan.floor), FLOOR_CELLS) });
+    if (this.standing) this.church = Object.assign(Object.create(Church.prototype), { part: 'all', corner: plan.corner, floor: this.grid(slice(plan.floor), FLOOR_CELLS) });
+    // From the ground up: one floor for each storey.
+    this.floors = this.standing ? [await Floor.load()]
+      : plan.walk.storeys.map((maps) => new Floor(plan.walk, ...maps.map((packed) => this.grid(slice(packed), plan.walk.wide * plan.walk.deep))));
     this.addSky(material);
 
     // Their photographs are only fetched when one comes near.
@@ -260,7 +274,7 @@ export class HeadsetScene extends ColorScene {
       renderer.render(this.shadows, sunCamera);
     });
     // Cast once and for all: what cast them is not needed any more.
-    this.shadows.clear();
+    this.cast = this.shadows.children.splice(0).map(({ geometry }) => geometry);
     await this.renderer.compileAsync(this.scene, this.camera);
     this.progress = 1;
   }
@@ -270,7 +284,7 @@ export class HeadsetScene extends ColorScene {
     this.furniture = [...this.models.values()].map(({ plan }) => plan).filter(({ avec }) => avec);
     this.plans = new Map(Object.entries(COLOR_ROOMS).filter(([, name]) => this.models.has(name)).map(([place, name]) => [place, this.models.get(name).plan]));
     // Today's calefactory gives way to another: its light is that of the rebuilt one.
-    this.plans.set('salle_saint_benoit', { aujourdhui: true });
+    if (this.standing) this.plans.set('salle_saint_benoit', { aujourdhui: true });
   }
 
   async readPlans() { /* read with the rest */ }
@@ -295,6 +309,7 @@ export class HeadsetScene extends ColorScene {
     const target = new THREE.WebGLArrayRenderTarget(PAINTED, PAINTED, REPEATS.length, {
       depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy,
     });
+    this.targets.push(target);
     const which = { value: 0 };
     const [scene, sheet] = this.sheet(this.painter(PAINT_FRAGMENT, { ...pictures, k: which }));
     this.aside((renderer) => {
@@ -327,6 +342,7 @@ export class HeadsetScene extends ColorScene {
   addSky(material) {
     const ball = new THREE.IcosahedronGeometry(10, 3);
     const target = new THREE.WebGLCubeRenderTarget(SKY_SIZE, { type: THREE.HalfFloatType, generateMipmaps: false, minFilter: THREE.LinearFilter });
+    this.targets.push(target);
     const scene = new THREE.Scene();
     // Drawn as three.js draws its cubes, with left and right swapped.
     scene.add(new THREE.Mesh(ball, material(SKY_VERTEX, SKY_LIGHT)));
@@ -405,7 +421,11 @@ export class HeadsetScene extends ColorScene {
     }), null, false);
   }
 
-  async loadPeople() {
+  loadPeople() {
+    this.peopling ??= this.standing ? this.bringPeople().catch((error) => console.error('habitants', error)) : Promise.resolve();
+  }
+
+  async bringPeople() {
     const { People } = await import('./people.js');
     const people = await People.load({ renderer: this.renderer, material: this.material, uniforms: this.uniforms, light: true, sparing: true, picture: this.picture });
     await this.renderer.compileAsync(people.group, this.camera, this.scene);
@@ -413,8 +433,9 @@ export class HeadsetScene extends ColorScene {
     this.scene.add(people.group);
   }
 
-  // Everything as it is to be seen from there. head: a camera, in the coordinates of the survey.
-  settle(now, dt, head, arrived = false) {
+  // Everything as it is to be seen from there. head: a camera, in the coordinates of the survey. next: where it is about to go, if
+  // that is known.
+  settle(now, dt, head, arrived = false, next = null) {
     const { camera, uniforms } = this;
     camera.position.setFromMatrixPosition(head.matrixWorld);
     camera.quaternion.setFromRotationMatrix(head.matrixWorld);
@@ -436,7 +457,7 @@ export class HeadsetScene extends ColorScene {
     this.grass.visible = !this.isSpared('grass');
     this.leaves.visible = !this.isSpared('leaves');
     this.people?.update(now / 1000, camera, !this.isSpared('people'));
-    this.follow(camera.position);
+    this.follow(camera.position, next);
   }
 
   isSpared(what) {
@@ -448,5 +469,21 @@ export class HeadsetScene extends ColorScene {
     if (this.spared >= SPARED.length) return false;
     this.spared += 1;
     return true;
+  }
+
+  // Two of these would be too much for a headset: one goes before the other comes. What was on its way must first be there.
+  async free() {
+    await this.loading;
+    await this.peopling;
+    while (this.fetching) await new Promise((resolve) => { setTimeout(resolve, 100); });
+    for (const place of [...this.openRooms.keys()]) this.closeRoom(place);
+    forgetScene(this.renderer, this.scene);
+    for (const geometry of this.cast ?? []) geometry.dispose();
+    this.scene.clear();
+    for (const target of this.targets) {
+      target.depthTexture?.dispose();
+      target.dispose();
+    }
+    this.target.dispose();
   }
 }

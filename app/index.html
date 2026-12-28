@@ -89,16 +89,21 @@
           <button id="tour"><strong>Visite guidée</strong><span id="tour-note"></span></button>
           <button id="drone" hidden><strong>Vol en drone</strong></button>
           <button id="free-open"><strong>Exploration libre</strong></button>
-          <button id="vr-open" hidden><strong>Dans le casque</strong></button>
+          <button id="vr-guided" class="worn" data-abbey="today" data-led="guide" hidden><strong>Visite guidée</strong><span>Dans le casque</span></button>
+          <button id="vr-drone" class="worn" data-abbey="today" data-led="drone" hidden><strong>Vol en drone</strong><span>Dans le casque</span></button>
+          <button id="vr-today" class="worn" data-abbey="today" hidden><strong>Exploration libre</strong><span>Dans le casque</span></button>
+          <button id="vr-open" hidden><strong>Nuage de points</strong><span>Dans le casque, mais peut ralentir</span></button>
         </section>
         <section class="abbey of-rebuilt" id="visits-rebuilt" hidden>
           <h3>L’abbaye reconstruite</h3>
           <button id="monk-open"><strong>Dans la peau d’un moine</strong><span>Parler aux habitants</span></button>
           <button id="drone-rebuilt"><strong>Vol en drone</strong></button>
           <button id="visit-whole"><strong>Exploration libre</strong></button>
-          <button id="vr-rebuilt" hidden><strong>Dans le casque</strong></button>
+          <button id="vr-drone-rebuilt" class="worn" data-abbey="rebuilt" data-led="drone" hidden><strong>Vol en drone</strong><span>Dans le casque</span></button>
+          <button id="vr-rebuilt" class="worn" data-abbey="rebuilt" hidden><strong>Exploration libre</strong><span>Dans le casque</span></button>
         </section>
       </div>
+      <button class="every-choice" hidden></button>
       <div class="menu-group on-foot">
         <h3>Son et textes</h3>
         <div class="switches">
@@ -342,7 +347,9 @@
               <button id="enter-beginning" class="choice" hidden><strong>Depuis le début</strong><span>La visite guidée complète.</span></button>
               <button id="enter-drone" class="choice" hidden><strong>Vol en drone</strong><span>Une minute et demie de vol.</span></button>
               <button id="enter-free" class="choice"><strong>Exploration libre</strong><span>À votre rythme.</span></button>
-              <button id="enter-headset" class="choice" hidden><strong>Dans le casque</strong><span>La visite guidée en réalité virtuelle.</span></button>
+              <button id="enter-vr-guided" class="choice worn" data-abbey="today" data-led="guide" hidden><strong>Visite guidée</strong><span>Dans le casque, commentée.</span></button>
+              <button id="enter-vr-drone" class="choice worn" data-abbey="today" data-led="drone" hidden><strong>Vol en drone</strong><span>Dans le casque, tout autour de vous.</span></button>
+              <button id="enter-vr-today" class="choice worn" data-abbey="today" hidden><strong>Exploration libre</strong><span>Dans le casque, à pied ou en vol.</span></button>
             </section>
             <section class="abbey of-rebuilt" id="enter-rebuilt" aria-labelledby="enter-rebuilt-title" hidden>
               <h3 id="enter-rebuilt-title">L’abbaye reconstruite</h3>
@@ -350,9 +357,11 @@
               <button id="enter-monk" class="choice"><strong>Dans la peau d’un moine</strong><span>Marchez et parlez avec les habitants.</span></button>
               <button id="enter-drone-rebuilt" class="choice"><strong>Vol en drone</strong><span>Trois minutes et demie de vol.</span></button>
               <button id="enter-whole" class="choice"><strong>Exploration libre</strong><span>À votre rythme.</span></button>
-              <button id="enter-headset-rebuilt" class="choice" hidden><strong>Dans le casque</strong><span>Une promenade en réalité virtuelle.</span></button>
+              <button id="enter-vr-drone-rebuilt" class="choice worn" data-abbey="rebuilt" data-led="drone" hidden><strong>Vol en drone</strong><span>Dans le casque, tout autour de vous.</span></button>
+              <button id="enter-vr-rebuilt" class="choice worn" data-abbey="rebuilt" hidden><strong>Exploration libre</strong><span>Dans le casque, à pied ou en vol.</span></button>
             </section>
           </div>
+          <button class="every-choice" hidden></button>
           <div class="welcome-links">
             <button id="welcome-credits" class="credits-link">Crédits et contact</button>
             <a class="credits-link" href="/historique.html">Historique du site</a>

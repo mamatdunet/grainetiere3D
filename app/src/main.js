@@ -3462,10 +3462,11 @@ function setupMusic() {
     document.getElementById('enter-beginning').hidden = !title;
     welcome.hidden = false;
     showPlaceInAddress(currentPlace);
-    document.getElementById('enter-guided').focus();
+    [...welcome.querySelectorAll('.choice')].find((button) => button.getClientRects().length)?.focus();
   };
   document.getElementById('menu-open').addEventListener('click', () => openWelcome());
-  const enter = ({ guided, inHeadset = false, fromBeginning = false, inDrone = null, inWhole = false, asMonk = false, walkInHeadset = false }) => {
+  // worn: what to see in the headset, as { abbey, led }.
+  const enter = ({ guided, fromBeginning = false, inDrone = null, inWhole = false, asMonk = false, worn = null }) => {
     welcome.hidden = true;
     // Kept back until now: on a phone it would sit half under the welcome card.
     document.getElementById('help').hidden = guided || inDrone || asMonk;
@@ -3475,16 +3476,15 @@ function setupMusic() {
         if (fromBeginning || !tourLeftAt) fromTheTop();
       } else if (!fromBeginning) startElsewhere();
     }
-    // In there, the rebuilt abbey has a model of its own: the page's can wait.
-    const colours = !walkInHeadset && colorByDefault() ? setColor(true) : null;
+    // In there, the abbey has models of its own: the page's can wait.
+    const colours = !worn && colorByDefault() ? setColor(true) : null;
     canvas.focus();
     onEnter();
-    if (walkInHeadset) {
-      enterWalk();
+    if (worn) {
+      enterWalk(worn);
       return;
     }
-    if (inHeadset) enterHeadset();
-    if (guided) openTour(inHeadset ? null : colours);
+    if (guided) openTour(colours);
     if (inDrone) startDrone(inDrone);
     else if (asMonk) startMonk();
     else if (inWhole) ready.then(showWhole);
@@ -3506,8 +3506,7 @@ function setupMusic() {
   };
   document.getElementById('enter-beginning').addEventListener('click', () => enter({ guided: true, fromBeginning: true }));
   document.getElementById('enter-guided').addEventListener('click', () => enter({ guided: true }));
-  document.getElementById('enter-headset').addEventListener('click', () => enter({ guided: true, inHeadset: true }));
-  document.getElementById('enter-headset-rebuilt').addEventListener('click', () => enter({ guided: false, walkInHeadset: true }));
+  for (const button of document.querySelectorAll('#welcome .worn')) button.addEventListener('click', () => enter({ guided: false, worn: button.dataset }));
   flying.addEventListener('click', () => enter({ guided: false, inDrone: 'today' }));
   flyingRebuilt.addEventListener('click', () => enter({ guided: false, inDrone: 'rebuilt' }));
   whole.addEventListener('click', () => enter({ guided: false, inWhole: true }));
@@ -3603,6 +3602,9 @@ function setupGuide() {
   addEventListener('resize', () => { if (!box.hidden) show(); });
 }
 
+// The browsers of headsets worn on their own: the page is seen there on a sheet in the air.
+const WORN_BROWSER = /OculusBrowser|Quest|PicoBrowser|Wolvic/i;
+
 // In a headset's own browser, or a computer with one connected: the visit can go on in there (see vr.js).
 async function setupHeadset() {
   if (!await navigator.xr?.isSessionSupported('immersive-vr').catch(() => false)) return;
@@ -3640,7 +3642,6 @@ async function setupHeadset() {
     },
   });
   document.getElementById('vr-open').hidden = false;
-  document.getElementById('enter-headset').hidden = false;
   document.getElementById('vr-open').addEventListener('click', () => {
     showMenu(false);
     enterHeadset();
@@ -3651,14 +3652,27 @@ async function setupHeadset() {
     renderer,
     music,
     suns: { sun: sunDirection(summerDay(SUMMER_HOUR)), lowSun: sunDirection(AUTUMN_LIGHT) },
-    nameOf: ({ id, title }) => title ?? placeTexts.places[id].title,
+    voice,
+    // Its title, what it was, then a few words.
+    textOf: ({ id, title }) => { const place = placeTexts.places[id]; return [title ?? place.title, place.role, place.short]; },
     onLeave: leftWalk,
   });
-  for (const id of ['vr-rebuilt', 'enter-headset-rebuilt']) document.getElementById(id).hidden = false;
-  document.getElementById('vr-rebuilt').addEventListener('click', () => {
+  for (const button of document.querySelectorAll('.worn')) button.hidden = false;
+  for (const button of document.querySelectorAll('#menu .worn')) button.addEventListener('click', () => {
     showMenu(false);
-    enterWalk();
+    enterWalk(button.dataset);
   });
+  if (!WORN_BROWSER.test(navigator.userAgent)) return;
+  const others = document.querySelectorAll('.every-choice');
+  const offer = (all) => {
+    document.body.classList.toggle('worn-only', !all);
+    for (const button of others) {
+      button.hidden = false;
+      button.textContent = all ? 'Revenir au menu du casque' : 'Menu complet : non prévu pour le casque, peut ralentir';
+    }
+  };
+  for (const button of others) button.addEventListener('click', () => offer(document.body.classList.contains('worn-only')));
+  offer(false);
 }
 
 // The flight that opens the tour is for the screen, the walk for the headset: both last as long.
@@ -3695,32 +3709,38 @@ function enterHeadset() {
   });
 }
 
-// The rebuilt abbey in the headset. The page behind draws nothing meanwhile, and lets go of most of its points.
-function enterWalk() {
+// One of the abbeys in the headset, on foot or led by a drone or a guide. The page behind draws nothing meanwhile, and lets go of most of its
+// points.
+function enterWalk({ abbey, led }) {
   if (!headsetWalk || headsetOn()) return;
   leaveDrone();
   leaveMonk();
   stopTour();
   forgetTour();
   flight = null;
-  headsetWalk.enter().then(() => cloud.rest(POINTS_AT_REST.touch)).catch((error) => {
+  headsetWalk.enter(abbey, led).then(() => cloud.rest(POINTS_AT_REST.touch)).catch((error) => {
     console.error(error);
     showError("Le casque n'a pas pu démarrer. Réessayez depuis le navigateur du casque.");
-    leftWalk(null);
+    leftWalk(abbey, null);
   });
 }
 
-// Back on the page, in the same abbey and at the same spot.
-function leftWalk(spot) {
+// Back on the page, in the same abbey and at the same spot; in a headset's own browser, back to the choices: the page's own abbey is too
+// much for it.
+function leftWalk(abbey, spot) {
+  if (document.body.classList.contains('worn-only')) {
+    openWelcome();
+    return;
+  }
   if (colorByDefault()) setColor(true);
   if (spot) {
     showZone(null, true);
-    chooseRebuilt(WHOLE);
+    chooseRebuilt(abbey === 'rebuilt' ? WHOLE : null);
     camera.position.copy(spot.position);
     look.yaw = spot.yaw;
     look.pitch = 0;
     applyLook();
-  } else showWhole();
+  } else if (abbey === 'rebuilt') showWhole();
   setSpeed(FREE_SPEED);
   resize();
   stale = dirty = true;

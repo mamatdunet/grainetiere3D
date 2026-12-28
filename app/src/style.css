@@ -365,6 +365,10 @@ body:has(.ending.low:not([hidden])) .cockpit-bar { visibility: hidden; }
 /* Nothing to press behind the first screen. */
 body:has(#welcome:not([hidden])) :is(.foot, .side) { visibility: hidden; }
 .welcome-links { display: flex; align-items: center; justify-content: center; gap: 16px; }
+/* In a headset's own browser, only what was made for it; the rest at the visitor's own risk (see setupHeadset). */
+body.worn-only .abbey button:not(.worn), body.worn-only .menu-group:not(.visits) { display: none; }
+.every-choice { width: 100%; margin-top: 10px; color: var(--muted); }
+.every-choice[hidden] { display: none; }
 .choice strong { font: 400 17px/1.25 var(--display); }
 .choice span { font-size: 12px; opacity: 0.85; }
 .card p { margin: 0 0 4px; color: var(--muted); }
@@ -1122,7 +1126,7 @@ kbd {
   .abbeys { grid-template-columns: 1fr; gap: 14px; }
   .card { padding: 14px; }
   .card .abbey { grid-template-columns: 1fr 1fr; gap: 6px 8px; }
-  .card .abbey > :is(h3, p, #enter-guided, #enter-monk, #enter-headset, #enter-headset-rebuilt, #enter-beginning) { grid-column: 1 / -1; }
+  .card .abbey > :is(h3, p, #enter-guided, #enter-monk, #enter-beginning) { grid-column: 1 / -1; }
   .card .abbey p { margin: -4px 0 0; }
   #enter-guided, #enter-monk { min-height: 56px; }
   :is(#enter-drone, #enter-free, #enter-drone-rebuilt, #enter-whole) span { display: none; }

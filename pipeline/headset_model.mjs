@@ -2,20 +2,25 @@
 // scene and the rebuilt parts, less what the masks hide, with fewer triangles, and with the light of each place and the way
 // its stone is laid worked out here instead of at every picture. Made from the files of app/src/color, in the same folder:
 //   node pipeline/headset_model.mjs
-// The rules of what shows and how it is lit are those of app/src/color-shaders.js for restit = 5: change both together.
+//   node pipeline/headset_model.mjs aujourdhui
+// The second one does the same for the abbey as it stands, and works out where one can walk there.
+// The rules of what shows and how it is lit are those of app/src/color-shaders.js for restit = 5, or 0 today: change both together.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { MeshoptDecoder } from '../app/node_modules/meshoptimizer/meshopt_decoder.mjs';
 import { MeshoptEncoder } from '../app/node_modules/meshoptimizer/meshopt_encoder.js';
 import { MeshoptSimplifier } from '../app/node_modules/meshoptimizer/meshopt_simplifier.js';
 
 await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready, MeshoptSimplifier.ready]);
+// Whether it is the abbey of today, its ruins as the laser saw them.
+const TODAY = process.argv[2] === 'aujourdhui';
+const NAME = TODAY ? 'casque-aujourdhui' : 'casque';
 const folder = new URL('../app/src/color/', import.meta.url);
 const bytes = (name) => new Uint8Array(readFileSync(new URL(name, folder)));
 const json = (name) => JSON.parse(readFileSync(new URL(name, folder)));
 
 // Triangles kept, in all, and how far, in metres, a surface may move for it.
 // care: how much its colours and its light count beside that, the way it faces counting for the rest.
-const NEAR = { triangles: 480_000, error: 0.05 };
+const NEAR = { triangles: (TODAY ? 390_000 : 480_000), error: 0.05 };
 // The same places seen from some way off.
 const COARSE = { triangles: 0, error: 0.15, care: 0.3 };
 const FAR = { triangles: 14_000, error: 12 };
@@ -25,7 +30,7 @@ const CELL = 13;
 // A triangle half hidden is cut into smaller ones, down to this many metres.
 const FINEST = 0.16;
 // The ways a surface is laid, in the order of the pictures made by headset-scene.js.
-const LAYER = { rubble: 0, ashlar: 1, slabs: 2, tiles: 3, plaster: 4, roof: 5, oak: 6, panes: 7, grain: 8, cloth: 9, vault: 10 };
+const LAYER = { rubble: 0, ashlar: 1, slabs: 2, tiles: 3, plaster: 4, roof: 5, oak: 6, panes: 7, grain: 8, cloth: 9, vault: 10, survey: 11, paving: 12 };
 // How the sun lights it: not at all, as outside, held back as inside a room, or a flame, that shines by itself.
 const SUN = { none: 0, full: 1, inside: 2, flame: 3 };
 const TOP_LIGHT = 8;
@@ -69,18 +74,18 @@ function haut(u, v, z) {
     || (u > 10.9 && u < 26.4 && v > -15 && v < 20.4 && z > Math.max(4.4, Math.min(0.4178 * u + 0.029 * v + 0.2424, 7.97 - 0.44 * (u - 18.3)) - 0.35));
 }
 function masq(x, y, z) {
-  if (z < -3) return [0, 0];
+  if (TODAY || z < -3) return [0, 0];
   const [u, v] = enUV(x, y);
   if (angle(u, v, z)) return [u > -16.6 && v < 25 ? 0.6 : 1, 0];
   if (combles(u, v, z) || haut(u, v, z)) return [1, 0];
   if (ouest(u, v, z)) return [u > -30.05 - 0.0235 * (v + 11) ? 1 : 0.5, 0];
   return maskAt(u, v);
 }
-const debris = (x, y, z) => { const [u, v] = enUV(x, y); return z > 1.5 && u > -21.4 && u < 4.3 && v > -20 && v < -15; };
+const debris = (x, y, z) => { const [u, v] = enUV(x, y); return !TODAY && z > 1.5 && u > -21.4 && u < 4.3 && v > -20 && v < -15; };
 // The rooms that have a model of their own: those shown with the rebuilt abbey, and what the laser saw where another stands.
 const rooms = json('salles.json');
-const OPEN = ['passage', 'tour-0', 'tour-1', 'tour-2', 'salle-capitulaire'];
-const holes = [...rooms.filter(({ f }) => OPEN.includes(f)).flatMap(({ creux }) => creux), ...rooms.flatMap(({ creuxAncien = [] }) => creuxAncien)];
+const OPEN = ['passage', 'tour-0', 'tour-1', 'tour-2', 'salle-capitulaire', ...(TODAY ? ['boutique', 'saint-benoit', 'refectoire-moines'] : [])];
+const holes = [...rooms.filter(({ f }) => OPEN.includes(f)).flatMap(({ creux }) => creux), ...(TODAY ? [] : rooms.flatMap(({ creuxAncien = [] }) => creuxAncien))];
 const vide = (x, y, z) => {
   const [u, v] = enUV(x, y);
   return holes.some(({ at, half, lean: [k, l] = [0, 0], round }) => {
@@ -90,8 +95,9 @@ const vide = (x, y, z) => {
   });
 };
 const cache = (x, y, z) => { const m = masq(x, y, z); return m[0] > 0.24 || (m[1] > 0.5 && z < 1.6); };
-const preau = (u, v) => u > -15.6 && u < 8.4 && v > 0.2 && v < 26.3;
+const preau = (u, v) => !TODAY && u > -15.6 && u < 8.4 && v > 0.2 && v < 26.3;
 function recule([x, y, z]) {
+  if (TODAY) return [x, y, z];
   const [u, v] = enUV(x, y);
   if (preau(u, v) && (Math.hypot(u + 10.8, v - 10.5) < 4.8 || Math.hypot(u + 0.8, v - 15.8) < 2)) return null;
   if ((u > -25 && u < 6 && v < -20 && v > -50 && z > 1) || (u > 25.4 && u < 30 && v > -1.2 && v < 3.2 && z < 1)) return null;
@@ -113,6 +119,11 @@ function ofScene(M, K, x, y, z, nz, A, B) {
   const m = masq(x, y, z);
   if (!anyway && M === 6 && z < 3) return null;
   if (!anyway && ((M !== 3 && K === 0 && vide(x, y, z)) || debris(x, y, z) || m[0] > (M === 5 ? 0.75 : 0.24) || (m[1] > 0.5 && M > 3))) return null;
+  if (TODAY) {
+    // The paved ways are the only grey ground.
+    const grey = M === 5 && (Math.max(...A) - Math.min(...A)) / Math.max(...A, 1e-3) < 0.195;
+    return [M <= 0 ? LAYER.survey : grey ? LAYER.paving : LAYER.grain, SUN.full, ...A, ...B.map((b, k) => b * CIEL + FOND[k])];
+  }
   const [u, v] = enUV(x, y);
   const laid = M <= 0 || M === 2;
   const gallery = u > -21.9 && u < -14.8 && v > -4 && v < 24 && z < 4.3;
@@ -274,7 +285,54 @@ const judge = (material, stays, p) => (material >= 100 ? ofChurch(material - 100
   : ofScene(material, stays, p[0], p[1], p[2], p[5], p.subarray(8, 11), p.subarray(11, 14)));
 
 const soup = new Soup(judge);
-for (const part of scene.parts) if (part.n !== 'far' && !part.n.startsWith('verre')) soup.cut(readScene(soup, part, scene.LO, scene.SP));
+// The survey comes in slabs that meet edge to edge. Where two of them do, nothing may move: a crack would open between them.
+const spotOf = (p) => [0, 1, 2].map((k) => Math.round(p[k] * 1000)).join();
+const seams = new Set();
+{
+  const MEET = 0.04;
+  const edges = new Map();
+  const square = (p) => [0, 1, 2].map((k) => Math.floor(p[k] / MEET));
+  scene.parts.forEach((part, slab) => {
+    if (part.n === 'far' || part.n.startsWith('verre')) return;
+    const from = soup.indices.length;
+    soup.cut(readScene(soup, part, scene.LO, scene.SP));
+    if (!TODAY) return;
+    const sides = new Map();
+    const names = new Map();
+    const at = [];
+    const name = (i) => {
+      const spot = spotOf(soup.get(i));
+      if (!names.has(spot)) { names.set(spot, at.length); at.push([...soup.get(i).subarray(0, 3)]); }
+      return names.get(spot);
+    };
+    for (let i = from; i < soup.indices.length; i += 3) {
+      const corners = [0, 1, 2].map((k) => name(soup.indices[i + k]));
+      corners.forEach((a, k) => {
+        const b = corners[(k + 1) % 3];
+        const side = a < b ? a * 2 ** 26 + b : b * 2 ** 26 + a;
+        sides.set(side, (sides.get(side) ?? 0) + 1);
+      });
+    }
+    const open = new Set();
+    for (const [side, times] of sides) if (times === 1) open.add(Math.floor(side / 2 ** 26)).add(side % 2 ** 26);
+    for (const i of open) {
+      const key = square(at[i]).join();
+      if (!edges.has(key)) edges.set(key, []);
+      edges.get(key).push([slab, at[i]]);
+    }
+  });
+  for (const list of edges.values()) for (const [slab, p] of list) {
+    const [x, y, z] = square(p);
+    search: for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (let c = -1; c < 2; c++) {
+      for (const [other, q] of edges.get([x + a, y + b, z + c].join()) ?? []) {
+        if (other === slab || Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) > MEET) continue;
+        seams.add(spotOf(p));
+        break search;
+      }
+    }
+  }
+  console.log('seams', seams.size);
+}
 
 // Today's ground, as color.js builds it.
 const GROUND = { width: 500, depth: 475, x: -49.9, y: -39.9, step: 0.2, bytes: 9 };
@@ -301,7 +359,7 @@ const heights = Float32Array.from({ length: GROUND.width * GROUND.depth }, (_, k
 }
 
 // The rebuilt parts, all of them.
-{
+if (!TODAY) {
   const raw = decode(churchData, church.v, 16, [0, church.t[0]]);
   const shorts = new Uint16Array(raw.buffer);
   const signed = new Int8Array(raw.buffer);
@@ -368,7 +426,7 @@ function weld({ vertices, indices }) {
   }
   return { vertices: out, indices: Uint32Array.from(list) };
 }
-function simplify({ vertices, indices }, { triangles, error, care = 1 }, still = null) {
+function simplify({ vertices, indices }, { triangles, error, care = 1 }, still = null, fixed = null) {
   const count = vertices.length / RAW;
   const positions = new Float32Array(count * 3);
   // What must not be smeared: the way it faces, what it is made of, its colour and its light.
@@ -379,7 +437,7 @@ function simplify({ vertices, indices }, { triangles, error, care = 1 }, still =
     looks.set([p[3], p[4], p[5], p[6], p[7], ...[8, 9, 10].map((k) => Math.sqrt(p[k])), Math.cbrt(p[12]), Math.cbrt(p[13])], i * 10);
   }
   // What lies almost flat on something else, the ways on the ground first, would sink into it.
-  const kept = still ? Uint8Array.from({ length: count }, (_, i) => Number(still(i) || (vertices[i * RAW + 5] > 0.7 && vertices[i * RAW + 2] < 2 && vertices[i * RAW + 6] === LAYER.grain))) : null;
+  const kept = still ? Uint8Array.from({ length: count }, (_, i) => Number(still(i) || (vertices[i * RAW + 5] > 0.7 && vertices[i * RAW + 2] < 2 && [LAYER.grain, LAYER.paving].includes(vertices[i * RAW + 6])))) : fixed && Uint8Array.from({ length: count }, (_, i) => Number(fixed(vertices.subarray(i * RAW, i * RAW + 3))));
   const [list, moved] = MeshoptSimplifier.simplifyWithAttributes(indices, positions, 3, looks, 10, [0.12, 0.12, 0.12, 1, 1, 0.5, 0.5, 0.5, 0.35, 0.15].map((weight, k) => weight * (k < 3 ? 2 - care : care)), kept, triangles * 3, error, ['ErrorAbsolute', 'Prune']);
   if (!still) console.log('simplified', indices.length / 3, '->', list.length / 3, 'moved', moved);
   return { vertices, indices: list };
@@ -500,7 +558,7 @@ function storeOrdered(raw, ...runs) {
   return { v: order.size, i: list.length, vb: store(MeshoptEncoder.encodeVertexBuffer(ordered, order.size, VERTEX)), ib: store(MeshoptEncoder.encodeIndexBuffer(new Uint8Array(list.buffer), list.length, 4)) };
 }
 
-const near = simplify(weld(finish(soup.vertices, soup.indices, judge)), NEAR);
+const near = simplify(weld(finish(soup.vertices, soup.indices, judge)), NEAR, null, TODAY ? (p) => seams.has(spotOf(p)) : null);
 const parts = pack(near, scene.LO, scene.SP, CELL);
 const coarse = pack(simplifyCells(near, CELL, COARSE), scene.LO, scene.SP, CELL);
 
@@ -533,7 +591,7 @@ const kinds = json('arbres.json');
 const treeData = bytes('arbres.bin');
 const trees = {};
 for (const [name, plan] of Object.entries(kinds)) {
-  const stands = (places.arbres[name] ?? []).filter(([, , , x, y, z]) => z > -50 && !cache(x, y, z + 0.5)).map(([, , , x, y, z, wide, tall, turn]) => [x, y, z, turn, wide, tall]);
+  const stands = (places.arbres[name] ?? []).map(([x, y, z, ...then]) => (TODAY ? [x, y, z, ...then.slice(3)] : then)).filter(([x, y, z]) => z > -50 && !cache(x, y, z + 0.5)).map(([x, y, z, wide, tall, turn]) => [x, y, z, turn, wide, tall]);
   if (!stands.length) continue;
   const raw = decode(treeData, plan.v, 16, plan.vb);
   const index = new Uint32Array(decode(treeData, plan.i, 4, plan.ib, 'decodeIndexBuffer').buffer);
@@ -575,7 +633,7 @@ for (const [name, plan] of Object.entries(kinds)) {
 }
 
 // ---- The rooms dressed with photographs, with fewer triangles.
-const openRooms = rooms.filter(({ f, avec, aujourdhui }) => OPEN.includes(f) || (OPEN.includes(avec) && !aujourdhui)).map((plan) => {
+const openRooms = rooms.filter(({ f, avec, aujourdhui }) => OPEN.includes(f) || (OPEN.includes(avec) && (TODAY || !aujourdhui))).map((plan) => {
   const data = bytes(`${plan.f}.bin`);
   const raw = decode(data, plan.v, 12, [0, plan.t[0]]);
   const index = new Uint32Array(decode(data, plan.i, 4, [plan.t[0], plan.t[1]], 'decodeIndexBuffer').buffer);
@@ -603,11 +661,114 @@ for (let j = 0, k = 0; j < GROUND.depth; j++) {
 }
 const grid = (map) => store(MeshoptEncoder.encodeVertexBuffer(map, map.length / 4, 4));
 
+// ---- Where one can walk today, as pipeline/life/walk.py does for the rebuilt abbey: from the garth, step by step, on whatever lies
+// about flat, as long as nothing stands in the way of the body.
+const WALK = { west: -50, south: -45, step: 0.1, wide: 940, deep: 960, low: -3.5, scale: 0.05 };
+// How high a step may be, what of the body meets a wall, and how wide it is, in metres.
+const BODY = { step: 0.32, from: 0.45, to: 1.75, round: 0.2 };
+const GRASS_UNDER = 4;
+const STONE_UNDER = 0;
+const STOREYS = [['garth', 'refectoire_moines', 'tour_garde'], ['galerie_etage', 'tour_abbe'], ['tour_sommet']];
+function walkMap() {
+  const { west, south, step, wide, deep, low, scale } = WALK;
+  const levels = 256;
+  const solid = new Uint8Array((wide * deep * levels) / 8);
+  const flat = new Uint8Array((wide * deep * levels) / 8);
+  const mark = (map, bit) => { map[bit >> 3] |= 1 << (bit & 7); };
+  const has = (map, bit) => (map[bit >> 3] >> (bit & 7)) & 1;
+  // Triangles given along the abbey's axes, looked at every 6 cm.
+  const lay = (a, b, c) => {
+    const [d, e] = [b, c].map((p) => p.map((x, k) => x - a[k]));
+    const n = [d[1] * e[2] - d[2] * e[1], d[2] * e[0] - d[0] * e[2], d[0] * e[1] - d[1] * e[0]];
+    const lies = Math.abs(n[2]) > 0.7 * Math.hypot(...n);
+    const count = Math.max(1, Math.ceil(Math.max(Math.hypot(...d), Math.hypot(...e), Math.hypot(...d.map((x, k) => x - e[k]))) / 0.06));
+    for (let p = 0; p <= count; p++) for (let q = 0; q <= count - p; q++) {
+      const [u, v, z] = a.map((x, k) => x + (d[k] * p + e[k] * q) / count);
+      const [i, j, h] = [Math.floor((u - west) / step), Math.floor((v - south) / step), Math.round((z - low) / scale)];
+      if (i < 0 || j < 0 || h < 0 || i >= wide || j >= deep || h >= levels) continue;
+      const bit = (j * wide + i) * levels + h;
+      mark(solid, bit);
+      if (lies) mark(flat, bit);
+    }
+  };
+  const corner = (i) => { const p = soup.get(i); return [...enUV(p[0], p[1]), p[2]]; };
+  for (let i = 0; i < soup.indices.length; i += 3) lay(...soup.indices.slice(i, i + 3).map(corner));
+  for (const room of rooms.filter(({ f, avec }) => OPEN.includes(f) || OPEN.includes(avec))) {
+    const data = bytes(`${room.f}.bin`);
+    const shorts = new Uint16Array(decode(data, room.v, 12, [0, room.t[0]]).buffer);
+    const index = new Uint32Array(decode(data, room.i, 4, [room.t[0], room.t[1]], 'decodeIndexBuffer').buffer);
+    const spot = (i) => [0, 1, 2].map((k) => room.lo[k] + (shorts[i * 6 + k] / 65535) * room.sp[k]);
+    for (let i = 0; i < index.length; i += 3) lay(spot(index[i]), spot(index[i + 1]), spot(index[i + 2]));
+  }
+  // The level of the floor where one can stand coming from another level, or -1.
+  const [up, from, to] = [BODY.step, BODY.from, BODY.to].map((x) => Math.round(x / scale));
+  const stand = (cell, level) => {
+    for (let h = Math.min(level + up, levels - 1); h >= Math.max(level - up, 0); h--) {
+      if (!has(flat, cell * levels + h)) continue;
+      for (let k = h + from; k <= Math.min(h + to, levels - 1); k++) if (has(solid, cell * levels + k)) return -1;
+      return h;
+    }
+    return -1;
+  };
+  const cellAt = (u, v) => Math.floor((v - south) / step) * wide + Math.floor((u - west) / step);
+  const reach = Math.round(BODY.round / step);
+  const indoors = rooms.filter(({ f }) => OPEN.includes(f)).map(({ lo, sp }) => [lo[0], lo[1], lo[0] + sp[0], lo[1] + sp[1]]);
+  const { places, chains } = JSON.parse(readFileSync(new URL('../tour.json', folder)));
+  // From the garth, and from where the tour stands in what no way leads to: a closed room, or upstairs.
+  const storeys = STOREYS.map((starts) => {
+    const reached = new Int16Array(wide * deep).fill(-1);
+    for (const name of starts) {
+      const place = places.find(({ id }) => id === name);
+      const [x, y, eye] = place ? chains[place.ground ?? place.chain][place.from] : [];
+      const start = place ? cellAt(...enUV(x, y)) : cellAt(-1.2, 9.4);
+      const level = Math.round(((place ? eye - 1.6 : -1.7) - low) / scale);
+      const found = [0, 4, -4, 8, -8, 12, -12].map((more) => stand(start, level + more)).find((h) => h >= 0);
+      if (found === undefined) throw new Error(`nowhere to stand: ${name}`);
+      if (reached[start] >= 0) continue;
+      reached[start] = found;
+      for (let next = [start]; next.length;) {
+        const then = [];
+        for (const cell of next) {
+          const i = cell % wide;
+          for (const [near, there] of [[cell - 1, i > 0], [cell + 1, i < wide - 1], [cell - wide, cell >= wide], [cell + wide, cell < wide * (deep - 1)]]) {
+            if (!there || reached[near] >= 0) continue;
+            const height = stand(near, reached[cell]);
+            if (height < 0) continue;
+            reached[near] = height;
+            then.push(near);
+          }
+        }
+        next = then;
+      }
+    }
+    // Room for the shoulders.
+    const cells = new Uint8Array(wide * deep);
+    const under = new Uint8Array(wide * deep);
+    let free = 0;
+    for (let j = reach; j < deep - reach; j++) for (let i = reach; i < wide - reach; i++) {
+      const cell = j * wide + i;
+      let clear = reached[cell] >= 0;
+      for (let q = -reach; clear && q <= reach; q++) for (let p = -reach; p <= reach; p++) if (p * p + q * q <= reach * reach && reached[cell + q * wide + p] < 0) clear = false;
+      if (!clear) continue;
+      free += 1;
+      cells[cell] = 1 + reached[cell];
+      const [u, v] = [west + (i + 0.5) * step, south + (j + 0.5) * step];
+      const inside = indoors.some(([a, b, c, d]) => u > a && v > b && u < c && v < d);
+      const lawn = (u > -15.4 && u < 11 && v > -13.5 && v < 29) || u > 26 || v > 31.5 || u < -24 || v < -16.5;
+      // The ranks of steps.js: what is underfoot, and whether walls send the sound back.
+      under[cell] = 1 + (inside ? STONE_UNDER + 8 : lawn ? GRASS_UNDER : STONE_UNDER);
+    }
+    console.log('walk', starts.join(' '), Math.round(free * step * step), 'm2');
+    return [grid(cells), grid(under)];
+  });
+  return { ...WALK, sight: [], storeys };
+}
+
 const plan = {
   lo: scene.LO, sp: scene.SP, farLo: scene.R0, farSp: scene.RS, parts, coarse, far, trees, rooms: openRooms,
   leaves: leaves.length, leafb: store(MeshoptEncoder.encodeVertexBuffer(leafPack, leaves.length, 20)),
-  soil: grid(soilMap), heights: grid(heightMap), corner: church.g.slice(0, 2), floor: grid(floorMap),
+  soil: grid(soilMap), heights: grid(heightMap), ...(TODAY ? { walk: walkMap() } : { corner: church.g.slice(0, 2), floor: grid(floorMap) }),
 };
-writeFileSync(new URL('casque.bin', folder), Buffer.concat(packed));
-writeFileSync(new URL('casque.json', folder), JSON.stringify(plan));
-console.log('casque.bin', at, 'parts', parts.length, 'triangles', parts.reduce((sum, { i }) => sum + i / 3, 0), 'coarse', coarse.length, coarse.reduce((sum, { i }) => sum + i / 3, 0));
+writeFileSync(new URL(`${NAME}.bin`, folder), Buffer.concat(packed));
+writeFileSync(new URL(`${NAME}.json`, folder), JSON.stringify(plan));
+console.log(NAME, at, 'parts', parts.length, 'triangles', parts.reduce((sum, { i }) => sum + i / 3, 0), 'coarse', coarse.length, coarse.reduce((sum, { i }) => sum + i / 3, 0));

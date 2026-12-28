@@ -51,15 +51,15 @@ float retenu(){return min(1.,1.1/expo);}
 const vec3 SOL=vec3(2.9,2.65,2.28);const float CIEL=1.55;const vec3 FOND=vec3(.115,.108,.095);
 `;
 
-// The same for a headset (see headset-scene.js), whose model has already been sorted: all of the rebuilt abbey stands, nothing
-// is hidden any more, and a single look at the shadows, that the graphics card softens by itself.
+// The same for a headset (see headset-scene.js), whose models have already been sorted: all of the rebuilt abbey stands, or none
+// of it, nothing is hidden any more, and a single look at the shadows, that the graphics card softens by itself.
 const lineOf = (start) => {
   const from = COMMON.indexOf(start);
   if (from < 0) throw new Error(start);
   return COMMON.slice(from, COMMON.indexOf('\n', from) + 1);
 };
-export const HEADSET_COMMON = /* glsl */ `precision highp float;precision highp int;precision highp sampler2D;precision highp sampler2DShadow;precision highp sampler2DArray;
-uniform vec3 L,cam;uniform sampler2DShadow ombre;uniform mat4 matO;uniform float expo;const float restit=5.;
+export const headsetCommon = (standing) => /* glsl */ `precision highp float;precision highp int;precision highp sampler2D;precision highp sampler2DShadow;precision highp sampler2DArray;
+uniform vec3 L,cam;uniform sampler2DShadow ombre;uniform mat4 matO;uniform float expo;const float restit=${standing ? '5.' : '0.'};
 ${COMMON.slice(COMMON.indexOf('float h1('), COMMON.indexOf('float ombreA('))}
 float ombreA(vec3 p){return texture(ombre,(matO*vec4(p,1.)).xyz*.5+.5);}
 ${lineOf('vec2 enUV(')}${lineOf('bool preau(')}bool cache(vec3 p){return false;}bool vide(vec3 p){return false;}vec3 recule(vec3 p){return p;}
