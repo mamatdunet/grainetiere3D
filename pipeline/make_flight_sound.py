@@ -1,7 +1,7 @@
 """The sound of the drone's flight: the names of the places, said just before it gets there, and the music.
 
 `record` asks ElevenLabs for the names, all in one go so that the tone is the same (key read from ELEVENLABS_API_KEY,
-about 330 credits); the raw recording stays in data/voice/ (not in Git). Without it, they are only cut and
+about 330 credits); the raw recording is kept in data/voice/ (in Git, unlike the others). Without it, they are only cut and
 dated again: after fly_drone.py, since when to speak follows from the names in drone.json.
 Writes app/src/flight/names.mp3 and names.json. With `music <original>`, also app/src/flight/music.mp3.
 """

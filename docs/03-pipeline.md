@@ -247,7 +247,7 @@ python pipeline/make_flight_sound.py [record | music fichier-original.mp3]
 
 À relancer après `fly_drone.py` : l'heure de chaque annonce dépend des noms de `drone.json`. `TOLD` dit quel passage est annoncé, et comment.
 
-Avec `record`, ElevenLabs redit d'abord les noms de `NAMES`, avec la voix de la visite guidée, en une seule prise pour garder le même ton (environ 330 crédits, clé lue dans `ELEVENLABS_API_KEY`). L'enregistrement brut reste dans `data/voice/flight.mp3`, hors de Git : sans lui, le script ne peut pas recaler les annonces, il faut réenregistrer. Il coupe aux silences complets entre deux noms, et s'arrête s'il n'en trouve pas un par nom.
+Avec `record`, ElevenLabs redit d'abord les noms de `NAMES`, avec la voix de la visite guidée, en une seule prise pour garder le même ton (environ 330 crédits, clé lue dans `ELEVENLABS_API_KEY`). L'enregistrement brut est gardé dans Git, seul de `data/voice/` (`flight.mp3` et `flight.json`) : sans lui, le script ne peut pas recaler les annonces, il faut réenregistrer. Il coupe aux silences complets entre deux noms, et s'arrête s'il n'en trouve pas un par nom.
 
 Avec `music`, le script refait aussi la musique et relève ses passages doux, sinon couverts par les moteurs.
 
