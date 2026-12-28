@@ -12,6 +12,7 @@
   </head>
   <body>
     <canvas id="view" tabindex="0" aria-label="Vue 3D du nuage de points"></canvas>
+    <svg class="tour-marks" id="tour-marks" aria-hidden="true"></svg>
     <canvas class="freeze" id="freeze" aria-hidden="true"></canvas>
     <div class="fade" id="fade"></div>
     <div class="place-title" id="place-title" role="status"><div id="place-name"></div><p id="place-role"></p></div>
@@ -32,6 +33,7 @@
       <ul></ul>
     </div>
     <div class="tour-names" id="tour-names" aria-hidden="true"></div>
+    <p class="today-note" id="today-note" role="status" hidden><strong>Vue actuelle</strong> <span>La tour telle qu’elle est aujourd’hui, pas une vue d’époque.</span></p>
     <figure class="situate" id="situate" title="Continuer">
       <div class="map-view">
         <img id="situate-map" alt="" width="880" height="640" />

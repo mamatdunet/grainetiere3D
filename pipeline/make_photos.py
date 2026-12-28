@@ -25,7 +25,13 @@ PLATE = ("Plaque photographique ancienne, auteur non identifié", "droits réser
 PROJECT = ("Collection du projet", "droits réservés", None)
 VRIGNAUD = ("Georges Vrignaud", "droits réservés", None)
 PUY = ("Puy Story", "droits réservés", None)
+LASER = ("Image tirée du relevé laser AGP", "droits réservés", None)
 SERIES = "Les Herbiers - Abbaye Notre-Dame de la Grainetière {:02}.jpg"
+
+
+def laser(name, caption, box=None):
+    """A still of the survey, taken by shoot_cloud.py."""
+    return {"file": f"releve/{name}.jpg", "by": LASER, "caption": caption, "box": box}
 
 
 def series(number, caption, box=None):
@@ -43,7 +49,7 @@ PHOTOS = {
     "baies": series(22, "Les hautes baies du réfectoire, côté sud", (0, 0, 0.42, 0.8)),
     "gisant": series(3, "Le gisant, dans la galerie ouest", (0.54, 0.478, 0.67, 0.619)),
     "meurtriere": series(28, "Une meurtrière adaptée aux armes à feu", (0.64, 0.24, 1, 0.94)),
-    "tour": series(1, "La tour de l’abbé", (0.12, 0, 1, 1)),
+    "tour": series(1, "La tour de l’abbé aujourd’hui", (0.12, 0, 1, 1)),
     "gravure-eglise": {"file": "france-militaire.jpg", "box": (0.105, 0.115, 0.915, 0.85),
                        "caption": "Les ruines de l’église et de son clocher, gravées dans les années 1830",
                        "by": ("« France militaire »", "domaine public", None)},
@@ -86,6 +92,30 @@ PHOTOS = {
     "gisant-cote": {"file": "DSC_6330.jpg", "caption": "Le gisant de côté, avec son écu", "by": PUY, "box": (0.08, 0.3, 0.8, 0.9)},
     "cuisine": {"file": "DSC_0796.jpg", "caption": "L’ancienne cuisine aujourd’hui : une cour à ciel ouvert, au pied de la tour de l’abbé", "by": PUY, "box": (0.03, 0.4, 0.95, 0.97)},
     "gisant-visage": {"file": "DSC_0108.jpg", "caption": "Un visage rongé par le temps", "by": PUY, "box": (0.03, 0.04, 0.96, 0.9)},
+    # What the voice points at, stone by stone: a photograph where there is one, otherwise the survey itself.
+    "ouvertures": {"file": "DSC_0228.jpg", "caption": "Les trois ouvertures de la salle capitulaire, vues du cloître", "by": PUY, "box": (0.33, 0.38, 0.72, 0.8)},
+    "voutes": laser("voutes", "Les arcs retombent sur des piles rondes, sans chapiteau sculpté", (0, 0, 1, 0.9)),
+    "chaire": laser("chaire", "La chaire du lecteur aujourd’hui : une niche et ses colonnettes", (0.1, 0.12, 0.9, 1)),
+    "pignon": laser("pignon", "La trace du toit à deux pentes, dessinée dans le mur"),
+    "colonnettes": laser("colonnettes", "Une colonnette d’origine, à droite, dans l’angle du réfectoire"),
+    "tete-femme": {"file": "DSC_0126.jpg", "caption": "Un corbeau sculpté d’un visage", "by": PUY, "box": (0.08, 0.05, 0.89, 0.91)},
+    "croix-grecque": {"file": "DSC_0127.jpg", "caption": "Le corbeau à la croix grecque", "by": PUY, "box": (0.2, 0.04, 0.8, 0.94)},
+    "passe-plat": {"file": "DSC_0136.jpg", "caption": "Aujourd’hui : le passe-plat vers le réfectoire, muré, sous son linteau de granit", "by": PUY, "box": (0.1, 0.18, 0.9, 0.95)},
+    "passe-plat-dehors": {"file": "DSC_0811.jpg", "caption": "Aujourd’hui : le passe-plat vers l’extérieur", "by": PUY, "box": (0.2, 0.16, 0.86, 0.92)},
+    "escalier": laser("escalier", "L’escalier en vis de la tour, vu d’en bas", (0, 0, 0.93, 0.86)),
+    "cheminee": laser("cheminee", "Les deux montants de la grande cheminée, contre le mur"),
+    "cheminee-photo": {"file": "DSC_0141.jpg", "caption": "Les mêmes montants de granit, en photo", "by": PUY, "box": (0.03, 0.04, 0.97, 0.93)},
+    "arc": laser("arc", "Les pierres dressées dessinent un grand arc, en partie caché par le lierre", (0, 0.1, 1, 1)),
+    "arc-photo": {"file": "DSC_0152.jpg", "caption": "Les mêmes pierres, de près", "by": PUY, "box": (0.03, 0.04, 0.88, 0.93)},
+    "pressoir": laser("pressoir", "Le pressoir, adossé au mur ouest"),
+    "colonne": laser("colonne", "La colonne suspendue et la tête qui la porte", (0.28, 0.12, 0.84, 0.86)),
+    "feuillages": {"file": "DSC_0159.jpg", "caption": "Un chapiteau à feuillages", "by": PUY, "box": (0.03, 0.04, 0.93, 0.96)},
+    "dragons": laser("dragons", "Le chapiteau aux deux dragons", (0.06, 0, 1, 0.95)),
+    "dragons-photo": {"file": "DSC_0179.jpg", "caption": "Le même chapiteau, en photo", "by": PUY, "box": (0.1, 0.03, 0.9, 0.95)},
+    "armoire-releve": laser("armoire-releve", "L’armoire liturgique, dans le mur du transept", (0.2, 0, 1, 0.94)),
+    "bec": laser("bec", "Le bec de pierre, côté cloître", (0.12, 0.04, 1, 0.96)),
+    "baies-est": laser("baies-est", "Les trois baies de la salle capitulaire, vues de l’est"),
+    "tour-defense": laser("tour-defense", "La tour de défense et ses murs de schiste"),
 }
 
 

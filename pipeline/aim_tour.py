@@ -41,7 +41,7 @@ GARTH, WELL = (-2, 14, 0), (-7, 13.5, -1.2)
 WEST_ARCADE, REFEND = (-11, 14, 0), (-14.5, -5, 2)
 READER, TRANSEPT_SOUTH = (-0.6, -12, 0), (22.8, 12, 0)
 ALTAR, NICHE = (36.7, 25.1, 0), (35, 20.5, 0.4)
-LAST_APSE, DRAGONS = (31, 14, 1.5), (28.3, 12, 3.7)
+LAST_APSE, DRAGONS = (31, 14, 1.5), (27.62, 13.5, 5.3)
 NORTH_APSE, CUPBOARD = (37, 33, 1), (18.3, 17.5, 0)
 PRESS, ARCH = (-17.5, 33, 0), (-18.5, 17, -1.2)
 CORNER = (-8.5, 37, 2.2)
@@ -145,6 +145,8 @@ VIEWS = {
                              (36, abbey(-26, -46, 32), abbey(-1, 10, 0))]),
         ("Sa dernière", None),
     ],
+    # From the garth: from inside, one never sees the three openings together.
+    "salle_capitulaire": [("Les trois ouvertures", abbey(3.4, 9.6, 0.5), abbey(5.2, 9.4, 0.5), abbey(12, 10, 0.9), abbey(12, 9.7, 0.7)), ("Mais plus d’un siècle", None)],
     "grand_refectoire": [
         ("Relevons-le", TO_REFECTORY[:1] + [(3, *TO_REFECTORY[0][1:])]),
         (("Relevons-le", 1.6), ALL, SLOW, TO_REFECTORY),
@@ -200,6 +202,38 @@ NAMES = {
         (121.4, 125, "1806-1828 : la nef de l’église", abbey(-4, 35, 14)), (125.0, 128, "Avant 1850 : aile ouest, galeries nord et est", abbey(-26, 8, 10)),
         (128.0, 131, "Avant 1860 : le chœur et le clocher", abbey(17, 35, 25))],
     "grand_refectoire": [(6.2, 11.4, "Réfectoire", abbey(-9, -9, 9)), (48.4, 54.5, "Galerie sud", abbey(-4, -1.5, 3)), (48.4, 54.5, "Réfectoire", abbey(-8, -9, 8))],
+}
+
+# What is ringed in the picture while a photograph shows it closer: when, until when, then a ring (its middle, how far it goes to
+# each side, along u or v, and up and down), or the line it follows.
+def ring(middle, side, up, along="v"):
+    turn = np.linspace(0, 2 * np.pi, 33)[:-1]
+    u, v, z = middle
+    return [abbey(u + (side * np.cos(t) if along == "u" else 0), v + (side * np.cos(t) if along == "v" else 0), round(z + up * np.sin(t), 2)) for t in turn]
+
+
+def line(*points):
+    path = PchipInterpolator(np.arange(len(points)), np.array(points))(np.linspace(0, len(points) - 1, 25))
+    return [abbey(u, v, round(z, 2)) for u, v, z in path]
+
+
+def slopes(*points):
+    """The same, with corners."""
+    return [abbey(*(round(np.interp(t, range(len(points)), axis), 2) for axis in zip(*points))) for t in np.linspace(0, len(points) - 1, 25)]
+
+
+FIREPLACE = [ring((-22.2, 6.1, -0.8), 0.6, 1.2), ring((-22.2, 3.45, -0.8), 0.6, 1.2)]
+UPRIGHT_STONES = line((-22.45, 13.3, -1.3), (-22.45, 12.65, -0.5), (-22.45, 11.1, -0.05), (-22.4, 9.7, -0.45), (-22.3, 8.9, -1.3))
+MARKS = {
+    "salle_capitulaire": [(25.3, 29.7, ring((12, v, 0.35), side, 1.6)) for v, side in ((11.95, 1.4), (9.05, 1.2), (6.2, 1.4))],
+    "grand_refectoire": [
+        (22.1, 29.6, ring((3.85, -11.6, 0.6), 1, 1.5)), (54.8, 62.7, slopes((-12.05, -13, 2.7), (-12.05, -9.4, 4.5), (-12.05, -5.6, 2.6))),
+        *((62.8, 68, ring((u, v, 0.4), 0.45, 1.6)) for u, v in ((-11.8, -13.3), (-11.8, -4.9)))],
+    "ancienne_cuisine": [(4.2, 6.9, ring((-21.2, -9.2, -0.75), 0.75, 0.7)), (7.4, 12.4, ring((-25.65, -13.95, -1.5), 0.8, 0.75, "u"))],
+    "mur_ouest": [*((16, 22, points) for points in FIREPLACE), (28.2, 49.5, UPRIGHT_STONES)],
+    "nef": [(9.8, 17.5, ring((-21.9, 31.1, 3.5), 0.5, 1.2, "u"))],
+    "absidioles_sud": [(15.1, 25.8, ring((21.7, 21.8, 5.35), 0.55, 0.5, "u")), (63.6, 69.6, ring((12.58, 22.65, 0.95), 1.15, 1.2))],
+    "cote_est": [(57.6, 62, ring((24.3, v, 0.2), 0.65, 1.25)) for v in (6.6, 9.5, 12.85)],
 }
 
 # The flight, second by second of the first place: where the drone is, then what it looks at.
@@ -354,7 +388,7 @@ def main():
     for place in plan["places"]:
         if place["id"] in VIEWS:
             place["views"] = views(place, times)
-        for key, kept in (("losses", LOSSES), ("blows", BLOWS), ("names", NAMES)):
+        for key, kept in (("losses", LOSSES), ("blows", BLOWS), ("names", NAMES), ("marks", MARKS)):
             if place["id"] in kept:
                 place[key] = kept[place["id"]]
     plan["places"] = [place for place in plan["places"] if place["id"] not in LEFT_OUT]

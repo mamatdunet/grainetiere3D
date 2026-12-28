@@ -2826,6 +2826,46 @@ function showNames() {
   });
 }
 
+// What the voice speaks of, ringed in the picture while a photograph shows it closer (MARKS in pipeline/aim_tour.py).
+const marksLayer = document.getElementById('tour-marks');
+let marksOf = null;
+function showMarks() {
+  const stop = tour?.phase === 'walking' && tour.target === undefined && !tour.free && !headset?.active ? tour.stops[tour.index] : null;
+  const marks = stop?.marks ?? null;
+  if (marks !== marksOf) {
+    marksOf = marks;
+    marksLayer.replaceChildren(...(marks ?? []).map(() => document.createElementNS(SVG_NS, 'path')));
+  }
+  if (!marks) return;
+  const now = tour.time - stop.from;
+  marks.forEach(([from, to, points], i) => {
+    const mark = marksLayer.children[i];
+    let seen = now >= from && now < to;
+    if (seen) {
+      const drawn = points.map(([x, y, z]) => {
+        nameSpot.set(x, y, z).project(camera);
+        seen &&= nameSpot.z < 1;
+        return `${((nameSpot.x + 1) / 2 * innerWidth).toFixed(1)} ${((1 - nameSpot.y) / 2 * innerHeight).toFixed(1)}`;
+      });
+      // A ring closes on itself, a line does not.
+      if (seen) mark.setAttribute('d', `M${drawn.join('L')}${points.length % 2 ? '' : 'Z'}`);
+      mark.classList.toggle('line', points.length % 2 === 1);
+    }
+    mark.classList.toggle('shown', seen);
+  });
+}
+
+// The rooms of the abbot's tower: furnished as they are now, which could be taken for the past.
+const TODAY_PLACES = new Set(['tour_garde', 'tour_abbe', 'tour_sommet']);
+const todayNote = document.getElementById('today-note');
+function showToday() {
+  const wanted = TODAY_PLACES.has(currentPlace) && !drone && !monk && !headset?.active && tour?.phase !== 'loading';
+  if (todayNote.hidden !== !wanted) {
+    todayNote.hidden = !wanted;
+    document.body.classList.toggle('today-standing', wanted);
+  }
+}
+
 // Whether the tour or the drone comes to the rebuilt parts before long: time enough to load them.
 function rebuiltSoon() {
   if (drone) return drone.time > drone.lengthOf(drone.lap) / 2;
@@ -3269,6 +3309,8 @@ function showCaptions() {
   const heard = stop && voice.speaking && voice.place === stop.id && !voice.audio.seeking;
   captions.show(stop?.id ?? null, stop ? (heard ? voice.audio.currentTime : tour.time - stop.from) : 0);
   showNames();
+  showMarks();
+  showToday();
 }
 
 function setSubtitles(wanted) {

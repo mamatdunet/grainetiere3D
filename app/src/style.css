@@ -545,6 +545,44 @@ body:has(.situate.shown) :is(.place-title, .tour-hint, .color-note) { opacity: 0
 .tour-names span::after { content: ""; position: absolute; top: 100%; left: 50%; width: 2px; height: 14px; background: var(--accent); }
 .tour-names span.shown { opacity: 1; transform: translate(-50%, calc(-100% - 12px)); }
 
+/* What the voice speaks of, ringed: dark under light, to be seen on any stone. */
+.tour-marks { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.tour-marks path {
+  fill: rgba(255, 214, 130, 0.16);
+  stroke: #ffd27a;
+  stroke-width: 4;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.9)) drop-shadow(0 0 9px rgba(255, 190, 80, 0.75));
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+.tour-marks path.line { fill: none; stroke-width: 7; stroke-opacity: 0.85; }
+.tour-marks path.shown { opacity: 1; }
+/* In the tower: these rooms are shown as they are now. */
+.today-note {
+  position: fixed;
+  left: 50%;
+  top: 16px;
+  z-index: 3;
+  margin: 0;
+  max-width: calc(100vw - 32px);
+  width: max-content;
+  transform: translateX(-50%);
+  padding: 7px 16px 8px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  pointer-events: none;
+}
+.today-note strong { display: block; font: 400 19px/1.3 var(--display); }
+.today-note[hidden] { display: none; }
+.today-standing .color-note { top: 92px; }
+
 /* Photographs, figures and subtitles of the tour. --foot is the height taken by the controls below (see main.js). */
 .tour-photo, .tour-figure, .subtitles { position: fixed; pointer-events: none; }
 .tour-photo {
@@ -1069,6 +1107,15 @@ kbd {
   .color-note { top: 64px; }
   .church-note { top: 12px; }
   .church-standing .tour-photo { top: 112px; }
+  /* One line, and what it would hide goes below it. */
+  .today-note { top: 10px; padding: 4px 12px 5px; font-size: 13px; }
+  .today-note strong { display: inline; font-size: 15px; }
+  .today-note span { display: none; }
+  .today-note strong::after { content: ", pas d’époque"; }
+  .today-standing .tour-photo { top: 52px; }
+  .today-standing .place-title:not(.centered) { top: 50px; }
+  .today-standing .story { top: 48px; }
+  .today-standing .color-note { top: 50px; }
   .church-standing .tour-photo img { max-width: 180px; }
   .help { margin-right: 16px; }
   /* One abbey above the other: its main visit, then the two others side by side. */

@@ -79,7 +79,7 @@
   "cropped": true
  },
  "tour": {
-  "caption": "La tour de l’abbé",
+  "caption": "La tour de l’abbé aujourd’hui",
   "author": "Selbymay",
   "licence": "CC BY-SA 3.0",
   "size": [
@@ -424,5 +424,229 @@
    842
   ],
   "cropped": true
+ },
+ "ouvertures": {
+  "caption": "Les trois ouvertures de la salle capitulaire, vues du cloître",
+  "author": "Puy Story",
+  "licence": "droits réservés",
+  "size": [
+   636,
+   454
+  ],
+  "cropped": true
+ },
+ "voutes": {
+  "caption": "Les arcs retombent sur des piles rondes, sans chapiteau sculpté",
+  "author": "Image tirée du relevé laser AGP",
+  "licence": "droits réservés",
+  "size": [
+   900,
+   470
+  ],
+  "cropped": true
+ },
+ "chaire": {
+  "caption": "La chaire du lecteur aujourd’hui : une niche et ses colonnettes",
+  "author": "Image tirée du relevé laser AGP",
+  "licence": "droits réservés",
+  "size": [
+   900,
+   792
+  ],
+  "cropped": true
+ },
+ "pignon": {
+  "caption": "La trace du toit à deux pentes, dessinée dans le mur",
+  "author": "Image tirée du relevé laser AGP",
+  "licence": "droits réservés",
+  "size": [
+   900,
+   540
+  ]
+ },
+ "colonnettes": {
+  "caption": "Une colonnette d’origine, à droite, dans l’angle du réfectoire",
+  "author": "Image tirée du relevé laser AGP",
+  "licence": "droits réservés",
+  "size": [
+   900,
+   900
+  ]
+ },
+ "tete-femme": {
+  "caption": "Un corbeau sculpté d’un visage",
+  "author": "Puy Story",
+  "licence": "droits réservés",
+  "size": [
+   561,
+   900
+  ],
+  "cropped": true
+ },
+ "croix-grecque": {
+  "caption": "Le corbeau à la croix grecque",
+  "author": "Puy Story",
+  "licence": "droits réservés",
+  "size": [
+   900,
+   894
+  ],
+  "cropped": true
+ },
+ "passe-plat": {
+  "caption": "Aujourd’hui : le passe-plat vers le réfectoire, muré, sous son linteau de granit",
+  "author": "Puy Story",
+  "licence": "droits réservés",
+  "size": [
+   900,
+   574
+  ],
+  "cropped": true
+ },
+ "passe-plat-dehors": {
+  "caption": "Aujourd’hui : le passe-plat vers l’extérieur",
+  "author": "Puy Story",
+  "licence": "droits réservés",
+  "size": [
+   900,
+   686
+  ],
+  "cropped": true
+ },
+ "escalier": {
+  "caption": "L’escalier en vis de la tour, vu d’en bas",
+  "author": "Image tirée du relevé laser AGP",
+  "licence": "droits réservés",
+  "size": [
+   900,
+   666
+  ],
+  "cropped": true
+ },
+ "cheminee": {
+  "caption": "Les deux montants de la grande cheminée, contre le mur",
+  "author": "Image tirée du relevé laser AGP",
+  "licence": "droits réservés",
+  "size": [
+   900,
+   630
+  ]
+ },
+ "cheminee-photo": {
+  "caption": "Les mêmes montants de granit, en photo",
+  "author": "Puy Story",
+  "licence": "droits réservés",
+  "size": [
+   900,
+   564
+  ],
+  "cropped": true
+ },
+ "arc": {
+  "caption": "Les pierres dressées dessinent un grand arc, en partie caché par le lierre",
+  "author": "Image tirée du relevé laser AGP",
+  "licence": "droits réservés",
+  "size": [
+   900,
+   422
+  ],
+  "cropped": true
+ },
+ "arc-photo": {
+  "caption": "Les mêmes pierres, de près",
+  "author": "Puy Story",
+  "licence": "droits réservés",
+  "size": [
+   900,
+   624
+  ],
+  "cropped": true
+ },
+ "pressoir": {
+  "caption": "Le pressoir, adossé au mur ouest",
+  "author": "Image tirée du relevé laser AGP",
+  "licence": "droits réservés",
+  "size": [
+   900,
+   558
+  ]
+ },
+ "colonne": {
+  "caption": "La colonne suspendue et la tête qui la porte",
+  "author": "Image tirée du relevé laser AGP",
+  "licence": "droits réservés",
+  "size": [
+   619,
+   900
+  ],
+  "cropped": true
+ },
+ "feuillages": {
+  "caption": "Un chapiteau à feuillages",
+  "author": "Puy Story",
+  "licence": "droits réservés",
+  "size": [
+   900,
+   609
+  ],
+  "cropped": true
+ },
+ "dragons": {
+  "caption": "Le chapiteau aux deux dragons",
+  "author": "Image tirée du relevé laser AGP",
+  "licence": "droits réservés",
+  "size": [
+   900,
+   682
+  ],
+  "cropped": true
+ },
+ "dragons-photo": {
+  "caption": "Le même chapiteau, en photo",
+  "author": "Puy Story",
+  "licence": "droits réservés",
+  "size": [
+   900,
+   686
+  ],
+  "cropped": true
+ },
+ "armoire-releve": {
+  "caption": "L’armoire liturgique, dans le mur du transept",
+  "author": "Image tirée du relevé laser AGP",
+  "licence": "droits réservés",
+  "size": [
+   900,
+   793
+  ],
+  "cropped": true
+ },
+ "bec": {
+  "caption": "Le bec de pierre, côté cloître",
+  "author": "Image tirée du relevé laser AGP",
+  "licence": "droits réservés",
+  "size": [
+   900,
+   620
+  ],
+  "cropped": true
+ },
+ "baies-est": {
+  "caption": "Les trois baies de la salle capitulaire, vues de l’est",
+  "author": "Image tirée du relevé laser AGP",
+  "licence": "droits réservés",
+  "size": [
+   900,
+   504
+  ]
+ },
+ "tour-defense": {
+  "caption": "La tour de défense et ses murs de schiste",
+  "author": "Image tirée du relevé laser AGP",
+  "licence": "droits réservés",
+  "size": [
+   900,
+   594
+  ]
  }
 }

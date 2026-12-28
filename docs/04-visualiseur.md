@@ -4,7 +4,7 @@ Le code tient dans ces fichiers :
 
 | Fichier | Lignes | Contenu |
 | --- | --- | --- |
-| [`app/src/main.js`](../app/src/main.js) | 3 607 | Rendu, caméra, visite, ciel, interface |
+| [`app/src/main.js`](../app/src/main.js) | 3 750 | Rendu, caméra, visite, ciel, interface |
 | [`app/src/cloud.js`](../app/src/cloud.js) | 692 | Octree, sélection, chargement, filtres, mémoire |
 | [`app/src/music.js`](../app/src/music.js) | 101 | Lecteur audio |
 | [`app/src/voice.js`](../app/src/voice.js) | 67 | Voix off de la visite guidée |
@@ -444,7 +444,7 @@ Deux vols simulés, vus par la caméra d'un drone de course : l’un dans l'abba
 
 ### Sous-titres, chiffres, cartes et photos : `captions.js`
 
-`showCaptions`, dans `main.js`, donne à chaque image le lieu et la seconde : celle du son quand la voix parle, sinon celle du parcours. Les sous-titres marchent donc aussi voix coupée. Ils sont éteints par défaut et leur choix est retenu. Les nombres défilent jusqu'à leur valeur, sauf si le visiteur demande moins d'animations (`prefers-reduced-motion`). Les cartes de situation (`#tour-map`) sont des SVG chargés à l'arrivée dans le lieu, dont les noms prennent les polices de la page. Une photo marquée `large` occupe l'essentiel de l'écran, là où le modèle est moins bon qu'elle ; le chiffre passe alors dans l'angle libre. Rien de tout cela n'apparaît dans le casque. `--foot`, mesuré à chaque changement de taille, place le tout juste au-dessus des commandes.
+`showCaptions`, dans `main.js`, donne à chaque image le lieu et la seconde : celle du son quand la voix parle, sinon celle du parcours. Les sous-titres marchent donc aussi voix coupée. Ils sont éteints par défaut et leur choix est retenu. Les nombres défilent jusqu'à leur valeur, sauf si le visiteur demande moins d'animations (`prefers-reduced-motion`). Les cartes de situation (`#tour-map`) sont des SVG chargés à l'arrivée dans le lieu, dont les noms prennent les polices de la page. Une photo marquée `large` occupe l'essentiel de l'écran, là où le modèle est moins bon qu'elle ; le chiffre passe alors dans l'angle libre. `showMarks` entoure en même temps, dans la vue, ce que la photo montre de près (`#tour-marks`, un SVG redessiné à chaque image). `showToday` affiche « Vue actuelle » dans les trois salles de la tour de l'abbé, meublées comme aujourd'hui. Rien de tout cela n'apparaît dans le casque. `--foot`, mesuré à chaque changement de taille, place le tout juste au-dessus des commandes.
 
 ### Pause : `pauseTour`
 

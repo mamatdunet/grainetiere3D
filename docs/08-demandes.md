@@ -10,7 +10,7 @@ Toutes les consignes écrites par le responsable du projet, dans l’ordre et mo
 
 Aucun mot de passe ni aucune clé ne figurait dans ces messages. Le recueil commence le 22 décembre 2026 : les demandes précédentes ont été faites dans d’autres conversations et n’y sont pas.
 
-Il y a 76 demandes et 40 feux verts. L’IA ne met rien en ligne sans feu vert.
+Il y a 77 demandes et 41 feux verts. L’IA ne met rien en ligne sans feu vert.
 
 ## 22 décembre 2026
 
@@ -551,3 +551,13 @@ Il y a 76 demandes et 40 feux verts. L’IA ne met rien en ligne sans feu vert.
 > Lieu 14 : à l'étage de la tour de l'abbé, quand tu parles des traces d'un blason, illustre le
 
 - Feu vert, pour la demande 76, le site et le dépôt GitHub : « Oui, mets en ligne »
+
+### 77
+
+> Lieu 13 et 14 : Précise que ce sont les vues actuelles et non pas les vues d'époque.
+>
+> Lieu 13 : Tu n'as trouvé aucune photo du blason ? Je te suggère de ne pas en faire un dessin.
+>
+> Lieu 15 : Quand tu parles des montants granit de la Grande Cheminée, ce serait bien que tu illustre cela par une capture d'écran de la vue du relevé par points en très bonne qualité. Comme ça pas besoin de charger en live tout le nuage de points qui est très lourd. Et de façon générale, je pense qu'il faudrait que tu fasses ça à chaque fois que tu parles d'une pièce de maçonnerie ou d'architecture en particulier, parce que la vue en couleur n'est pas suffisamment définie. Donc soit tu montres une photo parce que tu en as une en stock, soit tu montres une capture d'écran du nuage de poing que tu peux faire ici maintenant.  Même chose pour les pierres qui dessinent un arc. Sur la version couleur, tu montres la zone dont tu es en train de parler en l'entourant ou en la mettant en surbrillance. Et à côté, tu montres une illustration du nuage de poing bien détaillé. Ou alors une photo couleur si tu en as une en stock. Revérifie un peu toute la visite pour t'assurer que tu proposes quelque chose comme ça pour les différentes étapes quand c'est pertinent.
+
+- Feu vert, pour la demande 77, le site et le dépôt GitHub : « Oui, mets en ligne »

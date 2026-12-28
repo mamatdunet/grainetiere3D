@@ -31,6 +31,7 @@ Vue d'ensemble :
 | `make_bell.py` | Tire le coup de cloche d'un enregistrement libre, en plus grave | Local, ffmpeg | `cloche.mp3` |
 | `make_lips.py` | Tire de chaque réponse enregistrée les mouvements des lèvres. À relancer quand un enregistrement change | Local | `lips.json` |
 | `make_voice.py` | Enregistre la voix off et la cale sur le parcours | Local | `voice/*.mp3` |
+| `shoot_cloud.py` | Tire du relevé laser des images fixes, très détaillées, de ce que cite la voix | Réseau | `data/photos/releve/*.jpg` |
 | `make_photos.py` | Recadre et réduit les photos | Local | `photos/*.jpg`, `photos.json` |
 | `make_maps.py` | Dessine les cartes de situation à partir des contours de l'IGN | Réseau | `maps/*.svg` |
 | `make_captions.py` | Date les sous-titres, les chiffres, les photos et les cartes sur la voix. `maps` seul : les cartes, sans les enregistrements bruts | Local | `captions.json` |
@@ -248,6 +249,17 @@ python pipeline/edit_film.py <dossier> today film.mp4
 `film_drone.mjs` ouvre le site construit et refait chaque image du vol en 1080p, 25 par seconde. C'est le modèle et la lumière du site, avec ce qu'une page n'a pas le temps de calculer : quatre fois plus de feuilles, plus d'herbe, le flou de mouvement, l'ombre au creux des murs, la lumière dans la poussière, l'éblouissement des fenêtres, l'objectif et le grain. Compter plusieurs heures sans carte graphique : `0/3`, `1/3` et `2/3` se partagent le travail, et une reprise saute les morceaux déjà faits. Avec des secondes à la fin (`today 0/1 3,14`), il ne fait que ces images, pour voir. Il retouche les shaders du site au passage, et s'arrête s'il ne les reconnaît plus.
 
 `edit_film.py` assemble les morceaux, ajoute le titre et fabrique le son. Le film de l'abbaye reconstituée porte tout du long la mention « Reconstitution : interprétation ». `ECHOES` dit quand le drone est sous un toit : à revoir si le trajet change. Les films ne sont pas dans le dépôt.
+
+### Gros plans du relevé : `shoot_cloud.py`
+
+```bash
+python pipeline/shoot_cloud.py arc
+python pipeline/make_photos.py arc
+```
+
+Sans nom, le script refait toutes les images de `SHOTS`. Chacune y a sa position et son point visé, le long des murs. Il lit les points publics (jusqu'à 3 Go gardés dans `data/out/nodes`, à effacer ensuite). `near` et `far` écartent ce qui gêne devant et derrière : personnes, trépieds, buissons.
+
+Le détail montré est aussi entouré dans la vue : voir `MARKS` dans `aim_tour.py`, un anneau (`ring`) ou une ligne (`line`, `slopes`), avec ses secondes de début et de fin. Elles sont écrites à la main : à revoir si la voix change.
 
 ### Sous-titres, chiffres et photos : `make_captions.py`
 

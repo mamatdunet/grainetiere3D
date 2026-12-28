@@ -141,7 +141,7 @@
     },
     "tour_abbe": {
       "title": "La tour de l’abbé, la suite de l’abbé",
-      "role": "Le logis de l’abbé au premier étage, avec ses latrines, sa chambre chauffée et son boudoir.",
+      "role": "Vue actuelle du logis de l’abbé, au premier étage : latrines, chambre chauffée et boudoir.",
       "short": "Au premier étage, la suite de l’abbé réunit latrines, chambre chauffée et boudoir, avec une fenêtre donnant sur l’entrée de l’abbaye.",
       "detail": [
         "Au premier, la suite de l’abbé, avec latrines, chambre chauffée et boudoir doté d’une fenêtre donnant sur l’entrée. Sur le mur, des traces d’un blason en calcaire avec, dit-on, une hache, un marteau et un livre, le tout surmonté d’une mitre. L’abbé pouvait accéder directement à l’étage de l’aile ouest, où se trouvait le dortoir des convers."
@@ -149,7 +149,7 @@
     },
     "tour_sommet": {
       "title": "La tour de l’abbé, le dernier niveau",
-      "role": "Le haut de la tour, qui portait autrefois un toit conique et un étage à mâchicoulis.",
+      "role": "Vue actuelle du haut de la tour, qui portait autrefois un toit conique et un étage à mâchicoulis.",
       "short": "La tour avait autrefois un toit conique couvert d’ardoises et un étage supplémentaire doté de mâchicoulis.",
       "detail": [
         "Cette tour avait un toit conique couvert d’ardoises et un étage supplémentaire doté de mâchicoulis. Elle est bien plus élaborée que l’autre tour de l’abbaye, plus ancienne, construite en schiste à la fin du XIIe siècle."

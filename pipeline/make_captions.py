@@ -90,25 +90,30 @@ PHOTOS = {
                 ("deux maisons de cultivateurs", "maison", 7),
                 ("Elle devient une métairie", "labour", 3.4), ("où vivent", "charrettes", 3.6), ("Sa dernière propriétaire", "sillons", 2.9),
                 ("une vingtaine de passionnés", "echelles", 4), ("d’importants travaux", "chantier", 4), ("qui en prend soin", "cloitre", 6)],
-    "salle_capitulaire": [("Après la Révolution", "ecurie", 3), ("d’écurie, jusqu’en", "remise", 5)],
+    "salle_capitulaire": [("Les trois ouvertures", "ouvertures", 4.4), ("Admirez les voûtes", "voutes", 13), ("Après la Révolution", "ecurie", 3), ("d’écurie, jusqu’en", "remise", 5)],
     "salle_saint_benoit": [("une cuve baptismale", "cuve", 8)],
-    "grand_refectoire": [("neuf hautes baies", "baies", 6)],
+    "grand_refectoire": [("neuf hautes baies", "baies", 6), ("Cherchez dans le mur", "chaire", 7.5), ("Sur ce mur", "pignon", 7.9),
+                         ("Et dans les angles", "colonnettes", 5)],
     "boutique": [("admirez la belle porte", "porte-boutique", 4.6), ("elle date des années", "porte-moulures", 6)],
     # The model of this gallery is the poorest: its photographs, large, nearly all along.
     "galerie_ouest": [
         ("La galerie ouest", "galerie-facade", 2.2, "large"), ("musée de pierres", "galerie-musee", 3.8, "large"),
         ("Le schiste", "mur-schiste", 3.4, "large"), ("Mais les belles pierres", "chapiteaux", 3.4, "large"), ("corbeaux, sont en granite", "galerie-soleil", 5.8, "large"),
-        ("Regardez les corbeaux", "corbeaux-galerie", 7.5, "large"), ("croix grecque", "arcades", 4.8, "large"), ("Le calcaire", "galerie-musee", 4, "large"),
+        ("Regardez les corbeaux", "corbeaux-galerie", 1.9, "large"), ("Sur l’un", "tete-femme", 3, "large"), ("croix grecque", "croix-grecque", 4.8, "large"), ("Le calcaire", "galerie-musee", 4, "large"),
         ("ce beau gisant", "gisant", 3, "large"), ("Il représente", "gisant-dessus", 12.7, "large"),
         ("Grand bienfaiteur", "gisant-cote", 3.6, "large"), ("être inhumé", "gisant-eglise", 5.6, "large"), ("Et le baron", "gisant-visage", 9.4, "large")],
-    "ancienne_cuisine": [("Voici l’ancienne cuisine", "cuisine", 3.4)],
-    "tour_garde": [("Leurs meurtrières", "meurtriere", 5)],
+    "ancienne_cuisine": [("Voici l’ancienne cuisine", "cuisine", 3), ("L’un donnait", "passe-plat", 3), ("L’autre donnait", "passe-plat-dehors", 5.5)],
+    "tour_garde": [("Leurs meurtrières", "meurtriere", 5), ("Un étroit escalier", "escalier", 5)],
     "tour_sommet": [("superbement rénovée", "tour", 5)],
-    "nef": [("un massif clocher", "gravure-eglise", 9)],
+    "mur_ouest": [("On voit encore", "cheminee", 2.8), ("en granit", "cheminee-photo", 3.4), ("Regardez maintenant", "arc", 7.4), ("D’ordinaire", "arc-photo", 7.2),
+                  ("Or ici", "arc", 6.6), ("Plus loin, un pressoir", "pressoir", 7.6)],
+    "nef": [("À l’angle", "colonne", 7.7), ("un massif clocher", "gravure-eglise", 9)],
     "abside": [("La table d’autel", "autel", 8), ("la grande niche", "niche", 5)],
     "transept_nord": [("L’absidiole qui subsiste", "absidiole", 7)],
-    "absidioles_sud": [("trois portes", "transept", 9), ("la grande armoire", "armoire", 5)],
-    "cote_est": [("ses pierres de granite", "chevet", 6)],
+    "absidioles_sud": [("À l’entrée", "feuillages", 4.4), ("En haut à droite", "dragons", 4.8), ("Au douzième siècle", "dragons-photo", 6), ("trois portes", "transept", 9),
+                       ("la grande armoire", "armoire-releve", 5), ("le petit bec", "bec", 5)],
+    "cote_est": [("ses pierres de granite", "chevet", 6), ("on reconnaît", "baies-est", 4.2)],
+    "tour_defense": [("Plus simple", "tour-defense", 8.5)],
     "passage_champs": [("Il s’ouvre entre", "passage", 6)],
 }
 
@@ -124,7 +129,6 @@ MAPS = {
     # Drawn for the visit, not maps: hence their own credit.
     "cloitre": [("alimenté par", "veine", 6.2, "Une veine d’eau passe sous l’église et le cloître, et remplit le puits", DRAWN),
                 ("la fontaine de Boulocheau", "boulocheau", 6.5, "La fontaine de Boulocheau, qui ne tarit jamais : on y venait en charrette", DRAWN)],
-    "tour_abbe": [("les traces d’un blason", "blason", 8.5, "Ce qu’on croit y lire : une hache, un marteau et un livre, sous une mitre", DRAWN)],
 }
 
 

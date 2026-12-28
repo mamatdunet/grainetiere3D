@@ -172,8 +172,8 @@ Fichier de 4,8 Mo chargé seulement par l'outil de nettoyage (`?nettoyage=1`), s
 - **Une clé** vaut une seconde à la vitesse nominale de 0,6 m/s. Le lacet (`yaw`) et le tangage (`pitch`) sont en radians, avec un lacet nul vers l'est.
 - **`ground`** est la chaîne à pied d'un lieu montré en vol. Elle a la même durée, et sert dans le casque, sur le plan et pour « Se rendre à ».
 - **Un lieu** désigne un intervalle de clés dans une chaîne. Il y a 24 lieux, soit 21 min 54.
-- **`views`** (facultatif : cloître, grand réfectoire, nef et croisée) liste des plans de coupe : `from`, en secondes depuis le début du lieu, et `keys`, une clé par seconde. Sans `keys`, l'image revient à la marche. `church` relève l'abbaye reconstituée, dans ce plan ou autour de la marche ; sa valeur (`church`, `galleries`, `refectory`) choisit la mention affichée. Le casque les ignore.
-- **`losses`** et **`blows`** (facultatifs : cloître) : à quelles secondes l’abbaye reconstruite perd ses parties (de 0, entière, à 5, comme aujourd’hui), et à quelles secondes ce qui est frappé rougeoie. **`names`** : les noms affichés sur les bâtiments quand la voix les dit.
+- **`views`** (facultatif : cloître, salle capitulaire, grand réfectoire, nef et croisée) liste des plans de coupe : `from`, en secondes depuis le début du lieu, et `keys`, une clé par seconde. Sans `keys`, l'image revient à la marche. `church` relève l'abbaye reconstituée, dans ce plan ou autour de la marche ; sa valeur (`church`, `galleries`, `refectory`) choisit la mention affichée. Le casque les ignore.
+- **`losses`** et **`blows`** (facultatifs : cloître) : à quelles secondes l’abbaye reconstruite perd ses parties (de 0, entière, à 5, comme aujourd’hui), et à quelles secondes ce qui est frappé rougeoie. **`names`** : les noms affichés sur les bâtiments quand la voix les dit. **`marks`** : ce qui est entouré dans la vue, `[début, fin, points]` ; un nombre pair de points se referme en anneau, un nombre impair reste une ligne.
 
 ### `drone.json`
 
