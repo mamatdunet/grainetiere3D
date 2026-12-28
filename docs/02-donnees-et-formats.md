@@ -232,6 +232,10 @@ v = −x sin(axis) + y cos(axis)
 
 Quatre morceaux de Kevin MacLeod ([incompetech.com](https://incompetech.com)), sous licence CC BY 4.0, en MP3 à 160 kbit/s (20 Mo) : « Meditation Impromptu 01 », « Clean Soul », « Meditation Impromptu 03 » et « Bittersweet ». Ils ont été ramenés au même volume perçu (-20 LUFS). La licence impose de les créditer : c'est fait dans la fenêtre « Crédits » du site. Ils remplacent, depuis le 9 novembre 2026, une musique dont les droits n'étaient pas réglés.
 
+### `flight/`
+
+Le son du vol en drone, écrit par `make_flight_sound.py`. `music.mp3` : « Call to Adventure », de Kevin MacLeod, même licence, passages doux relevés. `names.mp3` : les noms des lieux, bout à bout. `names.json` : `clips`, le début et la durée de chacun ; `today` et `rebuilt`, à quelle seconde du vol le dire.
+
 ## Dans le dépôt : `data/inventory/`
 
 ### `inventory.jsonl`

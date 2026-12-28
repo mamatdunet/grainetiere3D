@@ -2971,7 +2971,7 @@ async function startDrone(lap = 'today') {
   }
   leaveMonk();
   // From the click itself, or browsers would refuse the sound.
-  const { LAPS, CLIMB, lengthOf, poseAt, climbAt, roomAt, nameAt, bellAt, Motors } = droneTools ?? await import('./drone.js');
+  const { LAPS, CLIMB, lengthOf, poseAt, climbAt, roomAt, nameAt, bellAt, Motors, Score } = droneTools ?? await import('./drone.js');
   if (drone || headset?.active) return;
   stopTour();
   forgetTour();
@@ -2981,7 +2981,13 @@ async function startDrone(lap = 'today') {
   pointers.clear();
   velocity.set(0, 0, 0);
   drone = { LAPS, CLIMB, lengthOf, poseAt, climbAt, roomAt, nameAt, bellAt, motors: null, lap, time: 0, climb: 0, held: false, ended: false, wasColour: colorWanted, seen: '' };
-  try { drone.motors = new Motors(); } catch (error) { console.error('moteurs', error); }
+  try {
+    drone.motors = new Motors();
+    drone.score = new Score(drone.motors.ctx, music.volume);
+  } catch (error) { console.error('son du vol', error); }
+  // The flight has a music of its own.
+  drone.musicWas = music.playing;
+  if (music.playing) music.pause();
   document.getElementById('zone').value = '';
   showZone(null);
   setCurrentPlace(null);
@@ -3002,10 +3008,12 @@ async function startDrone(lap = 'today') {
 
 function leaveDrone() {
   if (!drone) return;
-  const { motors, wasColour, lap } = drone;
+  const { motors, score, musicWas, wasColour, lap } = drone;
   closeEnding();
   drone = null;
+  score?.close();
   motors?.close();
+  if (musicWas) music.play();
   if (colorScene?.church) colorScene.church.bell.value = 0;
   if (colorScene) colorScene.adapting = 1.6;
   cockpit.hidden = true;
@@ -3086,6 +3094,7 @@ function stepDrone(dt) {
   const gone = Math.hypot(x - camera.position.x, y - camera.position.y, z - camera.position.z);
   // A jump along the slider is no speed.
   const pace = flying && dt > 0 && !drone.moved ? Math.min(gone / dt, 20) : drone.moved ? drone.pace ?? 0 : 0;
+  drone.score?.follow(lap, drone.time + drone.climb, droneSound && flying, voice.enabled, drone.moved);
   drone.moved = false;
   drone.pace = (drone.pace ?? pace) + (pace - (drone.pace ?? pace)) * Math.min(6 * dt, 1);
   drone.motors?.follow(drone.pace, Math.min(Math.abs(lean) * 1.5 + Math.max(z - camera.position.z, 0) / (dt * 12 || 1), 1), droneSound && !drone.held && !drone.ended && !document.hidden);

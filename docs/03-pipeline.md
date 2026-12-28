@@ -23,6 +23,7 @@ Vue d'ensemble :
 | `plan_tour.py` | Calcule le parcours | Local | `pipeline/tour_plan.json` |
 | `aim_tour.py` | Dirige la caméra vers ce que dit la voix, ajoute le vol d'ouverture | Local | `tour.json` |
 | `fly_drone.py` | Calcule le vol en drone, sans toucher les murs | Local, Node | `drone.json` |
+| `make_flight_sound.py` | Annonces des lieux et musique du vol en drone | Local | `flight/` |
 | `film_drone.mjs`, `edit_film.py` | Filment le vol image par image, puis le montent avec le son | Local, Node, Playwright, ffmpeg | Deux films, hors du dépôt |
 | `split_church.mjs` | Range l'abbaye reconstituée par bâtiment et ajoute un muret entre le sol des galeries et le terrain actuel, une fois à chaque nouvel export | Local | `color/eglise.bin`, `eglise.json` |
 | `add_rebuilt.mjs` | Ajoute à l'abbaye reconstituée ce que bâtit `walls/` : aile ouest, angle des galeries, toit de Saint-Benoît, chambre des cloches, aménagement ancien des deux salles ; après `split_church.mjs` | Local | `color/eglise.bin`, `eglise.json` |
@@ -237,6 +238,16 @@ Moins d'une minute, sans secret. Avec le nom d'un tour, l'autre est gardé tel q
 - **`LEAN`, `MOST_LEAN`** : de combien le drone penche dans les virages, au plus 9°. Un vrai drone penche bien plus, mais c'est désagréable à regarder.
 
 À relancer si le modèle en couleurs change.
+
+### Le son du vol : `make_flight_sound.py`
+
+```bash
+python pipeline/make_flight_sound.py [music fichier-original.mp3]
+```
+
+À relancer après `fly_drone.py` : l'heure de chaque annonce dépend des noms de `drone.json`. Les noms des lieux sont découpés dans les enregistrements de la visite guidée (`CUTS`, en secondes de `app/src/voice/<lieu>.mp3`) : si l'un d'eux est refait, il faut y rechercher les siens. `TOLD` dit quel passage est annoncé, et comment. La voix de la visite ne dit jamais « galerie est », « galerie nord » ni « cellier » : le vol annonce « le cloître » et « l'aile ouest ».
+
+Avec `music`, le script refait aussi la musique et relève ses passages doux, sinon couverts par les moteurs.
 
 ### Le film du vol : `film_drone.mjs` et `edit_film.py`
 

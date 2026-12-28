@@ -4,7 +4,7 @@ Le code tient dans ces fichiers :
 
 | Fichier | Lignes | Contenu |
 | --- | --- | --- |
-| [`app/src/main.js`](../app/src/main.js) | 3 750 | Rendu, caméra, visite, ciel, interface |
+| [`app/src/main.js`](../app/src/main.js) | 3 759 | Rendu, caméra, visite, ciel, interface |
 | [`app/src/cloud.js`](../app/src/cloud.js) | 692 | Octree, sélection, chargement, filtres, mémoire |
 | [`app/src/music.js`](../app/src/music.js) | 101 | Lecteur audio |
 | [`app/src/voice.js`](../app/src/voice.js) | 67 | Voix off de la visite guidée |
@@ -14,7 +14,7 @@ Le code tient dans ces fichiers :
 | [`app/src/church.js`](../app/src/church.js) | 126 | Église, galeries, réfectoire et aile ouest reconstitués |
 | [`app/src/people.js`](../app/src/people.js), `people-shaders.js` | 419 | Habitants inventés de l'abbaye reconstituée |
 | [`app/src/monk.js`](../app/src/monk.js), `dialogues.json` | 708 | Marche d'un moine dans l'abbaye reconstituée, conversations avec les habitants |
-| [`app/src/drone.js`](../app/src/drone.js) | 134 | Vol simulé en drone : position à chaque instant, bruit des moteurs, cloche |
+| [`app/src/drone.js`](../app/src/drone.js) | 211 | Vol simulé en drone : position à chaque instant, bruit des moteurs, cloche, musique, annonces |
 | [`app/src/gpu.js`](../app/src/gpu.js) | 42 | Envoi à la carte graphique, sans copie gardée dans la page |
 | [`app/historique.html`](../app/historique.html), `historique.css`, `historique.js` | 362 | Page « Historique », à `/historique` : les versions du site, date par date. Images dans `app/src/history/`, prises dans chaque version reconstruite depuis Git. La section `#atelier` montre les images de travail (`atelier-*.webp`) |
 | [`app/index.html`](../app/index.html), [`style.css`](../app/src/style.css) | 240 + 753 | Interface |
@@ -438,6 +438,7 @@ Deux vols simulés, vus par la caméra d'un drone de course : l’un dans l'abba
 - **`nameAt`** : le nom de la pièce traversée, toujours affiché au-dessus de la barre (`#drone-place`). Rien au-dehors.
 - **`climbAt`** : le tour fini, le drone monte en 7 s à 46 m, face à toute l’abbaye, et y reste. Trois secondes plus tard, les choix de fin s’affichent en bas de l’image.
 - **`Motors`** : le bruit des moteurs est fabriqué par le navigateur, sans fichier son.
+- **`Score`** : la musique du vol et la voix qui annonce chaque lieu juste avant d'y arriver. La musique est calée pour que son final accompagne la montée, quel que soit le vol ; elle baisse sous la voix et suit le curseur. « Son » coupe tout. La voix se tait si celle de la visite est coupée. La musique du site s'arrête pendant le vol et reprend ensuite.
 - **`bellAt`, `ringBell`** : la cloche se balance (`cloche`, dans `CHURCH_VERTEX`) à l'heure du vol, et `cloche.mp3` part à chaque bout du balancement, plus fort de près. Pause et « Son » la font taire.
 - **`seekFlight`** : le curseur couvre le vol en cours. On peut le glisser en vol, en pause ou après la fin ; le vol attend tant que le doigt est posé.
 - **Clavier** : Espace met en pause, les flèches gauche et droite reculent et avancent de 5 secondes, Échap quitte. Si le système demande moins d'animations, le drone ne penche pas.
