@@ -16,7 +16,7 @@ Le code tient dans ces fichiers :
 | [`app/src/monk.js`](../app/src/monk.js), `dialogues.json` | 708 | Marche d'un moine dans l'abbaye reconstituée, conversations avec les habitants |
 | [`app/src/drone.js`](../app/src/drone.js) | 184 | Vol simulé en drone : position à chaque instant, bruit des moteurs, cloche, musique |
 | [`app/src/vr.js`](../app/src/vr.js) | 558 | Dans le casque : la visite guidée, en points |
-| [`app/src/vr-walk.js`](../app/src/vr-walk.js), `vr-rides.js`, `headset-scene.js` | 591 + 362 + 489 | Dans le casque : exploration, visite guidée et vols |
+| [`app/src/vr-walk.js`](../app/src/vr-walk.js), `vr-rides.js`, `vr-monk.js`, `headset-scene.js` | 642 + 405 + 288 + 489 | Dans le casque : exploration, visite guidée, vols, peau d'un moine |
 | [`app/src/gpu.js`](../app/src/gpu.js) | 42 | Envoi à la carte graphique, sans copie gardée dans la page |
 | [`app/historique.html`](../app/historique.html), `historique.css`, `historique.js` | 362 | Page « Historique », à `/historique` : les versions du site, date par date. Images dans `app/src/history/`, prises dans chaque version reconstruite depuis Git. La section `#atelier` montre les images de travail (`atelier-*.webp`) |
 | [`app/index.html`](../app/index.html), [`style.css`](../app/src/style.css) | 240 + 753 | Interface |
@@ -437,13 +437,14 @@ L'église, les galeries sud, est et nord du cloître, le grand réfectoire et l'
 - **Lumière :** `roomAt` dit dans quelle pièce est la caméra, et `CHURCH_EXPOSURE` règle l'exposition.
 - **Chargement :** 9,7 Mo après les salles, puis 3,2 Mo pour les habitants. Sur téléphone, seulement quand on va les voir.
 
-### Dans le casque : `vr-walk.js`, `vr-rides.js`, `headset-scene.js`
+### Dans le casque : `vr-walk.js`, `vr-rides.js`, `vr-monk.js`, `headset-scene.js`
 
-Fait pour un Oculus Quest 2, depuis le navigateur du casque. Trois façons de visiter :
+Fait pour un Oculus Quest 2, depuis le navigateur du casque. Quatre façons de visiter :
 
 | Bouton | Abbaye | Ce que c'est |
 | --- | --- | --- |
 | Visite guidée | Aujourd'hui | La voix emmène de lieu en lieu, environ 22 minutes (`Guided`) |
+| Dans la peau d'un moine | Reconstruite | On marche, sans voler, et on parle avec les habitants (`HeadsetMonk`) |
 | Vol en drone | Les deux | Une vidéo tout autour de soi, calculée d'avance (`Flight`, `Film`) : 1 min 52 et 4 min 06 |
 | Exploration libre | Les deux | On marche à hauteur d'yeux ou on vole ; les murs arrêtent le marcheur, les habitants aussi |
 
@@ -458,6 +459,9 @@ Fait pour un Oculus Quest 2, depuis le navigateur du casque. Trois façons de vi
 | Y | Ouvrir ou fermer l'aide des boutons | Pareil |
 | Clic du stick droit | Musique | Son |
 
+Dans la peau d'un moine, le stick gauche marche et la gâchette gauche presse le pas. A ou la gâchette droite : parler à la personne devant soi. Pour répondre, viser une phrase avec la manette droite puis presser la gâchette, ou la choisir au stick droit puis presser A. B : prendre congé ; hors conversation, aller trouver la personne suivante. X, Y et le clic du stick droit ne changent pas.
+
+- **Le moine :** `HeadsetMonk` prolonge `Monk` (`monk.js`) : mêmes voix, mêmes lèvres, mêmes gestes, mêmes phrases. Il lit les textes écrits dans la page et les dessine sur un panneau posé sous le visage de l'habitant. En baissant les yeux, on voit son propre habit. S'éloigner met fin à la conversation.
 - **L'aide :** une pastille « Y aide » reste en bas à droite du regard (`Badge`). La fenêtre qu'elle ouvre reste jusqu'au prochain appui.
 - **Le menu :** dans le navigateur d'un casque (`WORN_BROWSER`), l'accueil et le menu ne montrent que ces boutons. « Menu complet : non prévu pour le casque, peut ralentir » rend le reste, dont l'ancienne visite en points (`vr.js`).
 - **Deux modèles à part :** celui de la page est trop lourd pour un casque qui dessine deux images 72 fois par seconde. `casque.bin` (abbaye reconstruite) et `casque-aujourdhui.bin` ont les couleurs et la lumière déjà calculées. Un seul est chargé à la fois, en entrant dans le casque.
@@ -466,9 +470,9 @@ Fait pour un Oculus Quest 2, depuis le navigateur du casque. Trois façons de vi
 - **Les étages :** aujourd'hui, le plan des sols a trois niveaux (`STOREYS`), pour monter dans les tours et à l'étage de la galerie.
 - **Si le casque peine :** sous 80 % des images attendues pendant 5 secondes, `spare` retire dans l'ordre l'herbe, des feuilles, des arbres, des détails, puis des habitants.
 - **Les vols :** les dessiner en direct ralentissait trop le casque. Les films ne sont pas dans le dépôt : ils sont sur le Blob, à côté des points, dans `vols/`. Leurs boutons n'apparaissent que si le film y est. Musique, moteurs et cloche viennent de la page et suivent l'heure du film. Le film n'est pas en relief : les deux yeux voient la même image.
+- **La netteté des vols :** 5760 points tout autour, en H.265. Tant que ces films ne sont pas sur le Blob, ou si le navigateur ne lit pas ce format, ce sont les premiers, moins fins, qui servent (`findFilm`). Si le casque sait le faire (WebXR Layers), il affiche le film lui-même, derrière les panneaux (`Film.lay`) : plus net, et rien à recopier à chaque image. Sinon, le film est peint sur une sphère.
 - **Dit clairement :** un panneau rappelle à l'entrée de l'abbaye reconstruite, et sur le bouton X, que c'est une interprétation.
 - **Vérifié sur un vrai Quest 2 :** l'exploration de l'abbaye reconstruite, par le responsable du projet. Le reste n'a été essayé que dans un casque simulé.
-- **Absent :** les conversations avec les habitants (voir le moine).
 
 ### Le vol en drone : `drone.js`
 

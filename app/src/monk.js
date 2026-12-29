@@ -70,7 +70,7 @@ const met = new Set();
 const LINES = new Map(PEOPLE.map((lines) => [lines.who, lines]));
 
 export class Monk {
-  constructor({ camera, look, applyLook, crowd, steady, onSpeaking, isTouch }) {
+  constructor({ camera, look, applyLook, crowd, steady, onSpeaking, isTouch, silentSteps = false }) {
     Object.assign(this, { camera, look, applyLook, crowd, steady, onSpeaking, isTouch });
     [this.u, this.v] = STARTS.at;
     this.z = 0;
@@ -88,7 +88,8 @@ export class Monk {
     this.audio.preload = 'auto';
     this.audio.addEventListener('ended', () => this.said());
     this.audio.addEventListener('error', () => { this.silent = true; });
-    try { this.steps = new Steps(); } catch (error) { console.error('pas', error); }
+    // In a headset, the walk has its own (see vr-walk.js).
+    if (!silentSteps) try { this.steps = new Steps(); } catch (error) { console.error('pas', error); }
     this.listeners = new AbortController();
     this.setup();
   }

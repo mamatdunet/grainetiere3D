@@ -276,13 +276,20 @@ Environ une minute chacun. Le relevé d'aujourd'hui est livré en dalles posées
 
 ```bash
 cd app && npx vite --port 5199
-node pipeline/film_360.mjs http://localhost:5199 <dossier> today 0/4
-node pipeline/film_360.mjs join <dossier> today aujourdhui.webm
+node pipeline/film_360.mjs http://localhost:5199 <dossier> rebuilt 0/3
+node pipeline/film_360.mjs join <dossier> rebuilt reconstruite-2.mp4
 ```
 
-Filme le modèle du casque en 4096 × 2048, 30 images par seconde, par morceaux d'une seconde. Le centre de l'image est le cap du drone, adouci, et l'horizon reste droit. Sans carte graphique, compter environ 1 h 20 pour aujourd'hui et 2 h 50 pour l'abbaye reconstruite, à quatre processus (`0/4` à `3/4`) ; une reprise saute les morceaux déjà faits. Avec des numéros d'image à la fin, il ne fait que ces images. `join` assemble les morceaux en VP9 à 7 Mbit/s, par tronçons de dix secondes ; une reprise garde ceux déjà faits. À refaire si le trajet, le modèle du casque ou l'allure du vol (`vr-rides.js`) change : les sons suivent l'image par le calcul, pas par le film.
+Filme le modèle de la page (`ColorScene`, qualité haute), pas celui, allégé, du casque : 5760 × 2880, 30 images par seconde, par morceaux d'une seconde. Le centre de l'image est le cap du drone, adouci, et l'horizon reste droit. 5760 points, c'est 16 par degré : le Quest 2 en montre une vingtaine, et ne lit une image aussi large qu'en H.265.
 
-Poids : 102 et 223 Mo. Pour essayer en local, ranger les films dans `data/out/vols/`, puis relancer Vite. En ligne : `abbaye/vols/aujourdhui.webm` et `abbaye/vols/reconstruite.webm`, sur le Blob public.
+- **Sans carte graphique**, chaque processus calcule une image en 12 à 15 secondes. Pour l'abbaye reconstruite (7 380 images), compter une dizaine d'heures à trois processus (`0/3` à `2/3`).
+- **Mémoire :** environ 3,5 Go par processus. À quatre sur une machine de 16 Go, la mémoire manque et des murs disparaissent : le script refuse alors le morceau et s'arrête. Le relancer reprend où il en était.
+- **Ce qui ne se voit pas n'est pas dessiné :** toutes les cinq images, un premier regard en petit note les triangles visibles, et seuls ceux-là sont gardés. Comparé au modèle entier sur trois images, l'écart touche moins de 0,01 % des points (`ALL=1` refait la comparaison).
+- **Quelques images seulement :** donner leurs numéros à la fin.
+- **`join`** assemble les morceaux en H.265, 40 Mbit/s au plus, par tronçons de dix secondes ; une reprise garde ceux déjà faits.
+- **À refaire** si le trajet, le modèle en couleurs ou l'allure du vol (`vr-rides.js`) change : les sons suivent l'image par le calcul, pas par le film.
+
+Pour essayer en local, ranger les films dans `data/out/vols/`, puis relancer Vite. En ligne : `abbaye/vols/aujourdhui-2.mp4` et `abbaye/vols/reconstruite-2.mp4`, sur le Blob public.
 
 ### Gros plans du relevé : `shoot_cloud.py`
 
@@ -417,4 +424,4 @@ Le passage aux champs, l'aile ouest, l'angle des galeries, la chambre des cloche
 
 Quand toute l'abbaye est debout, plus rien ne vient du relevé, sauf le terrain et les plantes. Les murs suivent les mesures du laser ([`plan.py`](../pipeline/whole/plan.py)) ; l'église, le grand réfectoire et la ferme restent ceux d'`eglise.bin`. Étapes et ordre dans [`whole/README.md`](../pipeline/whole/README.md).
 
-Trois minutes environ pour tout refaire, casque compris. Le film à 360° demande ensuite près de trois heures.
+Trois minutes environ pour tout refaire, casque compris. Le film à 360° demande ensuite une dizaine d'heures.

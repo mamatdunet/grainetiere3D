@@ -90,7 +90,24 @@ export function filmOf(lap, fps) {
 }
 
 // The film, all around: too much to draw as it goes for a headset, it was drawn ahead. It stands in for a model (see headset-scene.js).
-export const FILMS = { today: 'vols/aujourdhui.webm', rebuilt: 'vols/reconstruite.webm' };
+// 5760 points around, which only H.265 allows in a headset; then the first films, half as fine, for what cannot read it.
+const FILMS = {
+  today: ['vols/aujourdhui-2.mp4', 'vols/aujourdhui.webm'],
+  rebuilt: ['vols/reconstruite-2.mp4', 'vols/reconstruite.webm'],
+};
+const FINE = 'video/mp4; codecs="hvc1.1.6.L180.B0"';
+const found = {};
+// The best film of a flight that is there and that this browser can read. Returns whether there is one.
+export async function findFilm(lap, base) {
+  const readable = FILMS[lap].filter((file) => !file.endsWith('.mp4') || document.createElement('video').canPlayType(FINE));
+  for (const file of readable) {
+    const answer = await fetch(`${base}/${file}`, { method: 'HEAD' }).catch(() => null);
+    if (!answer?.ok || !answer.headers.get('content-type')?.startsWith('video/')) continue;
+    found[lap] = file;
+    return true;
+  }
+  return false;
+}
 const PICTURES = 30;
 // Seconds of film to be there before it starts.
 const AHEAD = 6;
@@ -101,7 +118,7 @@ export class Film {
   spared = 0;
 
   constructor(lap, base) {
-    this.file = `${base}/${FILMS[lap]}`;
+    this.file = `${base}/${found[lap]}`;
     this.video = Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto', crossOrigin: 'anonymous' });
     const texture = new THREE.VideoTexture(this.video);
     texture.generateMipmaps = false;
@@ -117,6 +134,33 @@ export class Film {
     }));
     this.ball.frustumCulled = false;
     this.scene.add(this.ball);
+  }
+
+  // Where the headset knows how, it shows the film by itself, behind what is drawn here: sharper, and nothing to copy at each picture.
+  lay(session, xr) {
+    const front = xr.getBaseLayer();
+    if (!window.XRMediaBinding || !window.XRProjectionLayer || !(front instanceof window.XRProjectionLayer) || !session.enabledFeatures?.includes('layers')) return;
+    try {
+      const layer = new window.XRMediaBinding(session).createEquirectLayer(this.video, { space: xr.getReferenceSpace(), layout: 'mono' });
+      Object.assign(layer, { radius: 0, centralHorizontalAngle: 2 * Math.PI, upperVerticalAngle: Math.PI / 2, lowerVerticalAngle: -Math.PI / 2 });
+      session.updateRenderState({ layers: [layer, front] });
+      this.layer = layer;
+      this.ball.visible = false;
+    } catch (error) { console.warn('film', error); }
+  }
+
+  // yaw: how far the visitor has been turned. The middle of the film is ahead of the drone, to the east of the scene.
+  turn(yaw) {
+    if (!this.layer || yaw === this.turned) return;
+    this.turned = yaw;
+    const half = -(yaw + Math.PI / 2) / 2;
+    this.layer.transform = new window.XRRigidTransform({}, { x: 0, y: Math.sin(half), z: 0, w: Math.cos(half) });
+  }
+
+  // Out of the headset.
+  leave() {
+    this.layer = this.turned = null;
+    this.ball.visible = true;
   }
 
   get buffered() {

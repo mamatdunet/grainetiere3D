@@ -3716,7 +3716,7 @@ async function setupHeadset() {
     enterHeadset();
   });
   if (!colorAvailable) return;
-  const [{ HeadsetWalk }, { FILMS }] = await Promise.all([import('./vr-walk.js'), import('./vr-rides.js')]);
+  const [{ HeadsetWalk }, { findFilm }, { HeadsetMonk }] = await Promise.all([import('./vr-walk.js'), import('./vr-rides.js'), import('./vr-monk.js')]);
   headsetWalk = new HeadsetWalk({
     renderer,
     music,
@@ -3726,11 +3726,12 @@ async function setupHeadset() {
     textOf: ({ id, title }) => { const place = placeTexts.places[id]; return [title ?? place.title, place.role, place.short]; },
     onLeave: leftWalk,
     films: FILM_BASE,
+    HeadsetMonk,
   });
   for (const button of document.querySelectorAll('.worn')) {
     if (button.dataset.led !== 'drone') button.hidden = false;
     // A flight is a film, too heavy to come with the page: offered once it is known to be there.
-    else fetch(`${FILM_BASE}/${FILMS[button.dataset.abbey]}`, { method: 'HEAD' }).then((answer) => { button.hidden = !answer.ok || !answer.headers.get('content-type')?.startsWith('video/'); }, () => {});
+    else findFilm(button.dataset.abbey, FILM_BASE).then((there) => { button.hidden = !there; });
   }
   for (const button of document.querySelectorAll('#menu .worn')) button.addEventListener('click', () => {
     showMenu(false);
@@ -3783,7 +3784,7 @@ function enterHeadset() {
   });
 }
 
-// One of the abbeys in the headset, on foot or led by a drone or a guide. The page behind draws nothing meanwhile, and lets go of most of its
+// One of the abbeys in the headset, on foot, as a monk, or led by a drone or a guide. The page behind draws nothing meanwhile, and lets go of most of its
 // points.
 function enterWalk({ abbey, led }) {
   if (!headsetWalk || headsetOn()) return;

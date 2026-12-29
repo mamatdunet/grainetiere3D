@@ -58,6 +58,7 @@ Le point décisif est l'étape des images. L'IA ne voit pas la page qu'elle écr
 | 29 décembre | Casque : abbaye d'aujourd'hui, visite guidée, rotation continue, aide toujours en vue, menu réduit ; vols en drone filmés tout autour de soi | `c5b7f61` et suivants | Filmer 10 749 images sans carte graphique ni saturer la mémoire ; sons calés sur le film par le calcul |
 | 29 décembre, ensuite | Abbaye reconstruite refaite en entier, aux mesures du laser mais sans le relevé : tuiles modélisées, escalier de la tour, étages, pièces privées d'autrefois, 125 habitants | voir `git log` | Une seule lumière et une seule pierre partout ; faire marcher quelqu'un sur quatre niveaux de sol |
 | 29 décembre, ensuite | Quatre passages rouverts à pied (bas de l'escalier de la tour, porche des galeries nord et ouest, porte d'entrée, salle commune) et deux fentes fermées dans les murs | voir `git log` | Le contrôle vérifiait que chaque pièce était atteinte, pas par quel chemin : la cuisine et le cabinet l'étaient tous deux, l'escalier entre eux était coupé. `check_walk.py` regarde désormais chaque passage |
+| 29 décembre, enfin | « Dans la peau d'un moine » dans le casque ; vols refaits avec le modèle de la page, 5760 points tout autour | voir `git log` | Filmer sans carte graphique : ne dessiner que les triangles qui se voient, et tenir dans la mémoire |
 
 ## Les choix qui structurent le code
 
@@ -87,6 +88,8 @@ Le point décisif est l'étape des images. L'IA ne voit pas la page qu'elle écr
 | Fissure noire dans un pilier du cloître, au casque | Le relevé est livré en dalles : l’allègement déplaçait leurs bords de quelques centimètres, chacune de son côté | Bords mitoyens figés | Regarder de près avant de lancer des heures de calcul |
 | Pièces disparates et trous entre les toits de l'abbaye reconstruite | Du neuf ajouté sur le relevé, morceau par morceau | Un modèle entier, indépendant, bâti sur les mêmes mesures | Quand les raccords se multiplient, repartir d'un plan |
 | Vol en drone saccadé dans le casque | Trop de choses à dessiner en direct | Vidéo tout autour, calculée d’avance, comme le demandait le responsable du projet | Suivre la solution demandée avant d’en essayer une autre |
+| Vols flous dans le casque | Filmés avec le modèle allégé, à 11 points par degré, très comprimés | Refaits avec le modèle de la page, à 16 points par degré | Un film calculé d'avance n'a pas à économiser : prendre le meilleur modèle |
+| Morceaux du nouveau film sans murs ni sol | Mémoire pleine : le dessin continue sans ce qu'il n'a pas pu garder, et sans le dire | Chaque morceau est contrôlé avant d'être gardé | Regarder les premières images avant de laisser tourner des heures |
 
 ## Ce qui est contrôlé avant une mise en ligne
 

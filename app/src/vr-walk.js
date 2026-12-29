@@ -1,5 +1,6 @@
 // The abbey in a headset, as it stands or rebuilt: one walks through it at eye level, or flies over it. Walls stop the walker, as they do
-// the monk (see monk.js); the models are made for headsets (see headset-scene.js). A drone or a guide may lead instead (see vr-rides.js).
+// the monk (see monk.js); the models are made for headsets (see headset-scene.js). A drone or a guide may lead instead (see vr-rides.js), or one goes
+// on foot as a monk, and talks with those one meets (see vr-monk.js).
 import * as THREE from 'three';
 import { HeadsetScene } from './headset-scene.js';
 import { toAxes } from './floor.js';
@@ -133,17 +134,20 @@ export class HeadsetWalk {
     this.pressed = new Map();
     this.pace = new THREE.Vector3();
     this.turnRate = 0;
+    this.aim = new THREE.Matrix4();
   }
 
   // Must be called from a click: the headset asks for one. The abbey is fetched once inside. abbey: 'today' or 'rebuilt'; led: by a
-  // 'drone', a 'guide', or nobody.
+  // 'drone', a 'guide', or nobody; as a 'monk', one walks and talks.
   async enter(abbey = 'rebuilt', led = null) {
     const { renderer } = this.app;
     const ride = led === 'drone' ? new Flight(this.app, abbey === 'rebuilt') : led === 'guide' ? new Guided(this.app) : null;
+    this.monk = led === 'monk' ? new this.app.HeadsetMonk({ arrive: (spot, bearing, z) => { this.goal ??= () => this.arrive(spot, bearing, z === undefined ? null : z + EYE); } }) : null;
     try {
       await this.open(led === 'drone');
     } catch (error) {
       ride?.close();
+      this.monk?.close();
       throw error;
     }
     const seen = led === 'drone' ? `film-${abbey}` : abbey;
@@ -167,7 +171,7 @@ export class HeadsetWalk {
   // A film is all in the distance: it can do with more pixels, as nothing else has to be drawn.
   async open(film) {
     const { renderer } = this.app;
-    const session = await navigator.xr.requestSession('immersive-vr');
+    const session = await navigator.xr.requestSession('immersive-vr', film ? { optionalFeatures: ['layers'] } : {});
     this.session = session;
     this.sounds ??= new Steps();
     renderer.xr.enabled = true;
@@ -180,7 +184,13 @@ export class HeadsetWalk {
       target.samples = 4;
       usual.call(renderer, target, ...rest);
     };
-    this.restore = () => { renderer.setRenderTargetTextures = usual; };
+    // What the headset shows by itself lies behind: nothing must cover it.
+    const clear = [renderer.getClearColor(new THREE.Color()), renderer.getClearAlpha()];
+    if (film) renderer.setClearColor(0, 0);
+    this.restore = () => {
+      renderer.setRenderTargetTextures = usual;
+      renderer.setClearColor(...clear);
+    };
     try {
       await renderer.xr.setSession(session);
     } catch (error) {
@@ -215,6 +225,10 @@ export class HeadsetWalk {
     this.failed = false;
     const { model } = this;
     model.scene.add(this.rig);
+    if (this.monk) {
+      this.head.add(this.monk.tag.mesh);
+      this.rig.add(this.monk.board.mesh, this.monk.dot, this.monk.beam);
+    }
     this.fetching = Promise.all([Promise.resolve(this.cleared).then(() => model.load()), this.first]).then(() => {
       if (model.failed) throw new Error(model.file);
       if (!this.active || model !== this.model) return;
@@ -222,6 +236,7 @@ export class HeadsetWalk {
       this.floor = model.floors[0];
       model.loadPeople();
       this.ride?.through?.(model);
+      model.lay?.(this.session, this.app.renderer.xr);
       if (this.ride) this.board();
       else this.arrive([...START.at], Math.atan2(START.to[1] - START.at[1], START.to[0] - START.at[0]));
       this.ready = true;
@@ -240,8 +255,11 @@ export class HeadsetWalk {
     this.restore();
     this.panel.hide();
     this.active = false;
+    this.model.leave?.();
     this.session = null;
     this.ride?.close();
+    this.monk?.close();
+    this.monk = null;
     this.app.onLeave(this.abbey, this.ready ? this.ride?.spot?.() ?? { position: this.eye(new THREE.Vector3()), yaw: this.headYaw() } : null);
     this.ride = null;
   }
@@ -337,6 +355,7 @@ export class HeadsetWalk {
     this.turned += this.turnRate * dt;
     this.yaw = this.turned + yaw - this.ledYaw;
     this.placeRig();
+    this.model.turn?.(this.yaw);
     this.rig.position.set(x, y, z).sub(aside.copy(this.seat).applyQuaternion(this.rig.quaternion));
     this.rig.updateMatrixWorld(true);
     const { ride } = this;
@@ -389,9 +408,10 @@ export class HeadsetWalk {
     for (const { gamepad: pad, handedness } of this.session.inputSources) {
       if (!pad) continue;
       const isLeft = handedness === 'left';
+      const { monk } = this;
       if (isLeft) [walkX, walkY] = [pad.axes[2] ?? 0, pad.axes[3] ?? 0];
       else [turnX, turnY] = [pad.axes[2] ?? 0, pad.axes[3] ?? 0];
-      boost = Math.max(boost, pad.buttons[TRIGGER]?.value ?? 0);
+      if (isLeft || !monk) boost = Math.max(boost, pad.buttons[TRIGGER]?.value ?? 0);
       const [lower, upper, click] = [LOWER, UPPER, STICK].map((index) => this.justPressed(handedness, index, pad.buttons[index]));
       if (!this.ready) {
         if ((lower || upper) && this.failed) this.fetch();
@@ -399,10 +419,14 @@ export class HeadsetWalk {
       }
       const { ride } = this;
       const trigger = this.justPressed(handedness, TRIGGER, pad.buttons[TRIGGER]);
+      if (monk && !isLeft && !this.goal) {
+        if (lower || trigger) monk.press();
+        if (upper) monk.leave();
+      }
       if (lower && isLeft) this.tell();
-      else if (lower) ride ? this.leap(ride.skip(1)) : this.go(1);
+      else if (lower && !monk) ride ? this.leap(ride.skip(1)) : this.go(1);
       if (upper && isLeft) this.help();
-      else if (upper) ride ? this.leap(ride.skip(-1)) : this.go(-1);
+      else if (upper && !monk) ride ? this.leap(ride.skip(-1)) : this.go(-1);
       if (trigger && ride) this.hold();
       if (click && !isLeft && ride?.mute) ride.mute();
       else if (click && !isLeft) {
@@ -420,13 +444,15 @@ export class HeadsetWalk {
     if (this.ride) return;
     if (this.turnRate) this.turn(this.turnRate * dt);
 
+    const push = Math.hypot(walkX, walkY);
+    this.monk?.choose(Math.abs(turnY) > Math.abs(turnX) ? turnY : 0);
     const wanted = new THREE.Vector3();
-    if (Math.hypot(walkX, walkY) > DEADZONE) {
+    if (push > DEADZONE && (this.monk?.mayWalk(push) ?? true)) {
       this.head.getWorldDirection(ahead).setZ(0).normalize();
       aside.crossVectors(ahead, UP);
       wanted.addScaledVector(ahead, -eased(walkY)).addScaledVector(aside, eased(walkX)).clampLength(0, 1).multiplyScalar((this.flying ? FLIGHT : PACE) * (1 + boost * (MOST_BOOST - 1)));
     }
-    if (Math.abs(turnY) > RISE_AT && Math.abs(turnY) > Math.abs(turnX) && (this.flying || turnY < 0)) {
+    if (!this.monk && Math.abs(turnY) > RISE_AT && Math.abs(turnY) > Math.abs(turnX) && (this.flying || turnY < 0)) {
       this.flying = true;
       wanted.z = -eased(turnY) * RISE * (1 + boost * (MOST_BOOST - 1));
     }
@@ -493,7 +519,26 @@ export class HeadsetWalk {
 
   help() {
     if (this.panel.kind === 'help') this.panel.hide();
-    else this.show('help', 'Les manettes', this.ride?.help ?? HELP, Infinity);
+    else this.show('help', 'Les manettes', (this.ride ?? this.monk)?.help ?? HELP, Infinity);
+  }
+
+  // What the monk needs to know of who walks for him.
+  accompany(dt) {
+    const eye = this.eye(new THREE.Vector3());
+    const spot = toAxes(eye.x, eye.y);
+    this.monk.people = this.model.people;
+    this.monk.floor = this.floor;
+    const gone = this.pace.length() * dt;
+    this.monk.follow(dt, { eye, yaw: this.headYaw(), feet: this.rig.position.z - EYE, spot, gone, strides: this.strides, hand: this.hand(), head: this.head });
+    if (this.monk.talk && this.panel.kind) this.panel.hide();
+  }
+
+  // Where the right controller points from.
+  hand() {
+    const { xr } = this.app.renderer;
+    const source = [...this.session.inputSources].find(({ handedness, targetRaySpace }) => handedness === 'right' && targetRaySpace);
+    const pose = source && xr.getFrame()?.getPose(source.targetRaySpace, xr.getReferenceSpace());
+    return pose ? this.aim.fromArray(pose.transform.matrix).premultiply(this.rig.matrixWorld) : null;
   }
 
   // Pause, or on again; at the end, from the beginning.
@@ -577,9 +622,10 @@ export class HeadsetWalk {
         this.openedAt = now;
         this.slow = 0;
         if (this.ride?.where) this.show('note', this.ride.title, ['Regardez où vous voulez, tout autour de vous. Assis, c’est plus confortable.', 'Gâchette : pause.    Bouton Y : les commandes.'], NOTE_TIME);
-        else if (!this.ride) this.show('note', NOTES[this.abbey][0], [...NOTES[this.abbey][1], 'Bouton Y : les commandes des manettes.'], NOTE_TIME);
+        else if (!this.ride) this.show('note', NOTES[this.abbey][0], [...NOTES[this.abbey][1], this.monk ? 'Approchez-vous des habitants pour leur parler. Bouton Y : les commandes.' : 'Bouton Y : les commandes des manettes.'], NOTE_TIME);
       }
-      if (!this.ride) this.watchPlace(now);
+      if (this.monk) this.accompany(dt);
+      if (!this.ride && !this.monk?.talk) this.watchPlace(now);
       this.model.settle(now, dt, this.head, this.arrived, this.ride?.soon?.() ?? null);
       this.arrived = false;
       this.keepUp(now);

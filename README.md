@@ -33,7 +33,7 @@ Les données lourdes ne passent jamais par le serveur du site : le navigateur li
 | [`app/src/maps/`](app/src/maps) | Les cartes qui situent l'abbaye au début de la visite, d'après l'IGN |
 | [`app/src/monk.js`](app/src/monk.js), [`dialogues.json`](app/src/dialogues.json) | La promenade dans la peau d'un moine et les réponses des habitants |
 | [`app/src/drone.js`](app/src/drone.js), [`drone.json`](app/src/drone.json) | Les deux vols en drone, calculés d'avance |
-| [`app/src/vr-walk.js`](app/src/vr-walk.js), [`vr-rides.js`](app/src/vr-rides.js) | La visite dans un casque : exploration, visite guidée, vols filmés à 360° |
+| [`app/src/vr-walk.js`](app/src/vr-walk.js), [`vr-rides.js`](app/src/vr-rides.js), [`vr-monk.js`](app/src/vr-monk.js) | La visite dans un casque : exploration, visite guidée, vols filmés à 360°, peau d'un moine |
 | [`app/src/color/`](app/src/color) | Le modèle en couleurs, proposé pour les extérieurs et deux salles, et l'église, les galeries, le réfectoire et l'aile ouest reconstitués |
 | [`app/middleware.js`](app/middleware.js) | La page de mot de passe |
 | [`pipeline/`](pipeline) | Les scripts Python hors ligne : conversion, masques, parcours, plan |
