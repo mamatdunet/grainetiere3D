@@ -122,10 +122,11 @@ PACES = {
 HOLD = 2.2
 CHURCH, GALLERIES, REFECTORY, ALL = REBUILT = ("church", "galleries", "refectory", "all")
 SLOW = "slow"
-# From over the garth down to the old door of the refectory, and through it: the same path before and after it rises.
+# From over the garth down between two columns of the west gallery to the old door of the refectory, and through it: the same path before and after it rises.
 TO_REFECTORY = [
     (0, abbey(-5, 15, 13), abbey(-9, -9, 3)), (2.4, abbey(-5, 15, 13), abbey(-9, -9, 3)), (4.6, abbey(-8, 12, 9.5), abbey(-11, -9, 2.5)),
-    (7.6, abbey(-14.2, 5, 1.6), abbey(-14.9, -6, 0)), (9.6, abbey(-15.75, 0, -0.1), abbey(-15.6, -8, -0.2)), (11.3, abbey(-15.8, -4.2, -0.3), abbey(-14.5, -9, 0)),
+    (7.2, abbey(-13.4, 3.0, 1.0), abbey(-14.9, -6, 0)), (8.2, abbey(-14.9, 1.97, 0.1), abbey(-15.9, -8, -0.2)), (9.3, abbey(-17.1, 1.95, -0.2), abbey(-15.9, -8, -0.2)),
+    (11.4, abbey(-16.25, -4.2, -0.3), abbey(-14.5, -9, 0)),
     (13, abbey(-15.2, -7.2, -0.2), abbey(-9, -11, 1)), (15, abbey(-13.6, -8.4, -0.1), abbey(-5, -13, 2)), (17.5, abbey(-9.5, -8.6, -0.1), abbey(2, -12.2, 0.4))]
 VIEWS = {
     "abords": [(("Le chantier", 2.6), ALL), ("Huit siècles", None)],

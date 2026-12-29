@@ -54,7 +54,7 @@ for v in PIERS:                                 # the piers, and the buttress of
     quad(p, STONE), quad([p[0], p[3], p[3] - np.array([0, 0, .5]), p[0]], STONE), quad([p[1], p[1], p[2] - np.array([0, 0, .5]), p[2]], STONE)
 
 # the two corners : a wide arch from one gallery to the other, a wall above it up to the roof
-for a, b, holes in ((V0, .1, [(V0 + .3, -.28)]), (NA - .33, V1, [(NA + .33, V1 - .25)])):
+for a, b, holes in ((V0, .1, [(V0 + .02, -.28)]), (NA - .33, V1, [(NA + .33, V1 - .25)])):
     top = lambda u, v: g_roof(u, v) - .16
     for s in (1, -1):
         P, Q = f(a, s * H), f(b, s * H)
@@ -175,4 +175,5 @@ for s_ in (-1, 1):
     rod([-10.8 + s_ * .82, 10.2, W0 + .85], [-10.8 + s_ * .82, 10.2, W0 + 1.57], .028, IRON)
 turn([-10.8, 10.15, W0 + 2.16], [(0, 0), (.11, 0), (.08, .05), (.11, .1), (0, .1)], WOOD, axis=(0, 1, 0), k=14)
 rod([-10.8, 10.2, W0 + 1.16], [-10.8, 10.2, W0 + 2.3], .011, 23), bucket(-10.8, 10.2, W0 + .9)
-save('gallery.npz')
+# The first arch rests on the wall of the refectory, over its door : nothing of it comes down in front.
+save('gallery.npz', lambda q, c: ~((q[..., 1].max(1) < -3.7) & (q[..., 2].max(1) < 1.05) & (q[..., 0].min(1) > -16.6) & (q[..., 0].max(1) < -15.4) & (q[..., 2].max(1) > -1.9)))
