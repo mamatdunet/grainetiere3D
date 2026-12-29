@@ -254,8 +254,9 @@ void main(){if(perdu(P))discard;o=vec4(1.);}
 
 export const CHURCH_VERTEX = /* glsl */ `in vec3 pos;in vec3 nor;in float mat;in vec3 amb;uniform vec3 lo,sp;uniform mat4 viewMatrix,projectionMatrix;uniform float cloche;out vec3 P,N,B;flat out int M;
 // cloche: how far the bell leans, in radians. All that is of metal around its axle goes with it (see pipeline/walls/links.py), the
-// clapper a little further. It is of bronze.
-void main(){P=lo+pos*sp;N=nor;B=amb*amb*2.;M=int(mat+.5);if(M==16&&P.z>22.2&&P.z<23.9){vec2 e=vec2(.94552,-.32556),f=vec2(.32556,.94552),d=vec2(dot(P.xy,e)-16.8,dot(P.xy,f)-35.62);if(dot(d,d)<.42){M=26;float t=cloche*(dot(d,d)<.012?1.35:1.),c=cos(t),s=sin(t),h=P.z-23.85,l=dot(N.xy,f);P.xy+=f*(d.y*c-h*s-d.y);P.z=23.85+d.y*s+h*c;N=vec3(e*dot(N.xy,e)+f*(l*c-N.z*s),l*s+N.z*c);}}gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}
+// clapper a little further. It is of bronze. Cloths have two sides in the same place: they are drawn a little apart, or they show through
+// one another in squares.
+void main(){P=lo+pos*sp;N=nor;B=amb*amb*2.;M=int(mat+.5);if(M==16&&P.z>22.2&&P.z<23.9){vec2 e=vec2(.94552,-.32556),f=vec2(.32556,.94552),d=vec2(dot(P.xy,e)-16.8,dot(P.xy,f)-35.62);if(dot(d,d)<.42){M=26;float t=cloche*(dot(d,d)<.012?1.35:1.),c=cos(t),s=sin(t),h=P.z-23.85,l=dot(N.xy,f);P.xy+=f*(d.y*c-h*s-d.y);P.z=23.85+d.y*s+h*c;N=vec3(e*dot(N.xy,e)+f*(l*c-N.z*s),l*s+N.z*c);}}if(M==18||M==19||M==27||M==28||M==30)P+=N*.003;gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}
 `;
 
 export const CHURCH_FRAGMENT = /* glsl */ `in vec3 P,N,B;flat in int M;uniform sampler2D enduit,granit,pierre;uniform float tuiles;out vec4 o;

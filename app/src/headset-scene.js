@@ -48,6 +48,8 @@ const WORLD_VERTEX = /* glsl */ `in vec3 pos,nor,alb,amb;in float mat,sun;unifor
 ${REPEAT_SIZES}
 out vec3 U,A,I,D,O;out vec4 F;
 void main(){vec3 P=lo+pos*sp,n=normalize(nor),q=vec3(enUV(P.xy),P.z);int m=int(mat+.5),f=int(sun+.5),plane=f/4,s=f-plane*4;
+ // The two sides of a cloth, a little apart (see CHURCH_VERTEX).
+ if(m==9)P+=n*.003;
  vec2 g=plane==0?q.yz:plane==1?q.xz:q.xy;if(m==5&&plane<2)g.y*=1.35;U=vec3(g/S[m],float(m));
  A=alb*alb*2.;I=amb*amb*8.;if(s==3)I/=expo;
  float nl=dot(n,L);D=nl*(s==1?SOL:s==2?SOL*vec3(.62,.54,.42)*retenu():vec3(0.));

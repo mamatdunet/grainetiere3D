@@ -90,6 +90,7 @@ Le point décisif est l'étape des images. L'IA ne voit pas la page qu'elle écr
 | Vol en drone saccadé dans le casque | Trop de choses à dessiner en direct | Vidéo tout autour, calculée d’avance, comme le demandait le responsable du projet | Suivre la solution demandée avant d’en essayer une autre |
 | Vols flous dans le casque | Filmés avec le modèle allégé, à 11 points par degré, très comprimés | Refaits avec le modèle de la page, à 16 points par degré | Un film calculé d'avance n'a pas à économiser : prendre le meilleur modèle |
 | Morceaux du nouveau film sans murs ni sol | Mémoire pleine : le système tue le processus de dessin, que le navigateur relance sans les murs et sans le dire | Chaque morceau est contrôlé avant d'être gardé | Regarder les premières images avant de laisser tourner des heures |
+| Carrés clairs et sombres sur les tentures, sur le site comme dans le casque | L'endroit et l'envers de chaque tissu occupaient exactement la même place | Les deux faces écartées de 3 mm au dessin | Un film rend visible ce qu'une image fixe cache |
 
 ## Ce qui est contrôlé avant une mise en ligne
 
