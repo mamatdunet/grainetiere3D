@@ -12,9 +12,11 @@ import {
 } from './color-shaders.js';
 import { Floor } from './floor.js';
 import { forgetPlaces, forgetScene, sendPicture, sendVertices, unpackIndex, unpackVertices } from './gpu.js';
+import { Tiles } from './tiles.js';
 
 const VERTEX_BYTES = 20;
 const TREE_BYTES = 16;
+const TILE_BYTES = 12;
 const ROOM_VERTEX_BYTES = 12;
 const GROUND = { width: 500, depth: 475 };
 // The map of the rooms: a value every 10 cm.
@@ -23,12 +25,14 @@ const SHADOWS = 4096;
 const SKY_SIZE = 1024;
 const PAINTED = 1024;
 // What repeats, in the order of LAYER in headset_model.mjs: after how many metres, across and up. Whole numbers of courses.
-const REPEATS = [[4.4, 4.4], [4.4, 4.32], [4.1, 4.4], [4.08, 4.08], [3.9, 4.08], [4.2, 4.32], [2, 2], [5, 5], [3, 3], [2, 2], [4.4, 4.4], [4.4, 4.4], [4.2, 4.14]];
+const REPEATS = [[4.4, 4.4], [4.4, 4.32], [4.1, 4.4], [4.08, 4.08], [3.9, 4.08], [4.2, 4.32], [2, 2], [5, 5], [3, 3], [2, 2], [4.4, 4.4], [4.4, 4.4], [4.2, 4.14], [6.2, 4.2]];
 // Trees stand in lots of this many metres; nearer than this, they have all their leaves.
 const LOT = 30;
 const TREES_NEAR = 26;
 // Farther than this from a piece of the abbey, a simpler one takes its place.
 const FINE_NEAR = 13;
+// How far roofs are laid tile by tile, and how near these have all their thickness; the others are painted.
+const TILES = { reach: { value: 17 }, close: 3 };
 const GRASS = { blades: 14_000, reach: 9 };
 const WOODS = { trees: 300, leaves: 80, size: 5.6 };
 const ROOMS_NEAR = { reach: 14, leave: 20, closer: 2, most: 3 };
@@ -87,6 +91,7 @@ void lay(vec2 p,out vec3 a,out float H,out vec3 pente,out vec3 n){bool sol=k==2|
  else if(k==12){vec2 g=p+.03*vec2(vn(q*5.),vn(q*5.+7.));float r=floor(g.y/.46),x=g.x+h1(ivec3(int(r),3,1))*.9,s=.62+.22*h1(ivec3(int(r),5,2)),c=floor(x/s);vec2 e=vec2(x-c*s,g.y-r*.46);e=min(e,vec2(s,.46)-e);
   float id=h1(ivec3(int(c),int(r),9)),j=smoothstep(.004,.022,min(e.x,e.y)+.012*vn(q*23.)-.004);a=vec3(1.10,1.,.80)*(.78+.36*id)*mix(.68,1.,j)*mix(vec3(.88,.97,.76),vec3(1.),j);H=.010*j+.008*id*j+.004*vn(q*11.);}
  else if(k==8)a=vec3(1.+.6*fb(q,7.));
+ else if(k==13){float b=floor(p.y/.21),l=p.x/3.1+h1(ivec3(int(b),4,1)),id=h1(ivec3(int(b),int(floor(l)),2)),j=max(trait(p.y/.21,.012,fp/.21),trait(l,.0012,fp/3.1)),ve=vn(q*vec3(3.,34.,8.)+id*9.);a=vec3(.17,.098,.054)*(.68+.6*id)*(1.+.7*(ve-.5))*(1.-.75*j);H=.0025*ve+.004*id-.006*j;}
  else a=vec3(1.+.3*(vn(q*7.)-.5)+.4*(vn(q*70.)-.5));}
 void main(){vec2 s=S[k],p=uvs*s,b=smoothstep(.88,1.,uvs);vec3 a=vec3(0.),pente=vec3(0.),n=vec3(0.);float H=0.;
  for(int y=0;y<2;y++)for(int x=0;x<2;x++){float f=(x==0?1.-b.x:b.x)*(y==0?1.-b.y:b.y);if(f<=0.)continue;vec3 c,e,m;float h;lay(p-vec2(x,y)*s,c,h,e,m);a+=c*f;H+=h*f;pente+=e*f;n+=m*f;}
@@ -244,6 +249,12 @@ export class HeadsetScene extends ColorScene {
     }
 
     this.pieces = [...pieces.values()];
+    if (plan.tiles) {
+      const { v, at, blocks } = plan.tiles;
+      this.tiles = new Tiles(this.renderer, { blocks }, unpackVertices(v, TILE_BYTES, slice(at)), material, near);
+      Object.assign(this.tiles, TILES);
+      this.scene.add(this.tiles.group);
+    }
 
     this.addLeaves({ leaves: plan.leaves }, slice(plan.leafb), place, material, near);
     this.leaves = this.scene.children.at(-1);
@@ -251,7 +262,7 @@ export class HeadsetScene extends ColorScene {
     this.addDistantTrees(place, material);
     await pause();
     this.readGround(plan, slice, place, material);
-    if (this.standing) this.church = Object.assign(Object.create(Church.prototype), { part: 'all', corner: plan.corner, floor: this.grid(slice(plan.floor), FLOOR_CELLS) });
+    if (this.standing) this.church = Object.assign(Object.create(Church.prototype), { part: 'all', corner: plan.corner, floor: this.grid(slice(plan.floor), FLOOR_CELLS), rooms: plan.roomsThen });
     // From the ground up: one floor for each storey.
     this.floors = this.standing ? [await Floor.load()]
       : plan.walk.storeys.map((maps) => new Floor(plan.walk, ...maps.map((packed) => this.grid(slice(packed), plan.walk.wide * plan.walk.deep))));
@@ -450,6 +461,10 @@ export class HeadsetScene extends ColorScene {
       meshes[1].visible = !close;
     }
     const fine = this.isSpared('detail') ? FINE_NEAR / 2 : FINE_NEAR;
+    if (this.tiles) {
+      this.tiles.group.visible = !this.isSpared('detail');
+      this.tiles.follow(camera.position);
+    }
     for (const { around, meshes: [close, simple] } of this.pieces) {
       close.visible = !simple || around.distanceToPoint(camera.position) < fine;
       if (simple) simple.visible = !close.visible;

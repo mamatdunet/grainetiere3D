@@ -808,7 +808,7 @@ function listPlaces() {
   };
   if (rebuilt?.part === 'all') {
     select.replaceChildren(new Option('Vue d’ensemble', `${REBUILT_PREFIX}${WHOLE.id}`), group('Dans l’abbaye reconstruite',
-      MAP_PLACES.rebuilt.filter(({ asToday }) => !asToday).map((place) => new Option(nameOnMap(place), `${REBUILT_PLACE_PREFIX}${linkOf(place)}`))));
+      MAP_PLACES.rebuilt.map((place) => new Option(nameOnMap(place), `${REBUILT_PLACE_PREFIX}${linkOf(place)}`))));
     return;
   }
   select.replaceChildren(new Option('Vue d’ensemble', ''),
@@ -849,7 +849,7 @@ function buildUi(abbey, startZone, overview) {
   select.addEventListener('change', () => {
     const { value } = select;
     if (value.startsWith(REBUILT_PLACE_PREFIX)) {
-      goToOnMap(MAP_PLACES.rebuilt.find((place) => !place.asToday && `${REBUILT_PLACE_PREFIX}${linkOf(place)}` === value), true);
+      goToOnMap(MAP_PLACES.rebuilt.find((place) => `${REBUILT_PLACE_PREFIX}${linkOf(place)}` === value), true);
       return;
     }
     if (value.startsWith(REBUILT_PREFIX)) {
@@ -878,9 +878,9 @@ function buildUi(abbey, startZone, overview) {
   });
   // From the map: a place of today, as in the list, or one of the rebuilt abbey, which then stands whole.
   goToOnMap = (chosen, inWhole) => {
-    const { id, title, view, asToday } = chosen;
+    const { id, title, view } = chosen;
     const stand = ([u, v, z, bearing, tilt]) => goTo([...fromAxes(u, v), z], 1.6, { yaw: THREE.MathUtils.degToRad(bearing) + mapProjection.axis, pitch: THREE.MathUtils.degToRad(tilt) });
-    if (!inWhole || asToday) {
+    if (!inWhole) {
       // The list only names the places of the abbey one is in.
       chooseRebuilt(null);
       select.value = `${PLACE_PREFIX}${id}`;
@@ -903,6 +903,7 @@ function buildUi(abbey, startZone, overview) {
       goTo([x, y, z], 1.6, { yaw, pitch });
     }
     setCurrentPlace(id);
+    showStory();
     showPlaceTitle({ title: title ?? placeTexts.places[id].title, role: 'Dans l’abbaye reconstruite : une interprétation' });
     if (!colorWanted) setColor(true);
   };
@@ -1227,7 +1228,7 @@ function noteTour(now) {
 // welcome screen otherwise, for the voice of the guided visit needs a click.
 const linkedRebuilt = REBUILT.find(({ id }) => id === options.get('reconstitution'));
 const linkedPlace = linkedRebuilt?.place ?? tourPlan.places.find(({ id }) => id === options.get('lieu'))?.id;
-const linkedInWhole = linkedRebuilt?.part === 'all' ? MAP_PLACES.rebuilt.find((place) => !place.asToday && linkOf(place) === options.get('lieu')) : null;
+const linkedInWhole = linkedRebuilt?.part === 'all' ? MAP_PLACES.rebuilt.find((place) => linkOf(place) === options.get('lieu')) : null;
 const straightThere = !options.has('nettoyage') && Boolean(linkedRebuilt ? colorAvailable : linkedPlace && options.get('visite') === 'libre');
 const startAt = cutShort ?? (linkedPlace && { place: linkedPlace, seconds: 0 });
 
@@ -2037,6 +2038,7 @@ function followInWhole() {
   const here = rebuiltAt(camera.position) ?? (camera.position.z > OVERVIEW_HEIGHT ? null : placeInWhole);
   if (here === placeInWhole) return;
   placeInWhole = here;
+  showStory();
   showPlaceInAddress(currentPlace);
 }
 
@@ -2159,7 +2161,7 @@ function showStoryMore() {
   storyMore.setAttribute('aria-expanded', String(open));
 }
 
-// Two rooms are shown otherwise in the rebuilt abbey: what is told of them there.
+// What is told of the rooms of the rebuilt abbey that are not as today's, by the name each has in the address.
 const THEN = {
   salle_saint_benoit: {
     title: 'La salle commune',
@@ -2169,13 +2171,79 @@ const THEN = {
   salle_capitulaire: {
     title: 'La salle capitulaire',
     short: 'Un carré de dix mètres de côté. Les moines s’y réunissent chaque jour, assis sur les bancs de pierre, autour de l’abbé.',
-    detail: ['Les murs, les colonnes et les voûtes sont les vrais. Les bancs, le siège de l’abbé, le pupitre et le carrelage sont supposés, d’après la disposition habituelle de ces salles.'],
+    detail: ['Les murs, les colonnes et les voûtes suivent les vrais. Les bancs, le siège de l’abbé, le pupitre et le carrelage sont supposés, d’après la disposition habituelle de ces salles.'],
+  },
+  sacristie: {
+    title: 'La sacristie',
+    short: 'Les vêtements et les vases de la messe s’y rangent, à côté de l’église. Un escalier de pierre monte au dortoir : la nuit, les moines descendent par là pour prier.',
+    detail: ['L’emplacement est celui des autres abbayes de ce type. La voûte, la porte de l’église, l’escalier et le mobilier sont supposés.'],
+  },
+  'salle-de-jour': {
+    title: 'La salle de jour des moines',
+    short: 'On y travaille et on y lit, sous des voûtes portées par des colonnes. Aujourd’hui, les moines y prennent leurs repas.',
+    detail: ['La longueur et la largeur suivent le relevé. Les voûtes, les colonnes, les fenêtres et le mobilier sont supposés.'],
+  },
+  dortoir: {
+    title: 'Le dortoir des moines',
+    short: 'Il occupe tout l’étage de l’aile est. Les lits sont séparés par des cloisons basses, sous une grande charpente.',
+    detail: ['Un dortoir au-dessus de la salle capitulaire est la règle dans ces abbayes. Ici, rien n’en reste : la charpente, les fenêtres, les cloisons et les lits sont supposés.'],
+  },
+  bibliotheque: {
+    title: 'La bibliothèque',
+    short: 'À l’étage, au-dessus de la salle commune : des livres, des pupitres, de grandes fenêtres pour lire.',
+    detail: ['Cette pièce est imaginée. Aucun document connu ne dit où l’abbaye gardait ses livres.'],
+  },
+  galerie_etage: {
+    title: 'L’étage de la galerie ouest',
+    short: 'Une galerie de bois au-dessus des arcades. Elle dessert les pièces de l’étage et regarde le jardin du cloître.',
+    detail: ['La pente du toit et la largeur suivent le relevé. Les poteaux, la balustrade, le plancher et l’escalier sont supposés.'],
+  },
+  tour_garde: {
+    title: 'Le bas de la tour de l’abbé',
+    short: 'Une salle ronde, aux murs épais, percée de fentes étroites. Un escalier en colimaçon monte aux étages.',
+    detail: ['Le mur rond, les niveaux et la porte du bas suivent le relevé. Les marches de l’escalier et le mobilier sont supposés.'],
+  },
+  tour_abbe: {
+    title: 'Le cabinet de l’abbé',
+    short: 'Au premier étage de la tour, l’abbé lit, écrit et reçoit. L’escalier en colimaçon y arrive depuis la cuisine et depuis sa chambre.',
+    detail: ['Le mur rond et les niveaux suivent le relevé. L’usage de la pièce, les livres et les meubles sont supposés.'],
+  },
+  tour_sommet: {
+    title: 'La salle haute de la tour',
+    short: 'Au deuxième étage, sous la charpente en cône. On y arrive par le haut de l’escalier en colimaçon.',
+    detail: ['Les niveaux suivent le relevé. Le couronnement, le toit pointu et le mobilier sont supposés.'],
+  },
+  cuisine: {
+    title: 'La cuisine de l’abbé',
+    short: 'Une grande cheminée, un fourneau de pierre sous la fenêtre, et une porte vers l’escalier de la tour.',
+    detail: ['Le plan suit les murs encore en place. Le plafond, le fourneau, les fenêtres et le mobilier sont supposés.'],
+  },
+  'chambre-abbe': {
+    title: 'La chambre de l’abbé',
+    short: 'À l’étage, au-dessus de la cuisine. Une porte mène à la tour, une autre à la grande salle.',
+    detail: ['L’étage de l’aile ouest a disparu. Cette pièce, son lit et ses meubles sont supposés, d’après le plan du dessous.'],
+  },
+  'grande-salle': {
+    title: 'La grande salle de l’abbé',
+    short: 'L’abbé y reçoit ses hôtes, devant une haute cheminée, sous une charpente apparente.',
+    detail: ['L’étage de l’aile ouest a disparu. Cette salle, sa cheminée et ses meubles sont supposés.'],
+  },
+  'chambre-hotes': {
+    title: 'La chambre des hôtes',
+    short: 'Les voyageurs de passage y dorment. Elle ouvre sur la galerie de l’étage.',
+    detail: ['L’étage de l’aile ouest a disparu. Cette chambre et ses lits sont supposés.'],
+  },
+  grenier: {
+    title: 'Le grenier',
+    short: 'Le grain de l’abbaye, gardé au sec, au-dessus du cellier.',
+    detail: ['L’étage de l’aile ouest a disparu. Ce grenier est supposé : on en trouve souvent un à cette place.'],
   },
 };
 
 function showStory() {
-  const text = (rebuilt?.part === 'all' && THEN[currentPlace]) || placeTexts.places[currentPlace ?? 'abords'];
-  document.getElementById('story-credit').textContent = text === THEN[currentPlace] ? 'Texte écrit pour l’abbaye reconstruite.' : placeTexts.credit;
+  const then = rebuilt?.part === 'all' ? THEN[placeInWhole ? linkOf(placeInWhole) : currentPlace] : null;
+  const text = then ?? placeTexts.places[currentPlace ?? 'abords'];
+  document.getElementById('story-credit').textContent = then ? 'Texte écrit pour l’abbaye reconstruite.' : placeTexts.credit;
   storyTitle.textContent = currentPlace ? text.title : "L'abbaye de la Grainetière";
   storyShort.textContent = text.short;
   storyDetail.replaceChildren(...text.detail.map((paragraph) => {
@@ -2283,9 +2351,8 @@ function chooseOnMap(drawing) {
 
 function tellOnMap() {
   const place = mapChosen?.place;
-  const elsewhere = place?.asToday ? 'Dans l’abbaye d’aujourd’hui. ' : '';
   setText(document.getElementById('map-name'), place ? nameOnMap(place) : '');
-  setText(document.getElementById('map-hint'), place ? `${elsewhere}${mapConfirm.hidden ? 'Cliquez pour y aller.' : ''}`
+  setText(document.getElementById('map-hint'), place ? (mapConfirm.hidden ? 'Cliquez pour y aller.' : '')
     : tour ? 'Pendant la visite guidée, le parcours s’y dessine.'
       : isTouch ? 'Touchez un lieu pour voir son nom.' : 'Survolez un lieu, puis cliquez pour y aller.');
 }
@@ -2673,7 +2740,7 @@ const REBUILT_NOTES = {
   church: ['Église reconstruite : une interprétation', 'Ce n’est pas la vraie église. Voûtes, toits, façade, vitraux et mobilier sont supposés.'],
   galleries: ['Galeries reconstruites : interprétation', 'Ce ne sont pas les vraies galeries. Elles sont imaginées d’après celle de l’ouest.'],
   west: ['Aile ouest reconstruite : interprétation', 'Ce n’est pas la vraie aile ouest. Les pièces suivent le plan des parties détruites ; hauteurs, toit et meubles sont supposés.'],
-  all: ['Abbaye reconstruite : interprétation', 'Ce n’est pas la vraie abbaye. Église, galeries, réfectoire et aile ouest sont en grande partie supposés. Meubles, usage des salles et habitants sont inventés.'],
+  all: ['Abbaye reconstruite : interprétation', 'Ce n’est pas la vraie abbaye. Elle est redessinée en entier d’après les mesures du bâtiment actuel ; ce qui a disparu, les étages, les toits et l’usage des salles sont supposés. Meubles et habitants sont inventés.'],
   refectory: ['Réfectoire reconstruit : interprétation', 'Ce n’est pas le vrai réfectoire. Voûtes, toit, vitraux et mobilier sont supposés.'],
 };
 const COLOR_NOTE_TIME = 7000;

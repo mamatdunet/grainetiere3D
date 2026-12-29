@@ -13,7 +13,7 @@ assert under in src
 src = src.replace(under, under[:-6])            # seen from below
 exec(compile(src[:src.index('# the last two bays of the west gallery')], 'links.py', 'exec'), X)
 L = tools.furniture(sys.argv[1])
-bench, stick, book, basket, lantern, rod, sack = (L[k] for k in ('bench', 'stick', 'book', 'basket', 'lantern', 'rod', 'sack'))
+bench, stick, book, basket, lantern, rod, sack, bucket = (L[k] for k in ('bench', 'stick', 'book', 'basket', 'lantern', 'rod', 'sack', 'bucket'))
 H = .28
 V0, V1 = -3.98, 29.42                           # the refectory, the church
 SA, NA = (-.0, .36), 25.38                      # where the south and north galleries come in
@@ -165,4 +165,14 @@ book(ug(10.2) + .3, 10.5, UP + .45, np.pi / 2, True)
 for v in (-2.0, 8.2, 15.4, 25.6):
     lantern(ug(v) + 2.0, v, UP + 2.25), rod([ug(v) + 2.0, v, UP + 2.7], [ug(v) + 2.0, v, g_roof(ug(v) + 2.0, v) - .2], .006, IRON)
 basket(ug(23.2) + .35, 23.4, UP, .22, .25, 28), sack(ug(24.0) + .4, 24.1, UP)
+# the well of the garth : its coping, the hoop, the pulley, the bucket
+W0 = L['gz'](-10.8, 10.2)
+with smooth(40):
+    turn([-10.8, 10.2, W0], [(1.0, -.4), (1.0, .66), (1.06, .68), (1.06, .84), (1.0, .88), (.66, .88), (.62, .84), (.62, .2)], STONE, k=28, div=.4)
+turn([-10.8, 10.2, W0], [(.63, .24), (0, .24)], IRON, k=24)
+curve([[-10.8 - .82 * np.cos(a), 10.2, W0 + 1.55 + .82 * np.sin(a)] for a in np.linspace(0, np.pi, 15)], .05, .05, IRON)
+for s_ in (-1, 1):
+    rod([-10.8 + s_ * .82, 10.2, W0 + .85], [-10.8 + s_ * .82, 10.2, W0 + 1.57], .028, IRON)
+turn([-10.8, 10.15, W0 + 2.16], [(0, 0), (.11, 0), (.08, .05), (.11, .1), (0, .1)], WOOD, axis=(0, 1, 0), k=14)
+rod([-10.8, 10.2, W0 + 1.16], [-10.8, 10.2, W0 + 2.3], .011, 23), bucket(-10.8, 10.2, W0 + .9)
 save('gallery.npz')

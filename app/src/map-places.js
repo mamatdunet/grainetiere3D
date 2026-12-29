@@ -39,27 +39,24 @@ const today = [
   { id: 'boutique', on: [[-21.5, -14.8, -11.4, -4, -1, 5]] },
   { id: 'ancienne_cuisine', on: [[-27, -14, -21.8, -4.6, -1.2]], view: [-28.5, -8, 0.1, 20, 10] },
 ];
-// Some places are only there as they are today: the rebuilt map leads to them too, in the abbey of today.
-const POINTS_ONLY = new Set(['refectoire_moines', 'tour_defense']);
-// Rebuilt, some places are higher, or longer.
-const TALLER = {
-  salle_capitulaire: [[11.5, 4, 25, 14.9, -1, 8]],
-  passage_champs: [[11.9, 0.6, 25, 4, -1, 8]],
-  refectoire_moines: [[13.6, -13.8, 21, -6.4, -1, 8]],
-  tour_defense: [tower(25.6, -13.3, 4, -2, 10)],
-  tour_sommet: [tower(...WEST_TOWER, 5.4, 13)],
-  salle_saint_benoit: [[3.2, -13.8, 13.1, -3.4, -1.2, 8]],
-  galerie_ouest: [[-21.8, 0, -15.9, 29.4, -1, 2.6]],
-  galerie_etage: [[-21.8, -4, -15.9, 29.4, 2.6, 6]],
-};
-// And two rooms are not as today's: seen from another spot, one under a name of its own (pipeline/walls/rooms_then.py).
+// Rebuilt, every room has its own place, upstairs and in the towers too: where to see it from, and its name where it is not today's.
 const THEN = {
-  salle_capitulaire: { view: [13.4, 9.2, -0.3, 0, 3] },
-  salle_saint_benoit: { title: 'La salle commune et sa cheminée', view: [6, -11.6, -0.5, 48, -1] },
+  salle_capitulaire: { on: [[11.5, 4, 25, 14.9, -2, 2.6]], view: [13.4, 9.2, -0.3, 0, 3] },
+  passage_champs: { on: [[11.9, 0.6, 25, 4, -2, 2.6]], view: [13.5, 2.3, -0.3, 0, 2] },
+  refectoire_moines: { title: 'La salle de jour des moines', link: 'salle-de-jour', on: [[13.4, -13.6, 25, -2.5, -2, 2.6]], view: [22.5, -3.6, -0.5, 215, 2] },
+  tour_defense: { on: [tower(25.6, -13.3, 4, -2, 12)], view: [24.6, -12.6, -0.5, 315, 0] },
+  salle_saint_benoit: { title: 'La salle commune et sa cheminée', on: [[4.4, -13.8, 13.4, -3.4, -2, 2.6]], view: [6, -11.6, -0.5, 48, -1] },
+  tour_garde: { on: [tower(...WEST_TOWER, -2.8, 1.2)], view: [-31.4, -15, -1, 262, -6] },
+  tour_abbe: { title: 'Le cabinet de l’abbé, dans sa tour', on: [tower(...WEST_TOWER, 1.2, 5.3)], view: [-30, -14.8, 2.87, 235, -6] },
+  tour_sommet: { on: [tower(...WEST_TOWER, 5.3, 13)], view: [-32.5, -18.2, 7.02, 55, 0] },
+  galerie_ouest: { on: [[-21.8, 0, -15.9, 29.4, -2, 1.3]] },
+  galerie_etage: { on: [[-21.8, -4, -15.9, 29.4, 1.3, 6]], view: [-18.5, 24, 2.98, -88, 0] },
 };
 const rebuilt = [
-  ...both.map((place) => (POINTS_ONLY.has(place.id) ? { ...place, asToday: true } : place)).map((place) => (TALLER[place.id] ? { ...place, on: TALLER[place.id] } : place)).map((place) => ({ ...place, ...THEN[place.id] })),
-  ...west.map((place) => (TALLER[place.id] ? { ...place, on: TALLER[place.id] } : place)),
+  ...[...both, ...west].map((place) => ({ ...place, ...THEN[place.id] })),
+  { id: 'salle_capitulaire', title: 'La sacristie', link: 'sacristie', on: [[12.4, 14.9, 25, 20.4, -2, 2.6]], view: [13.6, 17.3, -0.3, 8, 3] },
+  { id: 'salle_capitulaire', title: 'Le dortoir des moines', link: 'dortoir', on: [[12.8, -13.6, 25, 20.4, 2.6, 10]], view: [18.2, 18, 4.35, -90, 1] },
+  { id: 'salle_saint_benoit', title: 'La bibliothèque', link: 'bibliotheque', on: [[4.4, -13.8, 12.8, -3.4, 2.6, 9]], view: [6, -5.2, 4.35, -50, 0] },
   { id: 'cloitre', title: 'Le jardin du cloître', link: 'jardin', on: [[-11.4, 0.6, 7.6, 25.2, -0.7]], view: [-1.5, 3.5, 0.2, 70, 6] },
   { id: 'cloitre', title: 'La galerie sud', link: 'galerie-sud', on: [[-15.9, -3.9, 11.6, 0.6, -1, 3.6]], view: [9, -1.7, 0.1, 180, 2] },
   { id: 'cloitre', title: 'La galerie est', link: 'galerie-est', on: [[7.6, 0.6, 11.6, 25.2, -1, 3.6]], view: [9.7, 21, 0, 270, 2] },
@@ -72,10 +69,14 @@ const rebuilt = [
   { id: 'absidioles_sud', title: 'Le transept sud', on: [[12.8, 20.6, 28, 29.6, 0, 13]], view: [16.8, 30.6, 1.6, 270, 14] },
   { id: 'grand_refectoire', on: [[-21.6, -15, 3.2, -4, -1, 8]], view: [-13.5, -7.2, 0.2, -12, 6] },
   { id: 'mur_ouest', title: 'L’aile ouest, vue du dehors', link: 'aile-ouest', on: [[-37, -8, -30.6, 29.2, -2]], view: [-44, 0, 0.6, 38, 8] },
-  { id: 'mur_ouest', title: 'Le cellier', link: 'cellier', on: [[-30.6, 8.8, -22, 29.2, -2, 7.5]], view: [-24, 26.8, -0.3, 250, -2] },
-  { id: 'mur_ouest', title: 'L’hôtellerie', link: 'hotellerie', on: [[-30.6, -0.4, -22, 8.8, -2, 7.5]], view: [-28.6, 0.9, -0.3, 45, -2] },
-  { id: 'mur_ouest', title: 'L’entrée de l’abbaye', link: 'entree-abbaye', on: [[-30.6, -5, -21.8, -0.4, -2, 7.5]], view: [-29.4, -2.9, -0.5, 0, 2] },
-  { id: 'mur_ouest', title: 'L’ancienne cuisine', link: 'cuisine', on: [[-30.6, -13, -21.8, -5, -2, 7.5]], view: [-22.6, -6.6, -0.6, 218, -3] },
+  { id: 'mur_ouest', title: 'Le cellier', link: 'cellier', on: [[-30.6, 8.8, -22, 29.2, -2.4, 1.6]], view: [-24, 26.8, -0.4, 250, -2] },
+  { id: 'mur_ouest', title: 'L’hôtellerie', link: 'hotellerie', on: [[-30.6, -0.4, -22, 8.8, -2.4, 1.6]], view: [-28.6, 0.9, -0.3, 45, -2] },
+  { id: 'mur_ouest', title: 'L’entrée de l’abbaye', link: 'entree-abbaye', on: [[-30.6, -5, -21.8, -0.4, -2.4, 1.6]], view: [-29.4, -2.9, -0.58, 0, 2] },
+  { id: 'mur_ouest', title: 'La cuisine de l’abbé', link: 'cuisine', on: [[-30.6, -13.8, -21.8, -5, -2.4, 1.6]], view: [-22.6, -6.6, -0.7, 218, -3] },
+  { id: 'mur_ouest', title: 'La chambre de l’abbé', link: 'chambre-abbe', on: [[-30.6, -13.8, -21.8, -5.4, 1.6, 7.5]], view: [-24, -12, 3.4, 110, 0] },
+  { id: 'mur_ouest', title: 'La grande salle de l’abbé', link: 'grande-salle', on: [[-30.6, -5.4, -21.8, 8.7, 1.6, 7.5]], view: [-25.4, 7.5, 3.4, -90, 3] },
+  { id: 'mur_ouest', title: 'La chambre des hôtes', link: 'chambre-hotes', on: [[-30.6, 8.7, -21.8, 17, 1.6, 7.5]], view: [-25.4, 10, 3.4, 90, 0] },
+  { id: 'mur_ouest', title: 'Le grenier', link: 'grenier', on: [[-30.6, 17, -21.8, 29.2, 1.6, 7.5]], view: [-25.4, 27.5, 3.4, -90, 2] },
 ];
 export const MAP_PLACES = { today, rebuilt };
 export const linkOf = ({ id, link }) => link ?? id;
@@ -89,7 +90,7 @@ export const fromAxes = (u, v) => [u * cos - v * sin, u * sin + v * cos];
 const HEADROOM = 4;
 export function placeAt(places, { x, y, z }) {
   const [u, v] = [x * cos + y * sin, -x * sin + y * cos];
-  return places.find(({ on, asToday }) => !asToday && on.some((shape) => {
+  return places.find(({ on }) => on.some((shape) => {
     if (shape.round) return Math.hypot(u - shape.round[0], v - shape.round[1]) < shape.round[2] && z > shape.round[3] && z < shape.round[4];
     const [low, south, east, north, bottom, top = bottom + HEADROOM] = shape;
     return u > low && u < east && v > south && v < north && z > bottom && z < top;

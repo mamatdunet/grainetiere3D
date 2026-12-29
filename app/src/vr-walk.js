@@ -52,8 +52,9 @@ const HELP = [
 ];
 // Where the buttons lead, one after the other: as one would show someone round.
 const ROUND = {
-  rebuilt: ['entree-abbaye', 'galerie_ouest', 'jardin', 'galerie-sud', 'grand_refectoire', 'salle_saint_benoit', 'galerie-est', 'salle_capitulaire', 'galerie-nord', 'nef', 'croisee', 'abside',
-    'transept_nord', 'absidioles_sud', 'clocher', 'cellier', 'hotellerie', 'cuisine', 'aile-ouest', 'cote_est'],
+  rebuilt: ['entree-abbaye', 'galerie_ouest', 'jardin', 'galerie-sud', 'grand_refectoire', 'salle_saint_benoit', 'galerie-est', 'salle-de-jour', 'salle_capitulaire', 'sacristie',
+    'galerie-nord', 'nef', 'croisee', 'abside', 'transept_nord', 'absidioles_sud', 'clocher', 'dortoir', 'bibliotheque', 'galerie_etage', 'grenier', 'grande-salle', 'chambre-abbe',
+    'tour_abbe', 'tour_sommet', 'cuisine', 'hotellerie', 'cellier', 'aile-ouest', 'cote_est'],
   today: ['cloitre', 'salle_capitulaire', 'passage_champs', 'refectoire_moines', 'salle_saint_benoit', 'grand_refectoire', 'boutique', 'galerie_ouest', 'galerie_etage', 'ancienne_cuisine', 'tour_garde', 'tour_abbe',
     'tour_sommet', 'mur_ouest', 'nef', 'croisee', 'abside', 'transept_nord', 'absidioles_sud', 'cote_est', 'tour_defense'],
 };
@@ -288,7 +289,9 @@ export class HeadsetWalk {
 
   // The highest floor one can come down to from there.
   floorUnder(u, v, eye) {
-    return this.model.floors.findLast((floor) => floor.free(u, v) && floor.height(u, v) < eye) ?? null;
+    let best = null;
+    for (const floor of this.model.floors) for (const height of floor.heights(u, v)) if (height < eye && !(best?.height > height)) best = { floor, height };
+    return best;
   }
 
   // Chooses the storey as well.
@@ -296,10 +299,12 @@ export class HeadsetWalk {
     for (let far = 0; far <= LANDING_REACH; far += 0.15) {
       for (let k = 0; k < (far ? 12 : 1); k++) {
         const spot = [u + Math.cos((k * Math.PI) / 6) * far, v + Math.sin((k * Math.PI) / 6) * far];
-        const found = this.model.floors.find((floor) => floor.free(...spot) && (z === null || Math.abs(floor.height(...spot) + EYE - z) < 2));
-        if (!found) continue;
-        this.floor = found;
-        return spot;
+        for (const floor of this.model.floors) {
+          const heights = floor.heights(...spot).filter((height) => z === null || Math.abs(height + EYE - z) < 2);
+          if (!heights.length) continue;
+          this.floor = floor;
+          return [...spot, z === null ? heights[0] : heights.reduce((a, b) => (Math.abs(b + EYE - z) < Math.abs(a + EYE - z) ? b : a))];
+        }
       }
     }
     return null;
@@ -437,9 +442,8 @@ export class HeadsetWalk {
     if (this.flying) {
       rig.position.addScaledVector(pace, dt);
       [u, v] = toAxes(eye.x + pace.x * dt, eye.y + pace.y * dt);
-      const floor = this.floorUnder(u, v, eye.z);
-      const under = floor?.height(u, v) ?? null;
-      const low = (under !== null ? under : this.model.onGround(this.model.heights, 1, 0, eye.x, eye.y)) + EYE;
+      const { floor, height } = this.floorUnder(u, v, eye.z) ?? {};
+      const low = (floor ? height : this.model.onGround(this.model.heights, 1, 0, eye.x, eye.y)) + EYE;
       if (pace.z <= 0 && rig.position.z <= low + LANDING) {
         // On its feet again where there is a floor; elsewhere, a step above what lies there.
         if (floor && pace.z < 0) Object.assign(this, { flying: false, floor });
@@ -448,16 +452,17 @@ export class HeadsetWalk {
       return;
     }
     const { floor } = this;
+    const feet = rig.position.z - EYE;
     const length = Math.hypot(pace.x, pace.y) * dt;
     let gone = 0;
     if (length > 0) {
       const way = Math.atan2(pace.y, pace.x) - mapTurn;
       // Someone who leaned into a wall of the abbey must be able to come out of it.
-      const stuck = !floor.free(u, v);
+      const stuck = !floor.free(u, v, feet);
       for (const turned of ASIDE) {
         const far = length * Math.cos(turned);
         const next = [u + Math.cos(way + turned) * far, v + Math.sin(way + turned) * far];
-        if (!stuck && (!floor.free(...next) || this.isCrowded(next, [u, v]))) continue;
+        if (!stuck && (!floor.free(...next, feet) || this.isCrowded(next, [u, v]))) continue;
         const [x, y] = fromAxes(...next);
         rig.position.x += x - eye.x;
         rig.position.y += y - eye.y;
@@ -466,10 +471,10 @@ export class HeadsetWalk {
         break;
       }
     }
-    if (floor.free(u, v)) rig.position.z += (floor.height(u, v) + EYE - rig.position.z) * (1 - Math.exp(-dt * 9));
+    if (floor.free(u, v, feet)) rig.position.z += (floor.height(u, v, feet) + EYE - rig.position.z) * (1 - Math.exp(-dt * 9));
     const before = Math.floor(this.strides * 2);
     this.strides += gone / STRIDE;
-    if (Math.floor(this.strides * 2) !== before && floor.free(u, v)) this.sounds.play(floor.underfoot(u, v), Math.min(gone / dt / PACE - 1, 1));
+    if (Math.floor(this.strides * 2) !== before && floor.free(u, v, feet)) this.sounds.play(floor.underfoot(u, v, feet), Math.min(gone / dt / PACE - 1, 1));
   }
 
   isCrowded([u, v], [fromU, fromV]) {

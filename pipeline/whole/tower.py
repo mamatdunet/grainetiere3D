@@ -230,4 +230,4 @@ u, v, _ = at(20, 2.7)
 bx(u, v, F2 + .2, 1.8, .75, .2, WOOD, deg(110)), bx(u, v, F2 + .4, 1.74, .7, .1, 20, deg(110)), bx(u, v, F2 + .5, 1.3, .72, .05, 27, deg(110))
 import shapely
 ROOMS = shapely.Polygon([(wi(-10.) + .02, -10.), (-27.88, -13.58), (-21.3, -13.58), (-21.3, 0), (wi(0), 0)])
-save('tower.npz', lambda q, c: ~shapely.contains_xy(ROOMS, q[..., 0], q[..., 1]).any(1) | (np.hypot(q[..., 0] - S[0], q[..., 1] - S[1]).max(1) < S_IN + .02))
+save('tower.npz', lambda q, c: ~shapely.contains_xy(ROOMS, q[..., 0], q[..., 1]).any(1) | (np.hypot(q[..., 0] - S[0], q[..., 1] - S[1]).max(1) < S_IN + .02) | (q[..., 2].min(1) > ZP + H - .6))

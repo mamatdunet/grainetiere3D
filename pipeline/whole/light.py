@@ -8,6 +8,7 @@ from pathlib import Path
 
 import numpy as np
 import shapely
+from scipy.spatial import cKDTree
 from embreex import rtcore_scene as rtcs
 from embreex.mesh_construction import TriangleMesh
 from shapely.geometry import Polygon
@@ -187,7 +188,9 @@ while left.any():
     pts = Q[near]
     left &= ~near
     size = np.linalg.norm(np.ptp(pts, 0))
-    lamps.append((*pts.mean(0) * [1, 1, 0] + [0, 0, pts[:, 2].max() + .05], .035 if size < .25 else .8))
+    lamps.append((*pts.mean(0) * [1, 1, 0] + [0, 0, pts[:, 2].max() + .05], .035 if size < .25 else .8 if len(pts) > 100 else .1))
+    if size >= .25:
+        print('fire', pts.mean(0).round(1), size.round(2), len(pts))
 print('flames', len(lamps))
 glow = np.zeros((N, 3), 'f4')
 for u, v, z_, power in lamps:
@@ -205,6 +208,12 @@ for u, v, z_, power in lamps:
     glow[k] += (power * cosine * free / (l * l + .06) * (1 - l / reach) ** 2)[:, None] * np.array([1., .52, .2])
 B = base + glow
 direct = B.copy()
+# What the sun throws back falls on few of the rays : each point takes it from its neighbours of the same face.
+_, K = cKDTree(np.hstack([p, nn * 2])).query(np.hstack([p, nn * 2]), 14, distance_upper_bound=1.1, workers=-1)
+near = (K < N) & (K >= 0)
+K = np.where(near, K, 0)
+near &= (np.abs(((p[K] - p[:, None]) * nn[:, None]).sum(-1)) < .12)
+W = near / np.maximum(near.sum(1), 1)[:, None]
 for it in range(4):
     B0[off:] = B
     tB, tA = B0[F].mean(1), alb[F[:, 0]]
@@ -213,6 +222,7 @@ for it in range(4):
         k = slice(j, j + STEP)
         f = HF[k]
         N2[k] = np.where((f >= 0)[..., None], tA[f] * (tB[f] + (SOL / CIEL).astype('f4') * HS[k][..., None]), 0).mean(1)
+    N2 = np.einsum('ik,ikc->ic', W, N2[K])
     B = direct + N2
     print(it, np.median(B, 0).round(3))
 
@@ -240,7 +250,7 @@ where, much = np.concatenate([p, CV[old]]), (eye(np.concatenate([B, CB[old]])) *
 for room in rooms_of.ROOMS:
     g = shapely.contains_xy(room['shape'], where[:, 0], where[:, 1]) & (where[:, 2] > room['low'] - .1) & (where[:, 2] < room['high'])
     if g.sum() > 50:
-        room['light'] = float(np.quantile(much[g], .7))
+        room['light'] = float(np.quantile(much[g], .85 if room['name'] == 'galleries' else .7))
     print(f"{room['name']:14s} {g.sum():6d} light {room['light'] or 0:.4f}")
 
 os.makedirs('new', exist_ok=True)

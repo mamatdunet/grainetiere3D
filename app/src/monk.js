@@ -105,9 +105,9 @@ export class Monk {
     this.standAt(STARTS.at, STARTS.to);
   }
 
-  standAt([u, v], [tu, tv], pitch = -0.06) {
+  standAt([u, v], [tu, tv], pitch = -0.06, z = undefined) {
     [this.u, this.v] = [u, v];
-    this.z = this.floor.height(u, v);
+    this.z = this.floor.height(u, v, z);
     const [x, y] = fromAxes(u, v);
     const [tx, ty] = fromAxes(tu, tv);
     this.look.yaw = Math.atan2(ty - y, tx - x);
@@ -612,11 +612,11 @@ export class Monk {
   goTo({ who, from }) {
     const one = this.crowd()?.everyone[who];
     if (!one) return;
-    const { x, y } = one.shared.lieu.value;
+    const { x, y, z } = one.shared.lieu.value;
     const [u, v] = toAxes(x, y);
     // Where something would hide them from most sides, the best one is given.
-    if (from && this.floor.free(...from)) {
-      this.standAt(from, [u, v]);
+    if (from && this.floor.free(...from, z)) {
+      this.standAt(from, [u, v], undefined, z);
       return;
     }
     let best = null;
@@ -624,7 +624,7 @@ export class Monk {
       const angle = (k / 48) * 2 * Math.PI;
       for (const away of [1.7, 2, 2.3]) {
         const [a, b] = [u + Math.cos(angle) * away, v + Math.sin(angle) * away];
-        if (!this.floor.free(a, b) || !this.floor.seen(who, away, angle)) continue;
+        if (!this.floor.free(a, b, z) || !this.floor.seen(who, away, angle)) continue;
         const closest = Math.min(...this.crowd().everyone.filter((other) => other !== one).map((other) => {
           const [ou, ov] = toAxes(other.shared.lieu.value.x, other.shared.lieu.value.y);
           return Math.hypot(ou - a, ov - b);
@@ -634,7 +634,7 @@ export class Monk {
         if (!best || score < best.score) best = { score, at: [a, b] };
       }
     }
-    if (best) this.standAt(best.at, [u, v]);
+    if (best) this.standAt(best.at, [u, v], undefined, z);
   }
 
   close() {

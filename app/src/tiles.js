@@ -92,6 +92,7 @@ export class Tiles {
   constructor(renderer, plan, bytes, material, box) {
     this.group = new THREE.Group();
     this.reach = { value: 60 };
+    this.close = CLOSE;
     const sent = sendVertices(renderer, bytes, TILE_BYTES, { instanced: true });
     const drawn = material(TILE_VERTEX, TILE_FRAGMENT, box);
     const shapes = [0, 1, 2].map((kind) => [true, false].map((close) => {
@@ -123,7 +124,7 @@ export class Tiles {
     for (const { mesh, close, far, sphere } of this.blocks) {
       const away = eye.distanceTo(sphere.center) - sphere.radius;
       mesh.visible = away < this.reach.value;
-      mesh.geometry = away < CLOSE ? close : far;
+      mesh.geometry = away < this.close ? close : far;
     }
   }
 }

@@ -65,7 +65,7 @@ export const headsetCommon = (standing) => /* glsl */ `precision highp float;pre
 uniform vec3 L,cam;uniform sampler2DShadow ombre;uniform mat4 matO;uniform float expo;const float restit=${standing ? '5.' : '0.'};
 ${COMMON.slice(COMMON.indexOf('float h1('), COMMON.indexOf('float ombreA('))}
 float ombreA(vec3 p){return texture(ombre,(matO*vec4(p,1.)).xyz*.5+.5);}
-${lineOf('vec2 enUV(')}${lineOf('bool preau(')}bool cache(vec3 p){return false;}bool vide(vec3 p){return false;}vec3 recule(vec3 p){return p;}
+${lineOf('vec2 enUV(')}${lineOf('bool preau(')}bool cache(vec3 p){return false;}bool vide(vec3 p){return false;}vec3 recule(vec3 p){return p;}bool perdu(vec3 p){return false;}vec3 braise(vec3 c,vec3 p,bool reste){return c;}
 ${lineOf('vec3 brume(')}${lineOf('vec3 ton(')}${lineOf('float retenu(')}${lineOf('vec3 oeil(')}${lineOf('const vec3 SOL')}`;
 
 // Materials: 0 stone, 1 wood, 2 dressed stone, 3 tiles, 5 ground, 6 plants, 8 and 9

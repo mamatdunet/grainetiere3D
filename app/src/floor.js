@@ -53,6 +53,11 @@ export class Floor {
     return best;
   }
 
+  // The heights one can stand at there, from the lowest up.
+  heights(u, v) {
+    return this.cells.map((map) => this.at(u, v, map)).filter(Boolean).map((found) => this.low + (found - 1) * this.scale);
+  }
+
   // What a step falls on, and how much the place rings: the ranks of steps.js.
   underfoot(u, v, z) {
     const found = Math.max(this.at(u, v, this.under[Math.max(this.level(u, v, z), 0)]) - 1, 0);
