@@ -362,7 +362,7 @@ Le lieu courant est celui du point de parcours le plus proche, ou de la station 
 - **Lieux :** `MAP_PLACES` donne, pour l'abbaye d'aujourd'hui et pour la reconstituée, l'emprise de chaque lieu dans l'axe des bâtiments, d'après le plan du laser. Son contour sur le plan est l'enveloppe de ce bloc (`drawPlaces`) ; les plus proches passent devant.
 - **Choisir :** au survol, le lieu s'éclaire et son nom s'affiche ; un clic y mène. Au doigt, un premier appui montre le nom et « Y aller » confirme. Pendant la visite guidée, le plan ne mène nulle part, pour qu'un clic égaré ne l'interrompe pas.
 - **Curseur Aujourd'hui / Reconstruite :** sur le plan en grand seulement. Il ne change que le plan ; le monde affiché change au clic sur un lieu. Le petit plan montre toujours l'abbaye affichée, que l'on change dans la barre.
-- **Arrivée :** `view` quand il est donné, sinon le début de l'étape de la visite. Le réfectoire des moines et la tour de défense n'existent que dans l'abbaye d'aujourd'hui : le plan reconstitué y mène dans l'abbaye d'aujourd'hui (`asToday`).
+- **Arrivée :** `view` quand il est donné, sinon le début de l'étape de la visite. Chaque pièce de l'abbaye reconstruite est un lieu (`THEN`), avec son texte dans `main.js`.
 - **En grand :** le même plan, déplacé dans une fenêtre (`#map-dialog`).
 
 ### Musique : `music.js`
@@ -389,7 +389,7 @@ Un second modèle, en triangles, remplace les points par défaut. Le bouton « E
 
 ### Ses habitants : `people.js`
 
-106 figures, visibles seulement avec l'abbaye reconstituée entière : moines, convers, voyageurs, villageois, moutons, âne et poules. Elles prient, chantent, lisent, écrivent, cuisinent, jardinent, marchent ou se reposent.
+125 figures, visibles seulement avec l'abbaye reconstituée entière : moines, convers, voyageurs, villageois, moutons, âne et poules. Elles prient, chantent, lisent, écrivent, cuisinent, jardinent, marchent ou se reposent.
 
 - **Visages et mains :** 12 visages tirés au hasard dans les formes du corps humain MakeHuman (CC0), avec leur peau. Les yeux ont un iris, une pupille et un reflet.
 - **Cheveux et barbes :** la même surface dessinée plusieurs fois, un peu plus loin à chaque fois et avec moins de mèches (`COATS`, 16 couches de près, 9 sur téléphone).
@@ -401,12 +401,12 @@ Un second modèle, en triangles, remplace les points par défaut. Le bouton « E
 
 ### Dans la peau d'un moine : `monk.js`
 
-Une marche à hauteur d'homme (1,60 m) dans l'abbaye reconstituée. Le module et sa carte (`marche.bin`, 400 Ko) ne se chargent qu'avec ce mode.
+Une marche à hauteur d'homme (1,60 m) dans l'abbaye reconstituée. Le module et sa carte (`marche.bin`, 540 Ko) ne se chargent qu'avec ce mode.
 
 - **Marcher :** Z, Q, S, D ou ↑ ↓, Maj pour presser le pas, ← → pour tourner. Les commandes restent affichées 40 secondes, hors conversations (`MONK_HINT`). Après 10 secondes de marche sans parler à personne ni utiliser Maj, un rappel la montre, deux fois au plus (`REMINDER`). Un clic dans l'image capture la souris pour tourner la tête, Échap la libère. Sur écran tactile, un rond à gauche pour marcher et un doigt pour regarder.
-- **Obstacles :** `Floor` donne la hauteur du sol tous les 10 cm, et rien là où se dresse un mur, une table ou une haie. Le moine glisse le long des obstacles et contourne les gens. S’il bute contre un poteau ou manque une porte de peu, il cherche seul le court détour qui mène devant lui (`findDetour`). On sort par le portail ouest, l’église, le passage aux champs et la salle commune. Les marcheurs s'arrêtent devant lui. Le reste de l’angle sud-est et la sacristie sont fermés.
+- **Obstacles :** `Floor` donne la hauteur du sol tous les 10 cm, et rien là où se dresse un mur, une table ou une haie. Le moine glisse le long des obstacles et contourne les gens. S’il bute contre un poteau ou manque une porte de peu, il cherche seul le court détour qui mène devant lui (`findDetour`). On sort par le portail ouest, l’église, le passage aux champs et la salle commune. Les marcheurs s'arrêtent devant lui. La carte a quatre niveaux de sol : `Floor.level` garde celui qui est à moins de 75 cm sous les pieds. On monte ainsi l'escalier de la tour, le long de l'église et du dortoir, sans saut d'un étage à l'autre.
 - **Bruit des pas (`steps.js`) :** sept sols, chacun avec six bruits qui ne se répètent jamais deux fois de suite : dalles, carreaux, bois, gravier, herbe, terre du potager, paille. S'y ajoute le frottement de la coule. Le lieu répond : rien dehors, un peu dans les pièces, davantage sous les galeries et au réfectoire, longuement dans l'église. La carte donne la matière et la résonance sous chaque pas (`Floor.underfoot`). L'écho est calculé, pas mesuré sur place.
-- **Parler :** à moins de 2,70 m d'une personne en vue, un bouton « Parler à… » apparaît (touche E). 76 personnages sur 91 répondent à deux ou trois questions ou affirmations écrites, au choix (touches 1 à 4). Tous parlent de vive voix. Au réfectoire, on chuchote. On quitte la conversation en marchant, d'un clic dans l'image, par la croix ou par Échap ; « Prendre congé » (`farewell`) ajoute un mot d'adieu. Quinze se taisent et répondent d'un signe, décrit par une phrase : le chœur pendant l'office, le lecteur et quatre moines à table, celui qui prie devant l'autel.
+- **Parler :** à moins de 2,70 m d'une personne en vue, un bouton « Parler à… » apparaît (touche E). 76 personnages répondent à deux ou trois questions ou affirmations écrites, au choix (touches 1 à 4). Tous parlent de vive voix. Au réfectoire, on chuchote. On quitte la conversation en marchant, d'un clic dans l'image, par la croix ou par Échap ; « Prendre congé » (`farewell`) ajoute un mot d'adieu. Les autres se taisent et répondent d'un signe, décrit par une phrase : le chœur pendant l'office, le lecteur et quatre moines à table, celui qui prie devant l'autel.
 - **« Qui rencontrer ? » :** la liste des 76 personnages, rangée par lieu, ouverte au lieu où l'on est. Un clic mène auprès d'eux.
 - **Corps :** en baissant les yeux, on voit la coule du moine et son ombre (`people.embody`).
 - **Textes :** `dialogues.json`. Ce qui est entre parenthèses au début d'une réplique est un geste, écrit mais jamais enregistré. `voice` est la voix prévue. `who` est le rang du personnage dans `cast.py` ; `from`, l'endroit où se placer quand un objet le cacherait. Les personnages et leurs paroles sont inventés. Les faits viennent des textes des lieux et de la Règle de saint Benoît.
@@ -415,6 +415,15 @@ Une marche à hauteur d'homme (1,60 m) dans l'abbaye reconstituée. Le module et
 **Attention :** ajouter ou retirer quelqu'un au milieu de `cast.py` décale les rangs `who`. Changer une réplique demande un nouvel enregistrement, facturé. `make_dialogues.py` compte les caractères sans rien enregistrer. Un geste comme « (Tout bas.) » dans le salut d'un personnage fait chuchoter toutes ses réponses.
 
 ### L'abbaye reconstituée : `church.js`
+
+**Entière ou par parties.** La visite guidée relève un bâtiment à la fois, sur le relevé d'aujourd'hui (`eglise.bin`). Le vol, la promenade et l'exploration montrent l'abbaye entière : un modèle à part (`abbaye.bin`, `pipeline/whole`), aux mesures du laser.
+
+- **Ce qui s'efface alors :** tout le relevé, dans la zone `dans` des shaders. Il ne reste que le terrain et les plantes, et le terrain s'arrête sous les bâtiments (texture `emprise`).
+- **Quand la voix raconte les destructions :** chaque partie perdue laisse réapparaître le relevé au même endroit (`perte`, `perdu`).
+- **Tuiles (`tiles.js`) :** 69 511 tuiles creuses, posées une à une d'après `abbaye.bin`. Les proches sont en volume, les lointaines sont peintes dans la même disposition. Dans le casque, seules celles à moins de 17 m sont en volume.
+- **Lumière :** `oeil()`, dans les shaders, répète `eye()` de `light.py` : les changer ensemble. Chaque pièce a son exposition (`rooms`, lue par `roomAt`). Une pièce oubliée dans `rooms_of.py` paraît noire.
+
+Ce qui suit décrit les parties relevées une à une.
 
 Sa pierre a la teinte médiane des murs relevés et reprend leur vraie maçonnerie (`pierre.jpg`). La galerie ouest et la façade est, qui sont les vraies, prennent alors le même dessin de pierre et la même clarté (`STONES`, partagé par les deux shaders). Sous les galeries, la lumière du ciel est ramenée au même gris sur les quatre côtés.
 

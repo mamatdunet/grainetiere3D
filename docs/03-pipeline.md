@@ -29,6 +29,7 @@ Vue d'ensemble :
 | `film_360.mjs` | Filme les deux vols tout autour du drone, pour le casque | Local, Node, Playwright, ffmpeg | Deux vidéos, sur le Blob (`vols/`) |
 | `split_church.mjs` | Range l'abbaye reconstituée par bâtiment et ajoute un muret entre le sol des galeries et le terrain actuel, une fois à chaque nouvel export | Local | `color/eglise.bin`, `eglise.json` |
 | `add_rebuilt.mjs` | Ajoute à l'abbaye reconstituée ce que bâtit `walls/` : aile ouest, angle des galeries, toit de Saint-Benoît, chambre des cloches, aménagement ancien des deux salles ; après `split_church.mjs` | Local | `color/eglise.bin`, `eglise.json` |
+| `whole/`, `add_whole.mjs` | Bâtit l'abbaye reconstruite entière. Voir [plus bas](#labbaye-reconstruite-entière--whole) et [`whole/README.md`](../pipeline/whole/README.md) | Local, Node | `color/abbaye.bin`, `abbaye.json`, places de `gens.bin`, `marche.bin` |
 | `life/` | Fabrique les habitants de l'abbaye reconstituée. Voir [`life/README.md`](../pipeline/life/README.md) | Local | `color/gens.bin`, `gens.json`, `peaux.webp` |
 | `make_dialogues.py` | Enregistre les réponses des habitants (Eleven v4). Sans `--record`, compte seulement les caractères | Local | `dialogues/*.mp3` |
 | `make_bell.py` | Tire le coup de cloche d'un enregistrement libre, en plus grave | Local, ffmpeg | `cloche.mp3` |
@@ -235,6 +236,7 @@ Moins d'une minute, sans secret. Avec le nom d'un tour, l'autre est gardé tel q
 - **`OPENINGS`** : de vraies ouvertures que la grille de 20 cm bouche, ou que le relevé laisse à moitié fermées (porte de la boutique, fenêtre de la tour, porte est du passage, une arche). Le drone y frôle les bords.
 - **`CALM`** : ce qui se traverse lentement, avec la vitesse. Reconstruite : le chœur, les absidioles, la salle capitulaire, la salle commune, la cuisine, l'hôtellerie, le cellier et la chambre des cloches.
 - **`LOOKS`** : ce que la caméra garde en vue pendant que le drone tourne autour (l'encensoir suspendu, la cheminée, le chaudron, la cloche), ou la direction qu'elle tient (l'est, devant les quatre absidioles). Seul le plus long passage dans chaque zone compte.
+- **Limite :** pour le vol reconstruit, ce script ne connaît que le relevé et `eglise.bin`, pas `abbaye.bin`. `whole/check_flight.py` contrôle ensuite le trajet, et les plans de la visite guidée, contre l'abbaye entière.
 - **`BELL`** : où la cloche sonne.
 - **`SHOP`, `NAMES`** : où changer de modèle, et quel nom afficher.
 - **`LEAN`, `MOST_LEAN`** : de combien le drone penche dans les virages, au plus 9°. Un vrai drone penche bien plus, mais c'est désagréable à regarder.
@@ -350,7 +352,7 @@ python pipeline/minimap_cut.py plan app/src
 
 Le premier dessine, avec le modèle en couleurs du site construit, une vue isométrique depuis le sud-ouest, alignée sur l'axe des bâtiments (−19°) : l'abbaye d'aujourd'hui, puis reconstituée. Les arbres sont retirés, sinon ils cacheraient les bâtiments. Le second découpe l'image au bord du terrain (`SITE`, tracé à la main), garde ce qui dépasse des bâtiments et ajoute la tranche du sol.
 
-À refaire quand le modèle en couleurs change. Les lieux cliquables sont dans [`map-places.js`](../app/src/map-places.js).
+Ce qui dépasse du terrain sans être l'abbaye (ferme, route) est coupé d'après `ABBEY`. À refaire quand le modèle en couleurs change. Les lieux cliquables sont dans [`map-places.js`](../app/src/map-places.js).
 
 ## 11. Silhouettes et trépieds : `people_mask.py`
 
@@ -410,3 +412,9 @@ Le modèle en couleurs a été reconstruit depuis le relevé brut : il ignorait 
 La salle capitulaire, la tour de l'abbé et le réfectoire des moines ont leur propre modèle, posé dans le grand. Les étapes sont dans [`pipeline/rooms/README.md`](../pipeline/rooms/README.md). `encode_room.mjs` écrit les fichiers d'une salle et son entrée dans `salles.json`.
 
 Le passage aux champs, l'aile ouest, l'angle des galeries, la chambre des cloches, les murs complétés, les toits, les façades droites, les portes et les vitres du grand modèle ont leurs scripts dans [`pipeline/walls/`](../pipeline/walls/README.md).
+
+## L'abbaye reconstruite entière : `whole/`
+
+Quand toute l'abbaye est debout, plus rien ne vient du relevé, sauf le terrain et les plantes. Les murs suivent les mesures du laser ([`plan.py`](../pipeline/whole/plan.py)) ; l'église, le grand réfectoire et la ferme restent ceux d'`eglise.bin`. Étapes et ordre dans [`whole/README.md`](../pipeline/whole/README.md).
+
+Trois minutes environ pour tout refaire, casque compris. Le film à 360° demande ensuite près de trois heures.

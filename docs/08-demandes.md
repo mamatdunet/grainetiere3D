@@ -10,7 +10,7 @@ Toutes les consignes écrites par le responsable du projet, dans l’ordre et mo
 
 Aucun mot de passe ni aucune clé ne figurait dans ces messages. Le recueil commence le 22 décembre 2026 : les demandes précédentes ont été faites dans d’autres conversations et n’y sont pas.
 
-Il y a 84 demandes et 46 feux verts. L’IA ne met rien en ligne sans feu vert.
+Il y a 85 demandes et 46 feux verts. L’IA ne met rien en ligne sans feu vert.
 
 ## 22 décembre 2026
 
@@ -611,3 +611,17 @@ Il y a 84 demandes et 46 feux verts. L’IA ne met rien en ligne sans feu vert.
 > Profites-en, comme après chaque modification, pour mettre à jour la documentation du projet sur la page dédiée sur le site web et sur le GitHub.
 
 - Feu vert, pour les demandes 81 à 84, sur la branche `main` : « Reporter sur main »
+
+### 85
+
+> Pour la version de l'abbaye reconstruite, je pense qu'il faudrait s'émanciper du bâti existant / du nuage de point pour construire une version basée sur les mesures de la version actuelle mais en faire une version full 3D. Je pense que ce serait plus pertinent parce qu'aujourd'hui on applique de la 3D sur de l'existant et donc :
+>
+> * on a vraiment des vraies disparités visuelles entre les salles qui sont reconstruites complètement versus les salles existantes.
+> * Il y a des lieux qui ne sont pas vraiment connectés, par exemple on ne peut pas aller dans la tour de l'abbé,
+> * Il y a certains glitchs ou en tout cas des trous, Notamment entre les toits qui ne sont parfois pas vraiment au même niveau.
+> * Ca manque de qualité, je pense à la toiture de la version reconstruite qui est en fait une texture de tuiles et non pas des tuiles véritablement modélisées.
+> * Il n'y a pas d'escalier en colimaçon qui mène au premier ou au deuxième étage de la tour de l'abbé
+> * L'étage de la galerie ouest est vraiment pas beau au niveau du balcon et tout l'intérieur n'est pas modélisé.
+> * Toutes les parties considérées comme privées actuellement sur la version publique pour des raisons de confidentialité n'ont pas ce problème sur la version de l'abbaye reconstruite, ce qui fait qu'on pourrait vraiment reconstruire cette abbaye en incluant les parties privées de l'époque.
+>
+> Est-ce que tu peux faire quelque chose ?
