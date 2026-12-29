@@ -10,7 +10,7 @@ Toutes les consignes écrites par le responsable du projet, dans l’ordre et mo
 
 Aucun mot de passe ni aucune clé ne figurait dans ces messages. Le recueil commence le 22 décembre 2026 : les demandes précédentes ont été faites dans d’autres conversations et n’y sont pas.
 
-Il y a 89 demandes et 49 feux verts. L’IA ne met rien en ligne sans feu vert.
+Il y a 89 demandes et 50 feux verts. L’IA ne met rien en ligne sans feu vert.
 
 ## 22 décembre 2026
 
@@ -650,3 +650,4 @@ Il y a 89 demandes et 49 feux verts. L’IA ne met rien en ligne sans feu vert.
 > Par ailleurs, j'ai l'impression que la visite dans l'abbaye reconstruite dans la peau d'un moine n'est pas disponible en VR. Ou en tout cas n'est plus disponible, est-ce normal ?
 
 - Précision : « et honnêtement pour le film sur Quest 2 je te demande pas un rendu blender léché ou équivalent. Je te demande juste de faire un rendu du vol disponible en version web mais sous forme de vidéo enregistrée à 360. Donc si ça se trouve, il y a moyen que tu le génères beaucoup plus vite, si ce n'est qu'en quelque sorte qu'une capture vidéo, véritablement. »
+- Feu vert, pour la visite du moine dans le casque, sans attendre les films : « Moine en ligne »
