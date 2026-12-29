@@ -1,5 +1,6 @@
 """Those who live in the whole abbey : the ones of life/cast.py, their feet on its floors and in its light, then some more in the rooms upstairs and in the east range.
-Usage : python3 people.py <folder of the unpacked church> <folder of light.py> <walk's floors.npy>   (writes app/src/color/gens.json and gens.bin again)
+Usage : python3 people.py <folder of the unpacked church> <folder of light.py> <walk's floors.npy>   (writes app/src/color/gens.json and gens.bin again, and
+in walk.json, next to floors.npy, from how far those who keep still are seen)
 The first ones keep their rank, that dialogues.json knows them by. Everybody here is invented."""
 import json
 import sys
@@ -162,3 +163,19 @@ chunks = [data[:tail], sc.xy(samples).astype('<f4').tobytes(), np.round(np.sqrt(
 open(COLOR / 'gens.bin', 'wb').write(b''.join(chunks))
 json.dump({**told, 'cast': cast + new, 'places': [tail, len(samples)]}, open(COLOR / 'gens.json', 'w'), separators=(',', ':'))
 print(len(cast) + len(new), 'figures', len(samples), 'places')
+
+# How far each one who keeps still can be seen from, tenths of a metre in each of these directions (as life/walk.py).
+WAYS, FAR = 24, 3.5
+turn = 2 * np.pi * np.arange(WAYS) / WAYS
+ways = np.stack([np.cos(turn), np.sin(turn), 0 * turn], 1)
+sight = {}
+for rank, one in enumerate(cast + new):
+    if one['p'][1] > 1 or not one['h']:
+        continue
+    eyes = samples[one['p'][0]] + [0, 0, 1.15 if one['b'].startswith(('sit_', 'kneeler')) else 1.5]
+    # From a little ahead, for no beam to start inside what they hold.
+    reach = np.minimum(ray(eyes + .1 * ways, ways)['tfar'] + .1, FAR)
+    sight[rank] = ''.join('0123456789abcdefghijklmnopqrstuvwxyz'[int(x * 10)] for x in reach)
+walk = Path(floors).with_name('walk.json')
+walk.write_text(json.dumps({**json.loads(walk.read_text()), 'sight': sight}))
+print(len(sight), 'sights')

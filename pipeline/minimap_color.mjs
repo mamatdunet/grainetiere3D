@@ -11,7 +11,7 @@ mkdirSync(folder, { recursive: true });
 const MAP = { width: 880, height: 640, scale: 6.9152, left: -72.865, high: -55.4, pad: 18, axis: -0.3316 };
 const SHARP = 2;
 
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--ignore-gpu-blocklist'] });
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--ignore-gpu-blocklist', '--disable-web-security'] });
 const page = await browser.newPage({ viewport: { width: 640, height: 360 } });
 page.setDefaultTimeout(180_000);
 page.on('pageerror', (error) => console.log('ERREUR', error.message.slice(0, 300)));
@@ -38,7 +38,7 @@ await page.addInitScript(() => {
 });
 await page.goto(`${site}/?detail=1&drone=1`);
 await page.waitForFunction(() => window.__nuage?.cloud);
-await page.click('#enter-drone');
+await page.evaluate(() => document.getElementById('enter-drone').click());
 await page.waitForFunction(() => __nuage.color.scene?.church);
 for (const state of ['today', 'rebuilt']) {
   for (const ground of [true, false]) {

@@ -11,6 +11,8 @@ from PIL import Image, ImageDraw, ImageFilter
 from scipy import ndimage
 
 SITE = [(-44, -13), (-22, -18), (16, -30), (26, -32), (46, -22), (52, 25), (47, 45), (27, 50), (-25, 54), (-30, 46), (-46, 8)]
+# Around the buildings, along their own axes.
+ABBEY = [(-39, -24), (35, -24), (35, 53), (-29, 53), (-34, 30)]
 GROUND, EDGE = -1.8, 0.9
 
 
@@ -35,6 +37,11 @@ def main(folder, out):
         labels, _ = ndimage.label(ndimage.binary_opening(stone, iterations=2))
         sizes = np.bincount(labels.ravel())
         built = np.isin(labels, np.flatnonzero(sizes > 4000)[1:])
+        # Nor the farm and the road, that stand beyond it: only what rises from where the abbey stands.
+        stands = Image.new('L', picture.size)
+        for z in range(-3, 32 if state == 'rebuilt' else 12):
+            ImageDraw.Draw(stands).polygon([spot(u * cos - v * sin, u * sin + v * cos, z) for u, v in ABBEY], fill=255)
+        built &= np.array(stands) > 0
         built = ndimage.binary_fill_holes(ndimage.binary_closing(built, iterations=3))
         shape = Image.fromarray(np.where(built | (np.array(site) > 0), 255, 0).astype('uint8')).filter(ImageFilter.GaussianBlur(0.8))
         pixels = np.array(picture)
