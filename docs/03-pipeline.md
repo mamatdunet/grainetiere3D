@@ -282,7 +282,8 @@ node pipeline/film_360.mjs join <dossier> rebuilt reconstruite-2.mp4
 
 Filme le modèle de la page (`ColorScene`, qualité haute), pas celui, allégé, du casque : 5760 × 2880, 30 images par seconde, par morceaux d'une seconde. Le centre de l'image est le cap du drone, adouci, et l'horizon reste droit. 5760 points, c'est 16 par degré : le Quest 2 en montre une vingtaine, et ne lit une image aussi large qu'en H.265.
 
-- **Sans carte graphique**, chaque processus calcule une image en 12 à 15 secondes. Pour l'abbaye reconstruite (7 380 images), compter une dizaine d'heures à trois processus (`0/3` à `2/3`).
+- **Sans carte graphique**, chaque processus calcule une image en 12 à 15 secondes. Pour l'abbaye reconstruite (7 380 images), compter une quinzaine d'heures à trois processus (`0/3` à `2/3`).
+- **Sur un Mac récent**, bien plus vite : `ANGLE=metal PLAYWRIGHT=<dossier node_modules/>` devant la commande, et un seul processus (`0/1`), car la mémoire manque à plusieurs. Sur un Mac mini, le 29 décembre 2026 : environ 5 secondes par morceau pour l'abbaye reconstruite, 12 pour celle d'aujourd'hui, soit 1 h 20 pour les deux films, assemblage compris. Prévoir 25 Go de disque : les morceaux en occupent 23, les films 1,27 Go et 0,58 Go.
 - **Mémoire :** environ 3,5 Go par processus. À trois sur une machine de 16 Go, ne rien lancer d'autre de lourd. Si la mémoire manque, le système tue le processus de dessin, le navigateur le relance sans les murs, et le script refuse le morceau et s'arrête. Le relancer reprend où il en était.
 - **Ce qui ne se voit pas n'est pas dessiné :** toutes les cinq images, un premier regard en petit note les triangles visibles, et seuls ceux-là sont gardés. Comparé au modèle entier sur trois images, l'écart touche moins de 0,01 % des points (`ALL=1` refait la comparaison).
 - **Quelques images seulement :** donner leurs numéros à la fin.
@@ -424,4 +425,4 @@ Le passage aux champs, l'aile ouest, l'angle des galeries, la chambre des cloche
 
 Quand toute l'abbaye est debout, plus rien ne vient du relevé, sauf le terrain et les plantes. Les murs suivent les mesures du laser ([`plan.py`](../pipeline/whole/plan.py)) ; l'église, le grand réfectoire et la ferme restent ceux d'`eglise.bin`. Étapes et ordre dans [`whole/README.md`](../pipeline/whole/README.md).
 
-Trois minutes environ pour tout refaire, casque compris. Le film à 360° demande ensuite une dizaine d'heures.
+Trois minutes environ pour tout refaire, casque compris. Le film à 360° demande ensuite environ une heure sur un Mac récent, une quinzaine d'heures sans carte graphique.
