@@ -7,9 +7,9 @@ const { MeshoptEncoder } = createRequire(root)('meshoptimizer');
 await MeshoptEncoder.ready;
 const cells = new Uint8Array(fs.readFileSync(process.argv[2]));
 const plan = JSON.parse(fs.readFileSync(process.argv[2].replace(/bin$/, 'json')));
-// Two maps, one after the other: the heights, then what is underfoot.
-const half = cells.length / 2;
-const maps = [cells.slice(0, half), cells.slice(half)].map((map) => MeshoptEncoder.encodeVertexBuffer(map, half / 4, 4));
+// The heights of each floor, from the lowest up, then what is underfoot on each.
+const size = plan.wide * plan.deep;
+const maps = Array.from({ length: cells.length / size }, (_, k) => MeshoptEncoder.encodeVertexBuffer(cells.slice(k * size, (k + 1) * size), size / 4, 4));
 const packed = Buffer.concat(maps);
 plan.packed = maps.map((map) => map.length);
 fs.writeFileSync(new URL('src/color/marche.bin', root), packed);

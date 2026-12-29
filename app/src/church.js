@@ -9,9 +9,13 @@ import * as THREE from 'three';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
 import { CHURCH_DEPTH, CHURCH_FRAGMENT, CHURCH_VERTEX } from './color-shaders.js';
 import { FILES } from './color-files.js';
+import { Tiles } from './tiles.js';
 import { sendPicture, sendVertices, unpackIndex, unpackVertices } from './gpu.js';
 
 const VERTEX_BYTES = 16;
+const TILE_BYTES = 12;
+// The ground the whole abbey takes, every 10 cm (emprise in color-shaders.js).
+const FOOT = { west: -37, south: -21, width: 700, depth: 540, step: 0.1 };
 // The mask and the heights of the floor: one value every 10 cm, along the abbey's own axes.
 const GRID = { width: 630, depth: 700, step: 0.1 };
 const ABBEY_TURN = -0.3316;
@@ -24,8 +28,9 @@ const CHURCH_SOUTH = 29.45;
 const ROOF = 9;
 // Told and shown one at a time, except from the drone. The number each has in the shaders is its rank, from 1.
 const PARTS = ['church', 'galleries', 'refectory', 'west'];
-// The pieces of the model that stand with each: the bell and its frame, the corner of the galleries. The higher roof of the
-// monks' room, the pointed roofs of the towers, the higher east range and the farmyard are only there with everything.
+// The pieces of the model that stand with each: the bell and its frame, the corner of the galleries.
+// All standing, the rest is a model of its own (abbaye.bin, see pipeline/whole), and the farmyard and the furniture are there too.
+const WHOLE = ['church', 'belfry', 'galleries', 'refectory', 'chaire', 'life', 'farm'];
 const PIECES = { church: ['church', 'belfry'], galleries: ['galleries', 'corner'], refectory: ['refectory', 'chaire'], west: ['west'] };
 // The rooms of the west range, from the plan of the parts pulled down, and the corner of the galleries: from and to along the
 // abbey's axes. Below their ceiling.
@@ -41,28 +46,47 @@ async function read(name, as) {
   return response[as]();
 }
 
+// Painted, to be read by the shaders.
+function footOf(outlines) {
+  const canvas = Object.assign(document.createElement('canvas'), { width: FOOT.width, height: FOOT.depth });
+  const pen = canvas.getContext('2d', { willReadFrequently: true });
+  pen.fillStyle = '#fff';
+  for (const outline of outlines) {
+    pen.beginPath();
+    for (const [u, v] of outline) pen.lineTo((u - FOOT.west) / FOOT.step, (v - FOOT.south) / FOOT.step);
+    pen.fill();
+  }
+  const { data } = pen.getImageData(0, 0, FOOT.width, FOOT.depth);
+  const cells = new Uint8Array(FOOT.width * FOOT.depth).map((_, k) => data[k * 4 + 3]);
+  const foot = new THREE.DataTexture(cells, FOOT.width, FOOT.depth, THREE.RedFormat, THREE.UnsignedByteType);
+  foot.minFilter = foot.magFilter = THREE.LinearFilter;
+  foot.unpackAlignment = 1;
+  foot.needsUpdate = true;
+  return foot;
+}
+
+const within = (shape, u, v) => {
+  let inside = false;
+  for (let i = 0, j = shape.length - 1; i < shape.length; j = i++) {
+    const [[a, b], [c, d]] = [shape[i], shape[j]];
+    if (b > v !== d > v && u < ((c - a) * (v - b)) / (d - b) + a) inside = !inside;
+  }
+  return inside;
+};
+
 export class Church {
   constructor(renderer, plan, data, [plaster, granite], material, box) {
+    Object.assign(this, { renderer, material, box, tilesReach: { value: 60 } });
     const [vertexBytes, indexBytes] = plan.t;
-    // u16 position ×3, s8 normal ×3, u8 material, u16 light ×3.
-    const attribute = sendVertices(renderer, unpackVertices(plan.v, VERTEX_BYTES, data.subarray(0, vertexBytes)), VERTEX_BYTES);
-    const index = unpackIndex(renderer, plan.i, plan.v, data.subarray(vertexBytes, vertexBytes + indexBytes));
-    const mesh = (chosen) => {
-      const geometry = new THREE.BufferGeometry();
-      geometry.setAttribute('pos', attribute('u16', 3, 0, true));
-      geometry.setAttribute('nor', attribute('i8', 3, 6, true));
-      geometry.setAttribute('mat', attribute('u8', 1, 9, false));
-      geometry.setAttribute('amb', attribute('u16', 3, 5, true));
-      geometry.setIndex(index);
-      const made = new THREE.Mesh(geometry, chosen);
-      made.frustumCulled = false;
-      return made;
-    };
-    // Arrays: only the pieces chosen are drawn, one after the other.
     // How far the bell leans, set by who makes it ring (see main.js). Its shadow stays still.
     this.bell = { value: 0 };
-    this.drawn = mesh([material(CHURCH_VERTEX, CHURCH_FRAGMENT, { ...box, cloche: this.bell, enduit: { value: plaster }, granit: { value: granite } })]);
-    this.caster = mesh([material(CHURCH_VERTEX, CHURCH_DEPTH, { ...box, cloche: { value: 0 } })]);
+    this.paints = [
+      material(CHURCH_VERTEX, CHURCH_FRAGMENT, { ...box, cloche: this.bell, enduit: { value: plaster }, granit: { value: granite }, tuiles: this.tilesReach }),
+      material(CHURCH_VERTEX, CHURCH_DEPTH, { ...box, cloche: { value: 0 } }),
+    ];
+    this.drawn = new THREE.Group();
+    this.caster = new THREE.Group();
+    this.old = this.add(renderer, plan, data);
     this.parts = plan.parts;
     this.granite = granite;
 
@@ -75,6 +99,41 @@ export class Church {
     this.mask = new THREE.DataTexture(grids.slice(cells, 3 * cells), GRID.width, GRID.depth, THREE.RGFormat, THREE.UnsignedByteType);
     this.mask.minFilter = this.mask.magFilter = THREE.LinearFilter;
     this.mask.needsUpdate = true;
+  }
+
+  // A model, drawn and for its shadow. u16 position ×3, s8 normal ×3, u8 material, u16 light ×3.
+  add(renderer, plan, data) {
+    const [vertexBytes, indexBytes] = plan.t;
+    const attribute = sendVertices(renderer, unpackVertices(plan.v, VERTEX_BYTES, data.subarray(0, vertexBytes)), VERTEX_BYTES);
+    const index = unpackIndex(renderer, plan.i, plan.v, data.subarray(vertexBytes, vertexBytes + indexBytes));
+    return [this.drawn, this.caster].map((group, k) => {
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('pos', attribute('u16', 3, 0, true));
+      geometry.setAttribute('nor', attribute('i8', 3, 6, true));
+      geometry.setAttribute('mat', attribute('u8', 1, 9, false));
+      geometry.setAttribute('amb', attribute('u16', 3, 5, true));
+      geometry.setIndex(index);
+      // Arrays: only the pieces chosen are drawn, one after the other.
+      const made = new THREE.Mesh(geometry, [this.paints[k]]);
+      made.frustumCulled = false;
+      group.add(made);
+      return made;
+    });
+  }
+
+  // What stands with everything: its walls, its rooms, its tiles, the ground it takes.
+  async loadWhole(reach) {
+    const [plan, buffer] = await Promise.all([read('abbaye.json', 'json'), read('abbaye.bin', 'arrayBuffer')]);
+    const data = new Uint8Array(buffer);
+    const { renderer } = this;
+    this.whole = this.add(renderer, plan, data);
+    for (const [k, mesh] of this.whole.entries()) for (const [from, count, opaque] of Object.values(plan.parts)) mesh.geometry.addGroup(from, k ? opaque : count, 0);
+    this.tilesReach.value = reach;
+    this.tiles = new Tiles(renderer, plan, unpackVertices(plan.tiles, TILE_BYTES, data.subarray(plan.t[0] + plan.t[1])), this.material, this.box);
+    this.tiles.reach = this.tilesReach;
+    this.drawn.add(this.tiles.group);
+    this.rooms = plan.rooms;
+    this.foot = footOf(plan.foot);
   }
 
   static async load({ renderer, anisotropy, material, box }) {
@@ -94,13 +153,16 @@ export class Church {
   // Shows one building alone, by its name, or 'all' of them. The windows of each come last, and cast no shadow: they let
   // the sun through. Returns its number for the shaders.
   choose(part) {
-    const shown = part === 'all' ? Object.keys(this.parts) : PIECES[part];
-    this.caster.geometry.clearGroups();
-    this.drawn.geometry.clearGroups();
-    for (const [from, count, opaque] of shown.map((name) => this.parts[name])) {
-      this.caster.geometry.addGroup(from, opaque, 0);
-      this.drawn.geometry.addGroup(from, count, 0);
+    const all = part === 'all';
+    for (const [k, { geometry }] of this.old.entries()) {
+      geometry.clearGroups();
+      // First in each piece, the triangles that something else takes the place of when everything stands.
+      for (const [from, count, opaque, gone = 0] of (all ? WHOLE : PIECES[part]).map((name) => this.parts[name])) {
+        const skipped = all ? gone : 0;
+        geometry.addGroup(from + skipped, (k ? opaque : count) - skipped, 0);
+      }
     }
+    for (const mesh of [...(this.whole ?? []), ...(this.tiles ? [this.tiles.group] : [])]) mesh.visible = all;
     this.part = part;
     return part === 'all' ? PARTS.length + 1 : PARTS.indexOf(part) + 1;
   }
@@ -110,6 +172,11 @@ export class Church {
     const u = x * Math.cos(ABBEY_TURN) + y * Math.sin(ABBEY_TURN);
     const v = -x * Math.sin(ABBEY_TURN) + y * Math.cos(ABBEY_TURN);
     const all = this.part === 'all';
+    if (all && this.rooms) {
+      const room = this.rooms.find(({ low, high, shape }) => z > low && z < high && within(shape, u, v));
+      if (room) return { name: room.name, u, expo: room.expo };
+      return Math.hypot(u - BELFRY.u, v - BELFRY.v) < BELFRY.reach && z > BELFRY.floor && z < BELFRY.top ? { name: 'belfry', u } : null;
+    }
     const inside = ([, west, south, east, north]) => u > west && u < east && v > south && v < north;
     if (z > BELFRY.floor && z < BELFRY.top && (all || this.part === 'church') && Math.hypot(u - BELFRY.u, v - BELFRY.v) < BELFRY.reach) return { name: 'belfry', u };
     if (z > ROOF) return null;

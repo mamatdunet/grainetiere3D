@@ -2774,7 +2774,7 @@ function watchChurch(now, here) {
   const stop = tour?.phase === 'loading' ? undefined : tour?.stops[tour.index];
   const told = drone ? drone.lap === 'rebuilt' && 'all' : tour ? stop && viewAt(stop, tour.time)?.church : rebuilt?.part;
   if (here && (told || rebuiltSoon())) colorScene.wantChurch(told === 'all');
-  const standing = told && here === 'outside' && colorScene.church ? told : null;
+  const standing = told && here === 'outside' && colorScene.holds(told) ? told : null;
   if (told && !standing && !drone && !headsetOn()) tellColor(colorWanted ? 'churchLate' : 'churchColour');
   if (standing) {
     const [title, text] = REBUILT_NOTES[standing];

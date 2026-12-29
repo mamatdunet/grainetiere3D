@@ -53,6 +53,8 @@ const ROOMS_NEAR = { reach: 9, leave: 14, closer: 2, most: 2 };
 const RETRY = 10_000;
 const SHADOWS_OF_LOSS = 200; // milliseconds between two shadows while a part of the abbey goes
 const JUMP = 3;
+// How far the tiles are drawn one by one, in metres.
+const TILES_REACH = { light: 26, usual: 62 };
 const NEAR = 0.12;
 const FAR = 4000;
 const QUALITY = { min: 0.5, step: 0.8, slow: 30, sample: 45, fast: 19, patience: 5, hopeless: 90, idle: 0.6 };
@@ -250,6 +252,7 @@ export class ColorScene {
     noMask.needsUpdate = true;
     this.uniforms = {
       masque: { value: noMask },
+      emprise: { value: noMask },
       restit: { value: 0 },
       perte: { value: 0 },
       coup: { value: new THREE.Vector2() },
@@ -355,7 +358,18 @@ export class ColorScene {
       setTimeout(retry, RETRY);
     };
     if (!this.church) this.churchLoading ??= this.loadChurch().catch(failed('église reconstituée', () => { this.churchLoading = null; }));
+    else if (all && !this.church.whole) this.wholeLoading ??= this.loadWhole().catch(failed('abbaye entière', () => { this.wholeLoading = null; }));
     else if (all && this.peopled) this.peopleLoading ??= this.loadPeople().catch(failed('habitants', () => { this.peopleLoading = null; }));
+  }
+
+  // All that only stands together: the heaviest part.
+  async loadWhole() {
+    await this.church.loadWhole(this.light ? TILES_REACH.light : TILES_REACH.usual);
+    this.uniforms.emprise.value = this.church.foot;
+    this.church.choose('all');
+    await this.renderer.compileAsync(this.church.drawn, this.camera, this.scene);
+    this.church.choose(this.standing ?? 'church');
+    this.onChange();
   }
 
   async loadChurch() {
@@ -363,11 +377,12 @@ export class ColorScene {
     const church = await Church.load({ ...this.churchParts, renderer: this.renderer, anisotropy: Math.min(this.light ? 8 : 16, this.renderer.capabilities.getMaxAnisotropy()) });
     // Made ready now, so that nothing stops when it rises.
     await this.renderer.compileAsync(church.drawn, this.camera, this.scene);
+    this.church = church;
+    if (!this.light) await this.loadWhole();
     this.uniforms.masque.value = church.mask;
     this.uniforms.granit.value = church.granite;
     this.lens = new Lens(this.renderer, this.uniforms, !this.light);
     this.lens.compile();
-    this.church = church;
     this.onChange();
     if (!this.light) this.loadPeople().catch((error) => console.error('habitants', error));
   }
@@ -387,7 +402,7 @@ export class ColorScene {
   // Raises one of the rebuilt parts over its ruins, by its name, or gives the ruins back with null. The shadows are cast
   // again: these are big buildings.
   raiseChurch(standing) {
-    if (standing === this.standing || !this.church) return;
+    if (standing === this.standing || !this.holds(standing)) return;
     this.standing = standing;
     this.sun.copy(this.suns[Number(standing === 'all')]);
     this.uniforms.restit.value = standing ? this.church.choose(standing) : 0;
@@ -399,6 +414,11 @@ export class ColorScene {
     this.dig();
     this.castShadows();
     this.lastDraw = 0;
+  }
+
+  // Whether what is asked for is loaded.
+  holds(standing) {
+    return Boolean(this.lens && this.church) && (standing !== 'all' || Boolean(this.church.foot));
   }
 
   // How much of the rebuilt abbey has been lost since, all standing: how many of its parts, the fraction being the one that goes, and
@@ -815,11 +835,11 @@ export class ColorScene {
   wantedExposure({ x, y, z }) {
     // Under the vaults, darker and darker away from the windows of the choir.
     const room = this.standing ? this.church.roomAt({ x, y, z }) : null;
+    if (room?.expo) return room.expo;
     if (room?.name === 'church') return CHURCH_EXPOSURE.choir + CHURCH_EXPOSURE.nave * THREE.MathUtils.clamp((13 - room.u) / 12, 0, 1);
     if (room) return CHURCH_EXPOSURE[room.name];
     const spot = [x * Math.cos(ABBEY_TURN) + y * Math.sin(ABBEY_TURN), y * Math.cos(ABBEY_TURN) - x * Math.sin(ABBEY_TURN), z];
-    const dim = DIM_PLACES.find(({ low, high }) => spot.every((at, k) => at > low[k] && at < high[k]));
-    if (dim && this.isOfToday(dim.name)) return CHURCH_EXPOSURE.dayroom;
+    const dim = this.standing !== 'all' && DIM_PLACES.find(({ low, high }) => spot.every((at, k) => at > low[k] && at < high[k]));
     if (dim) return this.openRooms.get(dim.name)?.expo ?? dim.exposure;
     if (z - this.onGround(this.heights, 1, 0, x, y) > ABOVE_GROUND) return EXPOSURE_ABOVE;
     const light = 2 * (this.onGround(this.tint, 4, 1, x, y) / 255) ** 2;
@@ -858,8 +878,10 @@ export class ColorScene {
     }
     // The rebuilt refectory stands where the shop is.
     const shop = this.openRooms.get('boutique');
+    // And when everything stands, no room of today does.
+    for (const { group } of this.openRooms.values()) group.visible = this.standing !== 'all';
     if (shop) shop.group.visible = this.standing !== 'refectory' && this.standing !== 'all';
-    for (const { group } of this.openRooms.values()) group.traverse((mesh) => { if (mesh.userData.today) mesh.visible = this.standing !== 'all'; });
+    if (this.standing === 'all') this.church.tiles.follow(camera.position);
     uniforms.pas0.value = (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)) / h;
     // Under the lower sun, that strikes the walls full in the face, a little less light outside.
     const seen = this.wantedExposure(camera.position);

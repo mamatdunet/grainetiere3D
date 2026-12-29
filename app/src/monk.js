@@ -247,9 +247,9 @@ export class Monk {
     const steady = this.steady();
     this.going += (Math.min(moved / Math.max(dt, 1e-3) / PACE, 1) - this.going) * (1 - Math.exp(-dt * 8));
     if (this.going < 0.01) this.going = 0;
-    const floor = this.floor.height(this.u, this.v);
+    const floor = this.floor.height(this.u, this.v, this.z);
     const rise = floor - this.z;
-    if (this.sound && Math.floor(before * 2) !== Math.floor(this.strides * 2)) this.steps?.play(this.floor.underfoot(this.u, this.v), haste, Math.abs(rise) > 0.05);
+    if (this.sound && Math.floor(before * 2) !== Math.floor(this.strides * 2)) this.steps?.play(this.floor.underfoot(this.u, this.v, this.z), haste, Math.abs(rise) > 0.05);
     this.z = Math.abs(rise) < 0.004 ? floor : this.z + rise * (1 - Math.exp(-dt * 11));
     // The body follows the eyes, and the steps at once.
     const lag = between(look.yaw, this.facing);
@@ -281,7 +281,7 @@ export class Monk {
     const way = Math.atan2(dv, du);
     const go = (turn, length) => {
       const [u, v] = [this.u + Math.cos(way + turn) * length, this.v + Math.sin(way + turn) * length];
-      if (!this.floor.free(u, v) || this.crowded(u, v)) return 0;
+      if (!this.floor.free(u, v, this.z) || this.crowded(u, v)) return 0;
       [this.u, this.v] = [u, v];
       return length;
     };
@@ -315,7 +315,7 @@ export class Monk {
     const from = new Int32Array(side * side).fill(-1);
     const length = new Float32Array(side * side);
     const start = reach * side + reach;
-    const open = (spot) => this.floor.free(...spot) && !this.crowded(...spot);
+    const open = (spot) => this.floor.free(...spot, this.z) && !this.crowded(...spot);
     const spot = (cell) => [this.u + ((cell % side) - reach) * step, this.v + (Math.floor(cell / side) - reach) * step];
     from[start] = start;
     const queue = [start];
