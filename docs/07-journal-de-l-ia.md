@@ -57,6 +57,7 @@ Le point décisif est l'étape des images. L'IA ne voit pas la page qu'elle écr
 | 28 décembre, le soir | Exploration de l'abbaye reconstruite dans un casque Quest 2, avec un modèle allégé | `28e1fe1` | Passer de 4 millions de triangles à ce qu'un casque dessine deux fois, 72 fois par seconde |
 | 29 décembre | Casque : abbaye d'aujourd'hui, visite guidée, rotation continue, aide toujours en vue, menu réduit ; vols en drone filmés tout autour de soi | `c5b7f61` et suivants | Filmer 10 749 images sans carte graphique ni saturer la mémoire ; sons calés sur le film par le calcul |
 | 29 décembre, ensuite | Abbaye reconstruite refaite en entier, aux mesures du laser mais sans le relevé : tuiles modélisées, escalier de la tour, étages, pièces privées d'autrefois, 125 habitants | voir `git log` | Une seule lumière et une seule pierre partout ; faire marcher quelqu'un sur quatre niveaux de sol |
+| 29 décembre, ensuite | Quatre passages rouverts à pied (bas de l'escalier de la tour, porche des galeries nord et ouest, porte d'entrée, salle commune) et deux fentes fermées dans les murs | voir `git log` | Le contrôle vérifiait que chaque pièce était atteinte, pas par quel chemin : la cuisine et le cabinet l'étaient tous deux, l'escalier entre eux était coupé. `check_walk.py` regarde désormais chaque passage |
 
 ## Les choix qui structurent le code
 

@@ -306,6 +306,8 @@ X = lambda v: (v - E0) / (E1 - E0) * o.L
 for a, b, z0_, h, ar in ((19.85, 21.2, -2.1, .8, .12), (-3.2, -1.8, -2.28, .15, 0.)):
     t = ug((a + b) / 2) - ei((a + b) / 2)
     o.hole(X(a), X(b), z0_, h, arch=ar, kind='open', frame=.22, depth=t - .13)
+    if a < 0:                                   # the way in : its floor through the thickness of the wall, up to the step of the door
+        box([-21.3, a, -2.7], [ug(a) + .06 + 21.3, 0, 0], [0, b - a, 0], .625, STONE)
     if a > 0:
         box([ei(b) - .03, a, -2.2], [ug(a) + .05 - ei(b), 0, 0], [0, b - a, 0], .29, STONE)
 for v, w, h in GALLERY_DOORS:
@@ -319,6 +321,7 @@ for v, w, h in GALLERY_DOORS:
 for v in (7.0, 17.6, 26.4):                      # small windows that light the back of the rooms, under the lean-to
     o.hole(X(v) - .3, X(v) + .3, 2.5, 3.6, arch=.22, kind='window', frame=.16)
 o.build()
+Wall((-30.0, -10.96), (-29.98, -12.1), -2.75, 7.5, mat=RUBBLE).build()      # joins the west front to the tower
 # the chimneys of the hall and of the abbot's chamber
 for u, v, l, w in ((-22.75, 3.95, .95, 1.75), (-24.1, -14.75, 1.55, .85)):
     z = w_roof(u + l / 2, v + w / 2) - 1.2

@@ -360,7 +360,7 @@ def spiral(c, r, z0, a0, steps, way=1, newel=.13, inner=None, mat=STONE):
     c = np.array(c, 'f8')
     P = lambda q, a, z: [c[0] + q * np.cos(a), c[1] + q * np.sin(a), z]
     a, z, out = np.radians(a0), z0, []
-    under = .09
+    under = .06
     for k, (turn_, rise) in enumerate(steps):
         b = a + way * np.radians(turn_)
         lo, hi = min(a, b), max(a, b)

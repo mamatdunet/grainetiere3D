@@ -514,6 +514,9 @@ MARKS.append(sum(len(q) for q in kit.V))
 # ---------------------------------------------------------------- outside
 W.w.build(), W2.w.build(), E.w.build(), S1.w.build(), S0.w.build(), SN.w.build(), SS.w.build()
 quad([[14.97, -13.88, G], [14.97, -13.3, G], [14.97, -13.3, TOP(14.97)], [14.97, -13.88, TOP(14.97)]], RUBBLE)
+Wall((11.47, 20.23), (11.2, 20.16), G, 4.3, mat=RUBBLE).build()      # joins the range to the corner of the church
+Wall((4.26, -3.49), (4.26, -4.3), G, float(s_roof(4.3, -3.6)) - .12, mat=RUBBLE).build()      # and to the corner of the refectory
+box([4.2, -4.24, -2.6], [6.4, 0, 0], [0, .8, 0], .716, STONE)      # under the two doors of the warmed room, through the thickness of its wall
 for q, m in (([12.38, -7.92, 13.47, -6.88, D], STONE), ([13.15, -5.7, 14.05, -4.7, -2.1], STONE), ([13.2, 19.18, 14.3, 21.0, D], STONE)):        # thresholds
     quad([[q[0], q[1], q[4]], [q[2], q[1], q[4]], [q[2], q[3], q[4]], [q[0], q[3], q[4]]], m)
 quad([[12.2, -13.6, G], [12.2, VS, G], [12.2, VS, TOP(12.2)], [12.2, -13.6, TOP(12.2)]], RUBBLE)

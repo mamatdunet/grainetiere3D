@@ -38,7 +38,8 @@ gx, gy = np.meshgrid(-49.9 + .2 * np.arange(500), -39.9 + .2 * np.arange(475))
 gv = sc.uv(np.stack([gx, gy, gz], -1).reshape(-1, 3))
 a = (np.arange(474)[:, None] * 500 + np.arange(499)).ravel()
 gf = np.concatenate([np.stack([a, a + 1, a + 501], 1), np.stack([a, a + 501, a + 500], 1)])
-gf = gf[~(shapely.contains_xy(rooms_of.FOOT, gv[:, 0], gv[:, 1]))[gf].any(1)]
+cloister = shapely.box(-21.4, -3.8, 12.6, 31.2) - shapely.box(-15.5, .3, 8.4, 25.9)      # its ground of today, higher in places than the paving, is not drawn either
+gf = gf[~(shapely.contains_xy(rooms_of.FOOT | cloister, gv[:, 0], gv[:, 1]))[gf].any(1)]
 V = np.concatenate([place(cv), place(nv), gv])
 F = np.concatenate([kf, nf + len(cv), gf + len(cv) + len(nv)])
 KIND = np.concatenate([cv[:, 9], nv[:, 9], np.full(len(gv), 5)])[F[:, 0]]
@@ -175,6 +176,11 @@ for r in rooms_of.ROOMS:
     with np.errstate(invalid='ignore'):
         got = ((H > r['low'] - .1) & (H < r['high'] - 1.5) & m).sum() * STEP ** 2
     print(f"  {r['name']:12s} {got:6.1f} m2 of {r['shape'].area:6.1f}", '' if got > .25 * r['shape'].area else '   <<<')
+# The rooms may all be reached and the stair still be cut, one coming to its two ends by other ways : every step of it must be there.
+m = shapely.contains_xy(rooms_of.ROOMS[0]['shape'], U_, V_)
+z = np.sort(np.r_[KITCHEN_Z, H[:, m][~np.isnan(H[:, m])], T_FLOORS[2]])
+z = z[(z >= KITCHEN_Z) & (z <= T_FLOORS[2])]
+print('  the spiral stair, its highest step', np.diff(z).max().round(2), 'm', '' if np.diff(z).max() < RISE else '   <<<')
 np.concatenate([out, under]).tofile('walk.bin')
 json.dump({**{k: old[k] for k in ('west', 'south', 'step', 'wide', 'deep', 'low', 'scale')}, 'floors': layers, 'sight': old['sight']}, open('walk.json', 'w'))
 np.save('floors.npy', H)

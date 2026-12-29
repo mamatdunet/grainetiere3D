@@ -20,7 +20,7 @@ R2 = 3.4                                                # the top room, its wall
 
 # ---- the stair
 flat = np.degrees(TO_ROOM) % 360
-first = 56.
+first = 130.                                            # well past the door : a steeper start leaves room for the head under the next turn
 land = 44.                                              # how far round a landing goes
 n1 = 20
 sweep = (flat - land / 2 - first) % 360 + 360
@@ -31,7 +31,10 @@ rise = (F2 - F1) / 24
 low = (np.degrees(STAIR_TO_WEST) - 25 - at) % 360
 steps += [(low / 4, rise)] * 4 + [(50., rise)]
 rest = (flat - land / 2 - (np.degrees(STAIR_TO_WEST) + 25)) % 360 + 360
-steps += [(rest / 19, rise)] * 18 + [(rest / 19 + land, rise)]
+# narrower at first, for the same reason
+tight = 26
+wide = (rest - 11 * tight) / 8
+steps += [(tight, rise)] * 11 + [(wide, rise)] * 7 + [(wide + land, rise)]
 spiral(S, S_IN, KITCHEN_Z, first, steps)
 end = np.radians(first + sum(s[0] for s in steps))
 disc = lambda c, r, k=48: [(c[0] + r * np.cos(a), c[1] + r * np.sin(a)) for a in np.linspace(0, 2 * np.pi, k, endpoint=False)]
