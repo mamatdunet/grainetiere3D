@@ -10,7 +10,7 @@ Toutes les consignes écrites par le responsable du projet, dans l’ordre et mo
 
 Aucun mot de passe ni aucune clé ne figurait dans ces messages. Le recueil commence le 22 décembre 2026 : les demandes précédentes ont été faites dans d’autres conversations et n’y sont pas.
 
-Il y a 85 demandes et 47 feux verts. L’IA ne met rien en ligne sans feu vert.
+Il y a 85 demandes et 48 feux verts. L’IA ne met rien en ligne sans feu vert.
 
 ## 22 décembre 2026
 
@@ -627,3 +627,4 @@ Il y a 85 demandes et 47 feux verts. L’IA ne met rien en ligne sans feu vert.
 > Est-ce que tu peux faire quelque chose ?
 
 - Feu vert : « En ligne sans le film »
+- Feu vert, sur la branche `main` : « Reporter sur main »
