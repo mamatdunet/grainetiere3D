@@ -472,7 +472,7 @@ const GAP = 5;
 const around = (frame, last) => { const list = []; for (let k = Math.floor(frame / GAP) * GAP; k < last + GAP; k += GAP) list.push(Math.min(k, total - 1)); return [...new Set(list)]; };
 const keep = (first, last) => page.evaluate((frames) => window.keep(frames), around(first, last));
 const shoot = (frame) => page.evaluate(async (n) => { await fetch('/image', { method: 'POST', body: new Blob([window.film(n)]) }); }, frame);
-const raw = ['-loglevel', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${WIDTH}x${HEIGHT}`, '-r', String(FPS), '-i', '-', '-vf'];
+const raw = ['-loglevel', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${WIDTH}x${HEIGHT}`, '-r', String(FPS), '-i', 'pipe:0', '-vf'];
 const encode = async (args, frames) => {
   const ffmpeg = spawn('ffmpeg', [...raw, ...args], { stdio: ['pipe', 'inherit', 'inherit'] });
   const done = new Promise((resolve, reject) => { ffmpeg.on('close', (code) => (code ? reject(new Error(`ffmpeg ${code}`)) : resolve())); });
