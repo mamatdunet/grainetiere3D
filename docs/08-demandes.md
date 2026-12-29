@@ -10,7 +10,7 @@ Toutes les consignes écrites par le responsable du projet, dans l’ordre et mo
 
 Aucun mot de passe ni aucune clé ne figurait dans ces messages. Le recueil commence le 22 décembre 2026 : les demandes précédentes ont été faites dans d’autres conversations et n’y sont pas.
 
-Il y a 88 demandes et 48 feux verts. L’IA ne met rien en ligne sans feu vert.
+Il y a 88 demandes et 49 feux verts. L’IA ne met rien en ligne sans feu vert.
 
 ## 22 décembre 2026
 
@@ -640,3 +640,5 @@ Il y a 88 demandes et 48 feux verts. L’IA ne met rien en ligne sans feu vert.
 ### 88
 
 > Également il y a un problème, je ne peux pas passer par la porte d'entrée qui est sous la galerie Ouest et il y a un trou au niveau du sol.
+
+- Feu vert, pour les demandes 86 à 88, en ligne et sur la branche `main` : « Mettre en ligne et main »
