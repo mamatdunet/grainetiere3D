@@ -4,7 +4,7 @@
 //   node pipeline/film_360.mjs http://localhost:5199 <folder> <today|rebuilt> [worker/workers] [frame,frame,…]
 // Writes pieces of one second, skipping those already there; with frames, single pictures to look at. Then:
 //   node pipeline/film_360.mjs join <folder> <today|rebuilt> <film.webm> [kilobits per second]
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
@@ -18,13 +18,26 @@ if (site === 'join') {
   const [film, rate = '7000'] = [share, only];
   const pieces = readdirSync(folder).filter((name) => name.startsWith(`${lap}-`) && name.endsWith('.mp4')).sort();
   pieces.forEach((name, i) => { if (name !== `${lap}-${String(i).padStart(3, '0')}.mp4`) throw new Error(`il manque un morceau avant ${name}`); });
-  writeFileSync(`${folder}/${lap}.txt`, pieces.map((name) => `file '${name}'\n`).join(''));
-  // Twice through: this many bits only go where they show. A key picture each second, to jump about in the film.
-  const args = ['-loglevel', 'error', '-y', '-f', 'concat', '-i', `${folder}/${lap}.txt`, '-c:v', 'libvpx-vp9', '-b:v', `${rate}k`, '-maxrate', `${1.6 * rate}k`, '-g', String(FPS), '-row-mt', '1',
-    '-tile-columns', '3', '-threads', '4', '-pix_fmt', 'yuv420p', '-passlogfile', `${folder}/${lap}`];
-  for (const pass of [['-pass', '1', '-cpu-used', '4', '-f', 'null', '/dev/null'], ['-pass', '2', '-cpu-used', '3', film]]) {
-    if (spawnSync('ffmpeg', [...args, ...pass], { stdio: 'inherit' }).status) throw new Error('ffmpeg');
-  }
+  const run = (args) => new Promise((resolve, reject) => { spawn('ffmpeg', ['-loglevel', 'error', '-y', ...args], { stdio: 'inherit' }).on('close', (code) => (code ? reject(new Error('ffmpeg')) : resolve())); });
+  // Lengths of ten seconds, four at once; those already made are kept. A key picture each second, to jump about in the film.
+  const LENGTH = 10;
+  const lengths = Array.from({ length: Math.ceil(pieces.length / LENGTH) }, (_, i) => ({ name: `${lap}-${rate}-${String(i).padStart(2, '0')}`, of: pieces.slice(i * LENGTH, (i + 1) * LENGTH) }));
+  const left = lengths.filter(({ name }) => !existsSync(`${folder}/${name}.webm`));
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    for (let next = left.shift(); next; next = left.shift()) {
+      const base = `${folder}/${next.name}`;
+      writeFileSync(`${base}.txt`, next.of.map((name) => `file '${name}'\n`).join(''));
+      const args = ['-f', 'concat', '-i', `${base}.txt`, '-c:v', 'libvpx-vp9', '-b:v', `${rate}k`, '-maxrate', `${1.6 * rate}k`, '-g', String(FPS), '-tile-columns', '2', '-threads', '1',
+        '-pix_fmt', 'yuv420p', '-passlogfile', base];
+      // Twice through: this many bits only go where they show.
+      await run([...args, '-pass', '1', '-cpu-used', '4', '-f', 'null', '/dev/null']);
+      await run([...args, '-pass', '2', '-cpu-used', '4', `${base}.part.webm`]);
+      renameSync(`${base}.part.webm`, `${base}.webm`);
+      console.log(next.name);
+    }
+  }));
+  writeFileSync(`${folder}/${lap}.txt`, lengths.map(({ name }) => `file '${name}.webm'\n`).join(''));
+  await run(['-f', 'concat', '-i', `${folder}/${lap}.txt`, '-c', 'copy', film]);
   process.exit();
 }
 
