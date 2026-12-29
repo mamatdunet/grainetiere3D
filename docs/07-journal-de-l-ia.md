@@ -89,7 +89,7 @@ Le point décisif est l'étape des images. L'IA ne voit pas la page qu'elle écr
 | Pièces disparates et trous entre les toits de l'abbaye reconstruite | Du neuf ajouté sur le relevé, morceau par morceau | Un modèle entier, indépendant, bâti sur les mêmes mesures | Quand les raccords se multiplient, repartir d'un plan |
 | Vol en drone saccadé dans le casque | Trop de choses à dessiner en direct | Vidéo tout autour, calculée d’avance, comme le demandait le responsable du projet | Suivre la solution demandée avant d’en essayer une autre |
 | Vols flous dans le casque | Filmés avec le modèle allégé, à 11 points par degré, très comprimés | Refaits avec le modèle de la page, à 16 points par degré | Un film calculé d'avance n'a pas à économiser : prendre le meilleur modèle |
-| Morceaux du nouveau film sans murs ni sol | Mémoire pleine : le dessin continue sans ce qu'il n'a pas pu garder, et sans le dire | Chaque morceau est contrôlé avant d'être gardé | Regarder les premières images avant de laisser tourner des heures |
+| Morceaux du nouveau film sans murs ni sol | Mémoire pleine : le système tue le processus de dessin, que le navigateur relance sans les murs et sans le dire | Chaque morceau est contrôlé avant d'être gardé | Regarder les premières images avant de laisser tourner des heures |
 
 ## Ce qui est contrôlé avant une mise en ligne
 

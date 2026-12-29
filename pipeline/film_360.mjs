@@ -31,8 +31,6 @@ if (site === 'join') {
     writeFileSync(`${base}.txt`, of.map((piece) => `file '${piece}'\n`).join(''));
     await run(['-f', 'concat', '-i', `${base}.txt`, ...(wide ? ['-vf', `scale=${wide}:-2:flags=lanczos`] : []), '-c:v', 'libx265', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', '-tag:v', 'hvc1',
       '-x265-params', `log-level=error:keyint=${FPS}:min-keyint=${FPS}:scenecut=0:open-gop=0:repeat-headers=1:vbv-maxrate=${rate}:vbv-bufsize=${rate}`, '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', `${base}.part.mp4`]);
-    const trouble = await page.evaluate(() => window.trouble());
-    if (trouble || !left) throw new Error(`${base} : image incomplète (${trouble}), à refaire`);
     renameSync(`${base}.part.mp4`, `${base}.mp4`);
     console.log(name);
   }
@@ -458,8 +456,10 @@ vec4 q=seen*vec4(cos(a)*cos(b),sin(a)*cos(b),sin(b),0.);o=vec4(textureLod(face,q
     if (frame % 5 === 0) window.gc();
     return bytes;
   };
-  // What the graphics have to complain of: short of memory, they go on without what they could not hold.
-  window.trouble = () => (gl.isContextLost() ? 'perdu' : gl.getError());
+  // Short of memory, the system stops what draws; the browser starts it again by itself, without the walls.
+  let lost = false;
+  renderer.domElement.addEventListener('webglcontextlost', () => { lost = true; });
+  window.trouble = () => lost || gl.isContextLost();
   window.modelsOf = () => models.reduce((sum, { whole: w }) => sum + w.length / 3, 0);
   return poses.length;
 }, { lap, WIDTH, HEIGHT, FPS });
@@ -497,7 +497,9 @@ if (only) {
     const frames = Array.from({ length: Math.min(PIECE, total - k * PIECE) }, (_, i) => k * PIECE + i);
     const left = await keep(frames[0], frames.at(-1));
     const looked = time();
-    await encode(['vflip,scale=out_color_matrix=bt709:out_range=tv', '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '12', '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', `${base}.part.mp4`], frames);
+    await encode(['vflip,scale=out_color_matrix=bt709:out_range=tv', '-c:v', 'libx264', '-threads', '1', '-preset', 'ultrafast', '-crf', '12', '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', `${base}.part.mp4`], frames);
+    const trouble = await page.evaluate(() => window.trouble());
+    if (trouble || !left) throw new Error(`${base} : le dessin a été interrompu, sans doute faute de mémoire. À relancer.`);
     renameSync(`${base}.part.mp4`, `${base}.mp4`);
     console.log(k, Math.round(left), looked, time());
   }

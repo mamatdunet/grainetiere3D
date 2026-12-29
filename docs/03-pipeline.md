@@ -283,7 +283,7 @@ node pipeline/film_360.mjs join <dossier> rebuilt reconstruite-2.mp4
 Filme le modèle de la page (`ColorScene`, qualité haute), pas celui, allégé, du casque : 5760 × 2880, 30 images par seconde, par morceaux d'une seconde. Le centre de l'image est le cap du drone, adouci, et l'horizon reste droit. 5760 points, c'est 16 par degré : le Quest 2 en montre une vingtaine, et ne lit une image aussi large qu'en H.265.
 
 - **Sans carte graphique**, chaque processus calcule une image en 12 à 15 secondes. Pour l'abbaye reconstruite (7 380 images), compter une dizaine d'heures à trois processus (`0/3` à `2/3`).
-- **Mémoire :** environ 3,5 Go par processus. À quatre sur une machine de 16 Go, la mémoire manque et des murs disparaissent : le script refuse alors le morceau et s'arrête. Le relancer reprend où il en était.
+- **Mémoire :** environ 3,5 Go par processus. À trois sur une machine de 16 Go, ne rien lancer d'autre de lourd. Si la mémoire manque, le système tue le processus de dessin, le navigateur le relance sans les murs, et le script refuse le morceau et s'arrête. Le relancer reprend où il en était.
 - **Ce qui ne se voit pas n'est pas dessiné :** toutes les cinq images, un premier regard en petit note les triangles visibles, et seuls ceux-là sont gardés. Comparé au modèle entier sur trois images, l'écart touche moins de 0,01 % des points (`ALL=1` refait la comparaison).
 - **Quelques images seulement :** donner leurs numéros à la fin.
 - **`join`** assemble les morceaux en H.265, 40 Mbit/s au plus, par tronçons de dix secondes ; une reprise garde ceux déjà faits.
