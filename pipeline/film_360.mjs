@@ -4,6 +4,7 @@
 //   cd app && npx vite --port 5199 --strictPort
 //   node pipeline/film_360.mjs http://localhost:5199 <folder> <today|rebuilt> [worker/workers] [frame,frame,…]
 // Writes pieces of one second, skipping those already there; with frames, single pictures to look at. Then:
+// On a computer with a graphics card, far quicker: ANGLE=metal on a Mac, and PLAYWRIGHT=<node_modules/ that holds it>.
 //   node pipeline/film_360.mjs join <folder> <today|rebuilt> <film.mp4> [kilobits per second] [width]
 // Without a graphics card, most of the time would go into what cannot be seen: six times a second, a first look finds out which
 // pieces of the model show, and only those are drawn.
@@ -39,7 +40,7 @@ if (site === 'join') {
   process.exit();
 }
 
-const { chromium } = createRequire('/opt/node22/lib/node_modules/')('playwright');
+const { chromium } = createRequire(process.env.PLAYWRIGHT ?? '/opt/node22/lib/node_modules/')('playwright');
 const [worker, workers] = share.split('/').map(Number);
 mkdirSync(folder, { recursive: true });
 
@@ -63,7 +64,7 @@ const server = createServer(async (request, response) => {
 }).listen(0, '127.0.0.1');
 await new Promise((resolve) => { server.on('listening', resolve); });
 
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--js-flags=--expose-gc'] });
+const browser = await chromium.launch({ args: ['--use-gl=angle', `--use-angle=${process.env.ANGLE ?? 'swiftshader'}`, '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--js-flags=--expose-gc'] });
 const page = await browser.newPage();
 page.setDefaultTimeout(300_000);
 page.on('pageerror', (error) => console.log('ERREUR', error.message.slice(0, 300)));
