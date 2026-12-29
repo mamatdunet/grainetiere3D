@@ -2,16 +2,17 @@
 // much for them. The model, its light, the way and its pace are those of the headset (app/src/headset-scene.js, app/src/vr-rides.js).
 //   cd app && npx vite --port 5199 --strictPort
 //   node pipeline/film_360.mjs http://localhost:5199 <folder> <today|rebuilt> [worker/workers] [frame,frame,…]
-// Writes pieces of two seconds, skipping those already there; with frames, single pictures to look at. Then:
+// Writes pieces of one second, skipping those already there; with frames, single pictures to look at. Then:
 //   node pipeline/film_360.mjs join <folder> <today|rebuilt> <film.webm> [kilobits per second]
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 
 const [, , site, folder, lap, share = '0/1', only] = process.argv;
 // One face of the cube drawn around the drone, then the whole picture.
 const FACE = 1024;
-const [WIDTH, HEIGHT, FPS, PIECE] = [4 * FACE, 2 * FACE, 30, 60];
+const [WIDTH, HEIGHT, FPS, PIECE] = [4 * FACE, 2 * FACE, 30, 30];
 
 if (site === 'join') {
   const [film, rate = '7000'] = [share, only];
@@ -31,19 +32,32 @@ const { chromium } = createRequire('/opt/node22/lib/node_modules/')('playwright'
 const [worker, workers] = share.split('/').map(Number);
 mkdirSync(folder, { recursive: true });
 
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
+// The page sees the site from here, and posts its raw pictures to the same place: nothing keeps them once they are filmed.
+let film = null;
+const server = createServer(async (request, response) => {
+  if (request.url === '/image') {
+    // 33 MB each: straight on to the film, or they would pile up here.
+    for await (const part of request) if (!film.write(part)) await new Promise((resolve) => { film.once('drain', resolve); });
+    response.end();
+    return;
+  }
+  if (request.url === '/vide') {
+    response.setHeader('Content-Type', 'text/html');
+    response.end('<body></body>');
+    return;
+  }
+  const answer = await fetch(site + request.url);
+  response.writeHead(answer.status, { 'Content-Type': answer.headers.get('content-type') ?? 'application/octet-stream' });
+  response.end(Buffer.from(await answer.arrayBuffer()));
+}).listen(0, '127.0.0.1');
+await new Promise((resolve) => { server.on('listening', resolve); });
+
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--js-flags=--expose-gc'] });
 const page = await browser.newPage();
 page.setDefaultTimeout(180_000);
 page.on('pageerror', (error) => console.log('ERREUR', error.message.slice(0, 300)));
 page.on('console', (message) => { if (message.type() === 'error') console.log(message.text().slice(0, 1500)); });
-await page.route('**/vide', (route) => route.fulfill({ contentType: 'text/html', body: '<body></body>' }));
-// The page posts raw pictures there.
-let take = null;
-await page.route('**/image', async (route) => {
-  take(route.request().postDataBuffer());
-  await route.fulfill({ body: '' });
-});
-await page.goto(`${site}/vide`);
+await page.goto(`http://127.0.0.1:${server.address().port}/vide`);
 // The sun is where the page puts it.
 const main = readFileSync(new URL('../app/src/main.js', import.meta.url), 'utf8');
 const sun = [...['ABBEY_LONGITUDE', 'ABBEY_LATITUDE', 'SURVEY_NORTH'].map((name) => main.match(new RegExp(`const ${name} = .*`))[0]),
@@ -90,6 +104,8 @@ void main(){float a=ahead-at.x*3.14159265,b=at.y*1.57079633;vec4 q=seen*vec4(cos
     exposure = exposure === null ? wanted : exposure + (wanted - exposure) * (1 - Math.exp(-5 / FPS));
     return exposure;
   });
+  // Always the same: one for each picture would fill the memory faster than it is tidied.
+  const bytes = new Uint8Array(WIDTH * HEIGHT * 4);
   window.film = async (frame) => {
     const { x, y, z, yaw } = poses[frame];
     head.position.set(x, y, z);
@@ -125,22 +141,21 @@ void main(){float a=ahead-at.x*3.14159265,b=at.y*1.57079633;vec4 q=seen*vec4(cos
       renderer.setRenderTarget(whole);
       renderer.render(flat, head);
     }
-    const bytes = new Uint8Array(WIDTH * HEIGHT * 4);
     renderer.readRenderTargetPixels(whole, 0, 0, WIDTH, HEIGHT, bytes);
+    if (frame % 5 === 0) window.gc();
     return bytes;
   };
   return poses.length;
 }, { rebuilt: lap === 'rebuilt', FACE, WIDTH, HEIGHT, FPS });
 
-const shoot = (frame) => {
-  const got = new Promise((resolve) => { take = resolve; });
-  return page.evaluate(async (n) => { await fetch('/image', { method: 'POST', body: await window.film(n) }); }, frame).then(() => got);
-};
+// As a blob: Playwright would keep a copy of anything else that is posted.
+const shoot = (frame) => page.evaluate(async (n) => { await fetch('/image', { method: 'POST', body: new Blob([await window.film(n)]) }); }, frame);
 const raw = ['-loglevel', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${WIDTH}x${HEIGHT}`, '-r', String(FPS), '-i', '-', '-vf', 'vflip'];
 const encode = async (args, frames) => {
   const ffmpeg = spawn('ffmpeg', [...raw, ...args], { stdio: ['pipe', 'inherit', 'inherit'] });
   const done = new Promise((resolve, reject) => { ffmpeg.on('close', (code) => (code ? reject(new Error(`ffmpeg ${code}`)) : resolve())); });
-  for (const frame of frames) if (!ffmpeg.stdin.write(await shoot(frame))) await new Promise((resolve) => { ffmpeg.stdin.once('drain', resolve); });
+  film = ffmpeg.stdin;
+  for (const frame of frames) await shoot(frame);
   ffmpeg.stdin.end();
   await done;
 };
@@ -151,9 +166,10 @@ else {
     if (existsSync(name)) continue;
     const began = Date.now();
     const frames = Array.from({ length: Math.min(PIECE, total - piece * PIECE) }, (_, i) => piece * PIECE + i);
-    await encode(['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '12', '-pix_fmt', 'yuv420p', `${name}.part.mp4`], frames);
+    await encode(['-c:v', 'libx264', '-preset', 'ultrafast', '-threads', '1', '-crf', '12', '-pix_fmt', 'yuv420p', `${name}.part.mp4`], frames);
     renameSync(`${name}.part.mp4`, name);
     console.log(lap, piece, 'sur', Math.ceil(total / PIECE), ((Date.now() - began) / 1000 / frames.length).toFixed(1), 's par image');
   }
 }
 await browser.close();
+server.close();

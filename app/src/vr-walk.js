@@ -7,7 +7,7 @@ import { fromAxes, mapTurn, MAP_PLACES, placeAt } from './map-places.js';
 import { Steps } from './steps.js';
 import tourPlan from './tour.json';
 import { eased, Panel, Y_UP_TO_Z_UP } from './vr.js';
-import { Flight, Guided } from './vr-rides.js';
+import { Film, Flight, Guided } from './vr-rides.js';
 
 const EYE = 1.6;
 // Metres per second, on foot then in the air, and how much the trigger adds.
@@ -140,19 +140,21 @@ export class HeadsetWalk {
     const { renderer } = this.app;
     const ride = led === 'drone' ? new Flight(this.app, abbey === 'rebuilt') : led === 'guide' ? new Guided(this.app) : null;
     try {
-      await this.open();
+      await this.open(led === 'drone');
     } catch (error) {
       ride?.close();
       throw error;
     }
-    if (abbey !== this.abbey) {
+    const seen = led === 'drone' ? `film-${abbey}` : abbey;
+    this.abbey = abbey;
+    if (seen !== this.seen) {
       const old = this.model;
       if (old) {
         old.scene.remove(this.rig);
         this.cleared = old.free().catch((error) => console.error(error));
       }
-      this.model = new HeadsetScene(renderer, this.app.suns, abbey === 'rebuilt');
-      this.abbey = abbey;
+      this.model = led === 'drone' ? new Film(abbey, this.app.films) : new HeadsetScene(renderer, this.app.suns, abbey === 'rebuilt');
+      this.seen = seen;
       this.stops = stopsOf(abbey);
     }
     this.ride = ride;
@@ -161,13 +163,15 @@ export class HeadsetWalk {
     this.fetch();
   }
 
-  async open() {
+  // A film is all in the distance: it can do with more pixels, as nothing else has to be drawn.
+  async open(film) {
     const { renderer } = this.app;
     const session = await navigator.xr.requestSession('immersive-vr');
     this.session = session;
     this.sounds ??= new Steps();
     renderer.xr.enabled = true;
     renderer.xr.setReferenceSpaceType('local');
+    renderer.xr.setFramebufferScaleFactor(film ? 1.25 : 1);
     renderer.setAnimationLoop((now) => { if (this.active) this.frame(now); });
     // The page draws points and does without smooth edges; walls cannot, and the chip of a headset does it for next to nothing.
     const usual = renderer.setRenderTargetTextures;
@@ -185,7 +189,7 @@ export class HeadsetWalk {
       session.end().catch(() => {});
       throw error;
     }
-    renderer.xr.setFoveation(1);
+    renderer.xr.setFoveation(film ? 0 : 1);
     renderer.autoClear = true;
     this.ready = false;
     this.failed = false;
@@ -216,6 +220,7 @@ export class HeadsetWalk {
       model.adapting = this.ride?.adapting ?? 1.6;
       this.floor = model.floors[0];
       model.loadPeople();
+      this.ride?.through?.(model);
       if (this.ride) this.board();
       else this.arrive([...START.at], Math.atan2(START.to[1] - START.at[1], START.to[0] - START.at[0]));
       this.ready = true;
@@ -236,7 +241,7 @@ export class HeadsetWalk {
     this.active = false;
     this.session = null;
     this.ride?.close();
-    this.app.onLeave(this.abbey, this.ready ? { position: this.eye(new THREE.Vector3()), yaw: this.headYaw() } : null);
+    this.app.onLeave(this.abbey, this.ready ? this.ride?.spot?.() ?? { position: this.eye(new THREE.Vector3()), yaw: this.headYaw() } : null);
     this.ride = null;
   }
 
@@ -499,7 +504,7 @@ export class HeadsetWalk {
       this.panel.hide();
       return;
     }
-    const place = this.ride?.stop ?? this.here();
+    const place = this.ride ? this.ride.stop : this.here();
     const [title, , ...told] = place ? this.app.textOf(place, this.abbey) : [this.ride?.where?.() ?? 'Autour de l’abbaye'];
     const [note, lines] = NOTES[this.abbey];
     this.show('story', title, this.abbey === 'today' && told.length ? told : [note, ...lines], STORY_TIME);
@@ -522,8 +527,8 @@ export class HeadsetWalk {
     this.lookedAt = now;
     const here = this.here();
     // Twice in a row, so that walking along a wall does not make the name flicker.
-    if (here && here === this.seen && here !== this.place && !['note', 'story'].includes(this.panel.kind)) this.name(here);
-    this.seen = here;
+    if (here && here === this.glimpsed && here !== this.place && !['note', 'story'].includes(this.panel.kind)) this.name(here);
+    this.glimpsed = here;
   }
 
   // What is on its way, or what went wrong.
@@ -570,9 +575,14 @@ export class HeadsetWalk {
         else if (!this.ride) this.show('note', NOTES[this.abbey][0], [...NOTES[this.abbey][1], 'Bouton Y : les commandes des manettes.'], NOTE_TIME);
       }
       if (!this.ride) this.watchPlace(now);
-      this.model.settle(now, dt, this.head, this.arrived, this.ride?.soon() ?? null);
+      this.model.settle(now, dt, this.head, this.arrived, this.ride?.soon?.() ?? null);
       this.arrived = false;
       this.keepUp(now);
+      // The film waits for the network.
+      const late = Boolean(this.ride?.late);
+      if (!late) this.lateFrom = now;
+      if (now - this.lateFrom > 1500 && !this.panel.kind) this.show('late', 'Un instant…', ['Le film arrive.'], Infinity);
+      else if (!late && this.panel.kind === 'late') this.panel.hide();
     }
     renderer.render(this.model.scene, this.head);
     this.drawn = true;

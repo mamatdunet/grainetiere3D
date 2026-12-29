@@ -10,7 +10,7 @@ Toutes les consignes écrites par le responsable du projet, dans l’ordre et mo
 
 Aucun mot de passe ni aucune clé ne figurait dans ces messages. Le recueil commence le 22 décembre 2026 : les demandes précédentes ont été faites dans d’autres conversations et n’y sont pas.
 
-Il y a 81 demandes et 44 feux verts. L’IA ne met rien en ligne sans feu vert.
+Il y a 83 demandes et 44 feux verts. L’IA ne met rien en ligne sans feu vert.
 
 ## 22 décembre 2026
 
@@ -585,3 +585,21 @@ Il y a 81 demandes et 44 feux verts. L’IA ne met rien en ligne sans feu vert.
 > de mémoire, je t'avais demandé de développer une version pour oculus quest 2. Est-ce que tu peux le faire ? Notamment pour l'exploration de la reconstruction que j'aimerais voir dans le casque.
 
 - Feu vert, pour mettre la demande 81 en ligne : « Oui »
+
+### 82
+
+> La rotation avec le joystick droit est un peu abrupte, il faudrait que ça soit fluide plutôt.
+>
+> Le mode visite reconstruite fonctionne bien. Il faudrait toujours laisser en bas droite ou à gauche  un petit symbole du bouton permettant d'ouvrir/fermer une fenêtre explicative des boutons
+>
+> Le mode visite exploratoire "aujourd'hui" en réalité virtuelle doit être transformé de la même façon que le mode visite reconstruite qui vient d'être fait.
+>
+> Les modes drones devraient être proposés sur casque en réalité virtuelle en version 360 degrés mais en vidéo précalculée je pense, sinon ça lague complètement.
+>
+> Le mode visite guidée tout court doit si possible pouvoir être proposé sur casque en réalité virtuelle en plein écran à condition que ça ne lague pas trop. Sinon, le masquer en réalité virtuelle.
+>
+> D'ailleurs, en réalité virtuelle je ne conseille d'afficher que les boutons de menus des choses qui marchent, quitte à proposer un bouton d'accès au menu complet aux risques et périls de l'utilisateur.
+
+### 83
+
+> Pour les drones, ça lague dur aujourd'hui. À mon avis, l'export vidéo 360 est la meilleure solution

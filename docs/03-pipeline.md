@@ -25,6 +25,8 @@ Vue d'ensemble :
 | `fly_drone.py` | Calcule le vol en drone, sans toucher les murs | Local, Node | `drone.json` |
 | `make_flight_sound.py` | Musique du vol en drone | Local | `flight/` |
 | `film_drone.mjs`, `edit_film.py` | Filment le vol image par image, puis le montent avec le son | Local, Node, Playwright, ffmpeg | Deux films, hors du dépôt |
+| `headset_model.mjs` | Allège les deux abbayes pour le casque, couleurs et lumière calculées d'avance | Local, Node | `color/casque.bin`, `casque-aujourdhui.bin` et leurs `.json` |
+| `film_360.mjs` | Filme les deux vols tout autour du drone, pour le casque | Local, Node, Playwright, ffmpeg | Deux vidéos, sur le Blob (`vols/`) |
 | `split_church.mjs` | Range l'abbaye reconstituée par bâtiment et ajoute un muret entre le sol des galeries et le terrain actuel, une fois à chaque nouvel export | Local | `color/eglise.bin`, `eglise.json` |
 | `add_rebuilt.mjs` | Ajoute à l'abbaye reconstituée ce que bâtit `walls/` : aile ouest, angle des galeries, toit de Saint-Benoît, chambre des cloches, aménagement ancien des deux salles ; après `split_church.mjs` | Local | `color/eglise.bin`, `eglise.json` |
 | `life/` | Fabrique les habitants de l'abbaye reconstituée. Voir [`life/README.md`](../pipeline/life/README.md) | Local | `color/gens.bin`, `gens.json`, `peaux.webp` |
@@ -258,6 +260,27 @@ python pipeline/edit_film.py <dossier> today film.mp4
 `film_drone.mjs` ouvre le site construit et refait chaque image du vol en 1080p, 25 par seconde. C'est le modèle et la lumière du site, avec ce qu'une page n'a pas le temps de calculer : quatre fois plus de feuilles, plus d'herbe, le flou de mouvement, l'ombre au creux des murs, la lumière dans la poussière, l'éblouissement des fenêtres, l'objectif et le grain. Compter plusieurs heures sans carte graphique : `0/3`, `1/3` et `2/3` se partagent le travail, et une reprise saute les morceaux déjà faits. Avec des secondes à la fin (`today 0/1 3,14`), il ne fait que ces images, pour voir. Il retouche les shaders du site au passage, et s'arrête s'il ne les reconnaît plus.
 
 `edit_film.py` assemble les morceaux, ajoute le titre et fabrique le son. Le film de l'abbaye reconstituée porte tout du long la mention « Reconstitution : interprétation ». `ECHOES` dit quand le drone est sous un toit : à revoir si le trajet change. Les films ne sont pas dans le dépôt.
+
+### Le modèle du casque : `headset_model.mjs`
+
+```bash
+node --max-old-space-size=8000 pipeline/headset_model.mjs
+node --max-old-space-size=8000 pipeline/headset_model.mjs aujourdhui
+```
+
+Environ une minute chacun. Le relevé d'aujourd'hui est livré en dalles posées bord à bord : leurs bords mitoyens (`seams`) ne bougent pas, sinon des fissures noires s'ouvrent dans les murs.
+
+### Les vols du casque, tout autour : `film_360.mjs`
+
+```bash
+cd app && npx vite --port 5199
+node pipeline/film_360.mjs http://localhost:5199 <dossier> today 0/4
+node pipeline/film_360.mjs join <dossier> today aujourdhui.webm
+```
+
+Filme le modèle du casque en 4096 × 2048, 30 images par seconde, par morceaux d'une seconde. Le centre de l'image est le cap du drone, adouci, et l'horizon reste droit. Sans carte graphique, compter environ 1 h 20 pour aujourd'hui et 2 h 50 pour l'abbaye reconstruite, à quatre processus (`0/4` à `3/4`) ; une reprise saute les morceaux déjà faits. Avec des numéros d'image à la fin, il ne fait que ces images. `join` assemble les morceaux en VP9 à 7 Mbit/s. À refaire si le trajet, le modèle du casque ou l'allure du vol (`vr-rides.js`) change : les sons suivent l'image par le calcul, pas par le film.
+
+Pour essayer en local, ranger les films dans `data/out/vols/`, puis relancer Vite. En ligne : `abbaye/vols/aujourdhui.webm` et `abbaye/vols/reconstruite.webm`, sur le Blob public.
 
 ### Gros plans du relevé : `shoot_cloud.py`
 

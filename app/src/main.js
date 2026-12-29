@@ -82,6 +82,8 @@ const chosenPlaces = options.get('lieux')?.split(',');
 // (addresses come out as /api/prive?path=/chambres/…).
 const isAdmin = location.pathname.replace(/\/+$/, '') === '/admin';
 const PRIVATE_DATA = '/api/prive?path=';
+// The films of the flights, for the headset (pipeline/film_360.mjs): beside the points, or in data/out while working.
+const FILM_BASE = import.meta.env.DEV ? '' : baseUrl;
 
 const canvas = document.getElementById('view');
 const stats = document.getElementById('stats');
@@ -3647,7 +3649,7 @@ async function setupHeadset() {
     enterHeadset();
   });
   if (!colorAvailable) return;
-  const { HeadsetWalk } = await import('./vr-walk.js');
+  const [{ HeadsetWalk }, { FILMS }] = await Promise.all([import('./vr-walk.js'), import('./vr-rides.js')]);
   headsetWalk = new HeadsetWalk({
     renderer,
     music,
@@ -3656,8 +3658,13 @@ async function setupHeadset() {
     // Its title, what it was, then a few words.
     textOf: ({ id, title }) => { const place = placeTexts.places[id]; return [title ?? place.title, place.role, place.short]; },
     onLeave: leftWalk,
+    films: FILM_BASE,
   });
-  for (const button of document.querySelectorAll('.worn')) button.hidden = false;
+  for (const button of document.querySelectorAll('.worn')) {
+    if (button.dataset.led !== 'drone') button.hidden = false;
+    // A flight is a film, too heavy to come with the page: offered once it is known to be there.
+    else fetch(`${FILM_BASE}/${FILMS[button.dataset.abbey]}`, { method: 'HEAD' }).then((answer) => { button.hidden = !answer.ok || !answer.headers.get('content-type')?.startsWith('video/'); }, () => {});
+  }
   for (const button of document.querySelectorAll('#menu .worn')) button.addEventListener('click', () => {
     showMenu(false);
     enterWalk(button.dataset);

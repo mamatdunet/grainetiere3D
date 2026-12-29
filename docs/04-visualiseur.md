@@ -16,7 +16,7 @@ Le code tient dans ces fichiers :
 | [`app/src/monk.js`](../app/src/monk.js), `dialogues.json` | 708 | Marche d'un moine dans l'abbaye reconstituée, conversations avec les habitants |
 | [`app/src/drone.js`](../app/src/drone.js) | 184 | Vol simulé en drone : position à chaque instant, bruit des moteurs, cloche, musique |
 | [`app/src/vr.js`](../app/src/vr.js) | 558 | Dans le casque : la visite guidée, en points |
-| [`app/src/vr-walk.js`](../app/src/vr-walk.js), `headset-scene.js` | 412 + 452 | Dans le casque : promenade dans l'abbaye reconstruite |
+| [`app/src/vr-walk.js`](../app/src/vr-walk.js), `vr-rides.js`, `headset-scene.js` | 591 + 362 + 489 | Dans le casque : exploration, visite guidée et vols |
 | [`app/src/gpu.js`](../app/src/gpu.js) | 42 | Envoi à la carte graphique, sans copie gardée dans la page |
 | [`app/historique.html`](../app/historique.html), `historique.css`, `historique.js` | 362 | Page « Historique », à `/historique` : les versions du site, date par date. Images dans `app/src/history/`, prises dans chaque version reconstruite depuis Git. La section `#atelier` montre les images de travail (`atelier-*.webp`) |
 | [`app/index.html`](../app/index.html), [`style.css`](../app/src/style.css) | 240 + 753 | Interface |
@@ -262,7 +262,7 @@ Si le navigateur refuse son espace de stockage (navigation privée, cache abîm�
 
 ### Accueil
 
-Deux colonnes, une par abbaye : « L’abbaye d’aujourd’hui » (visite guidée, vol en drone, exploration libre) et, en bleu, « L’abbaye reconstruite » (dans la peau d’un moine, vol en drone, exploration libre). Un clic suffit. La visite guidée démarre en couleurs, avec la voix et sans musique. Le reste se règle ensuite dans le menu. Ce clic sert aussi à autoriser le son, ce que les navigateurs exigent. Avec un casque, chaque colonne a un bouton de plus, « Dans le casque » : la visite guidée d'un côté, une promenade dans l'abbaye reconstruite de l'autre.
+Deux colonnes, une par abbaye : « L’abbaye d’aujourd’hui » (visite guidée, vol en drone, exploration libre) et, en bleu, « L’abbaye reconstruite » (dans la peau d’un moine, vol en drone, exploration libre). Un clic suffit. La visite guidée démarre en couleurs, avec la voix et sans musique. Le reste se règle ensuite dans le menu. Ce clic sert aussi à autoriser le son, ce que les navigateurs exigent. Avec un casque, chaque colonne a aussi ses boutons « Dans le casque » (voir plus bas).
 
 La visite guidée attend les couleurs 10 s au plus (`COLOR_HEAD_START`), pour que le vol d'ouverture se fasse en couleurs. Un visiteur qui se déplace entre-temps n'est pas interrompu.
 
@@ -373,7 +373,7 @@ Lecture dans un ordre aléatoire, à la suite. Le volume passe par un `GainNode`
 
 Un second modèle, en triangles, remplace les points par défaut. Le bouton « En couleurs », dans la barre et dans le menu, ramène aux points, et ce choix est retenu. Il partage le repère du relevé : le parcours, la voix et le plan ne changent pas.
 
-- **Où :** les 15 lieux de `COLOR_PLACES` ([`color-files.js`](../app/src/color-files.js)), la vue d'ensemble et les salles de `COLOR_ROOMS` : la boutique, la salle Saint-Benoît, la salle capitulaire, le réfectoire des moines et les trois niveaux de la tour de l'abbé. Ailleurs, le modèle est sombre et troué, et la visite revient aux points. La visite guidée dans le casque et l'outil de nettoyage gardent toujours les points.
+- **Où :** les 15 lieux de `COLOR_PLACES` ([`color-files.js`](../app/src/color-files.js)), la vue d'ensemble et les salles de `COLOR_ROOMS` : la boutique, la salle Saint-Benoît, la salle capitulaire, le réfectoire des moines et les trois niveaux de la tour de l'abbé. Ailleurs, le modèle est sombre et troué, et la visite revient aux points. L'outil de nettoyage et l'ancienne visite en points du casque gardent toujours les points.
 - **Salles ouvertes** (salle Saint-Benoît, boutique, salle capitulaire, passage aux champs, tour) : leur modèle, habillé avec des photos, prend place dans le grand (`openRoom`), qui s'efface dans les `creux` donnés par `salles.json` (seize au plus, `MAX_HOLES`). On les voit donc aussi depuis le cloître, par les portes ouvertes, et en drone. Leur mobilier, comme l'entrée de la boutique, est un modèle à part (`avec` dans `salles.json`), ajouté juste après la salle. Leurs couleurs sont remises à la lumière de l'instant par `ROOM_FRAGMENT`. La boutique s'efface quand le grand réfectoire reconstitué, qui occupe la même place, est debout. Une salle ouverte dont les fichiers manquent reste en points. Ce qui porte `aujourdhui` dans `salles.json` (la salle Saint-Benoît et le mobilier de la salle capitulaire) s’efface dans l’abbaye reconstruite (`isOfToday`), où un aménagement ancien le remplace ; `creuxAncien` dit alors ce que le grand modèle doit y perdre, et `nu`, les endroits des murs où la pierre recouvre icônes et tableaux.
 - **Salles fermées** : une salle sans `creux` s'affiche seule, sans éclairage calculé. Il n'y en a plus, mais le code le permet encore.
 - **Murs droits :** les façades sont des plans calés sur le laser, habillés d'une image de leurs vraies pierres, `murs.jpg` (une vignette par mur, `murs` dans `scene.json`, réduite de moitié sur écran tactile). Les autres pierres prennent `pierre.jpg`, un échantillon répété. Matières : à partir de 10, le numéro du mur ; 8 et 9, le bois et la pierre taillée des portes, qui restent dans les `creux`.
@@ -424,29 +424,41 @@ L'église, les galeries sud, est et nord du cloître, le grand réfectoire et l'
 - **Quand :** pendant les plans marqués `church` du cloître, du grand réfectoire, de la nef et de la croisée, que le visiteur ait pris la main ou non. Elle disparaît quand la voix raconte les démolitions. Hors de la visite, on y va par « Se rendre à », groupe bleu : elle reste debout jusqu'au choix suivant ou au départ de la visite. La mention `#church-note` (`REBUILT_NOTES`) reste affichée tant qu'elle est debout, et la voix le dit aussi.
 - **Ce qui s'efface d'aujourd'hui :** au-delà du masque, des zones écrites dans les shaders : `ouest` (l'aile ouest), `angle` (la cuisine et buanderie moderne, avec les galeries), `combles` (le toit bas de Saint-Benoît) et `haut` (les toits des deux tours et de l'aile est), seulement quand tout est debout. `recule` y décale de 38 m les arbres qui cachent la façade ouest, et retire ceux qui cachent le réfectoire quand tout est debout. `gone`, `corner`, `roofs` et `heights`, dans `fly_drone.py`, répètent ces zones : les changer ensemble.
 - **Comment :** `watchChurch`, dans `main.js`, appelle `raiseChurch`. Un masque retire les ruines, les feuillages et l'herbe qu'elle recouvre, et les ombres sont recalculées.
-- **Où elle manque :** dans le relevé laser, un message la signale. Dans la visite guidée au casque, qui n'a pas les couleurs, la voix en parle sans la montrer.
+- **Où elle manque :** dans le relevé laser, un message la signale. Dans la visite guidée au casque, qui montre l'abbaye d'aujourd'hui, la voix en parle sans la montrer.
 - **Lumière :** `roomAt` dit dans quelle pièce est la caméra, et `CHURCH_EXPOSURE` règle l'exposition.
 - **Chargement :** 9,7 Mo après les salles, puis 3,2 Mo pour les habitants. Sur téléphone, seulement quand on va les voir.
 
-### L'abbaye reconstruite dans le casque : `vr-walk.js`, `headset-scene.js`
+### Dans le casque : `vr-walk.js`, `vr-rides.js`, `headset-scene.js`
 
-Faite pour un Oculus Quest 2, depuis le navigateur du casque. On marche à hauteur d'yeux ou on vole ; les murs et les habitants arrêtent le marcheur.
+Fait pour un Oculus Quest 2, depuis le navigateur du casque. Trois façons de visiter :
 
-| Manette | Effet |
-| --- | --- |
-| Stick gauche | Marcher vers où l'on regarde ; avec la gâchette, plus vite |
-| Stick droit, à gauche ou à droite | Tourner de 30° d'un coup : c'est ce qui donne le moins le vertige |
-| Stick droit, vers le haut puis vers le bas | S'envoler, redescendre |
-| A, B | Lieu suivant, lieu précédent (`ROUND`) |
-| X, Y | Où suis-je ; rappel des commandes |
-| Clic du stick droit | Musique |
+| Bouton | Abbaye | Ce que c'est |
+| --- | --- | --- |
+| Visite guidée | Aujourd'hui | La voix emmène de lieu en lieu, environ 22 minutes (`Guided`) |
+| Vol en drone | Les deux | Une vidéo tout autour de soi, calculée d'avance (`Flight`, `Film`) : 1 min 52 et 4 min 06 |
+| Exploration libre | Les deux | On marche à hauteur d'yeux ou on vole ; les murs arrêtent le marcheur, les habitants aussi |
 
-- **Un modèle à part :** celui de la page a 4 millions de triangles, trop pour un casque qui dessine deux images 72 fois par seconde. `casque.bin` (14 Mo) en garde 480 000 de près et 259 000 de loin, avec les couleurs et la lumière déjà calculées. Il n'est chargé qu'en entrant dans le casque.
-- **Le refaire :** `node --max-old-space-size=12000 pipeline/headset_model.mjs`, après tout changement des fichiers de `app/src/color/` ou des masques de `color-shaders.js`. Environ une minute.
+| Manette | En exploration | En visite guidée et en vol |
+| --- | --- | --- |
+| Stick gauche | Marcher vers où l'on regarde ; avec la gâchette, plus vite | |
+| Stick droit, à gauche ou à droite | Tourner en continu, d'autant plus vite qu'on pousse (`TURNING`, 90° par seconde au plus) | Pareil |
+| Stick droit, vers le haut puis vers le bas | S'envoler, redescendre | |
+| Gâchette | Aller plus vite | Pause, reprise |
+| A, B | Lieu suivant, lieu précédent (`ROUND`) | Lieu suivant ou précédent ; en vol, 10 secondes plus loin ou en arrière |
+| X | Où suis-je ? | Pareil |
+| Y | Ouvrir ou fermer l'aide des boutons | Pareil |
+| Clic du stick droit | Musique | Son |
+
+- **L'aide :** une pastille « Y aide » reste en bas à droite du regard (`Badge`). La fenêtre qu'elle ouvre reste jusqu'au prochain appui.
+- **Le menu :** dans le navigateur d'un casque (`WORN_BROWSER`), l'accueil et le menu ne montrent que ces boutons. « Menu complet : non prévu pour le casque, peut ralentir » rend le reste, dont l'ancienne visite en points (`vr.js`).
+- **Deux modèles à part :** celui de la page est trop lourd pour un casque qui dessine deux images 72 fois par seconde. `casque.bin` (abbaye reconstruite) et `casque-aujourdhui.bin` ont les couleurs et la lumière déjà calculées. Un seul est chargé à la fois, en entrant dans le casque.
+- **Les refaire :** voir [Le pipeline](03-pipeline.md), après tout changement des fichiers de `app/src/color/` ou des masques de `color-shaders.js`.
 - **De près, de loin :** le modèle est coupé en carrés de 13 m. Chacun est allégé seul, sans toucher à ses bords : sinon des trous s'ouvrent entre un carré proche et un carré lointain.
+- **Les étages :** aujourd'hui, le plan des sols a trois niveaux (`STOREYS`), pour monter dans les tours et à l'étage de la galerie.
 - **Si le casque peine :** sous 80 % des images attendues pendant 5 secondes, `spare` retire dans l'ordre l'herbe, des feuilles, des arbres, des détails, puis des habitants.
-- **Dit clairement :** un panneau rappelle à l'entrée, et sur le bouton X, que c'est une interprétation.
-- **Non vérifié :** la fluidité et le confort sur un vrai Quest 2. Les essais viennent d'un casque simulé.
+- **Les vols :** les dessiner en direct ralentissait trop le casque. Les films ne sont pas dans le dépôt : ils sont sur le Blob, à côté des points, dans `vols/`. Leurs boutons n'apparaissent que si le film y est. Musique, moteurs et cloche viennent de la page et suivent l'heure du film. Le film n'est pas en relief : les deux yeux voient la même image.
+- **Dit clairement :** un panneau rappelle à l'entrée de l'abbaye reconstruite, et sur le bouton X, que c'est une interprétation.
+- **Vérifié sur un vrai Quest 2 :** l'exploration de l'abbaye reconstruite, par le responsable du projet. Le reste n'a été essayé que dans un casque simulé.
 - **Absent :** les conversations avec les habitants (voir le moine).
 
 ### Le vol en drone : `drone.js`

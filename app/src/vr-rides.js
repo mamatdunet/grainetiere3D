@@ -1,5 +1,5 @@
 // What carries the visitor along in a headset: the flights of the drone and the guided visit, along the ways that the page follows
-// (drone.json, tour.json), through the same light models as the walk (see vr-walk.js). The body feels none of it: the horizon stays level,
+// (drone.json, tour.json). The guide goes through the same light model as the walk (see vr-walk.js); the flights are films, all around. The body feels none of it: the horizon stays level,
 // turns are spread out and the fastest passages slowed down. The visitor looks wherever they like.
 import * as THREE from 'three';
 import { along, bellAt, CLIMB, climbAt, lengthOf, Motors, nameAt, poseAt, Score } from './drone.js';
@@ -11,6 +11,8 @@ const SPREAD = 1.6;
 // No faster than this in a headset, in metres then in radians per second.
 const GENTLE = { speed: 7, turn: THREE.MathUtils.degToRad(45) };
 const SKIP = 10;
+// The music of the flight, in seconds.
+const MUSIC_LASTS = 238;
 const CLIMBING = 0.6;
 // A place is walked into when it begins near where the last one ended, otherwise the eyes shut on the way.
 const NEARBY = 1.5;
@@ -53,9 +55,114 @@ function paces(keys, yaws, rate) {
   return lowest.map((_, i) => { const near = around(lowest, i); return near.reduce((sum, value) => sum + value, 0) / near.length; });
 }
 
+// The way of a lap at that pace, picture by picture.
+class Lap {
+  constructor(lap) {
+    const keys = laps[lap];
+    this.lap = lap;
+    this.yaws = softened(keys.map((key) => key[3]), laps.rate);
+    this.paces = paces(keys, this.yaws, laps.rate);
+    this.length = lengthOf(lap);
+    Object.assign(this, { time: 0, climb: 0, ended: false });
+  }
+
+  step(dt) {
+    if (this.time < this.length) this.time = Math.min(this.time + dt * valueAt(this.paces, this.time * laps.rate), this.length);
+    else this.climb += dt;
+    this.ended = this.climb >= CLIMB / CLIMBING;
+    const climbing = this.climb > 0;
+    const pose = climbing ? climbAt(this.lap, this.climb * CLIMBING) : poseAt(this.lap, this.time);
+    let yaw = valueAt(this.yaws, this.time * laps.rate);
+    if (climbing) yaw += between(yaw, pose[3]) * THREE.MathUtils.smootherstep(this.climb * CLIMBING, 0, CLIMB);
+    return { x: pose[0], y: pose[1], z: pose[2], yaw };
+  }
+}
+
+// Every picture of the film of a flight (see pipeline/film_360.mjs): where the drone is in its lap, where it stands and what it faces.
+export function filmOf(lap, fps) {
+  const way = new Lap(lap);
+  const pictures = [];
+  for (let dt = 0; !way.ended; dt = 1 / fps) {
+    const pose = way.step(dt);
+    pictures.push({ ...pose, time: way.time, climb: way.climb });
+  }
+  return pictures;
+}
+
+// The film, all around: too much to draw as it goes for a headset, it was drawn ahead. It stands in for a model (see headset-scene.js).
+export const FILMS = { today: 'vols/aujourdhui.webm', rebuilt: 'vols/reconstruite.webm' };
+const PICTURES = 30;
+// Seconds of film to be there before it starts.
+const AHEAD = 6;
+export class Film {
+  floors = [];
+  scene = new THREE.Scene();
+  exposure = 1;
+  spared = 0;
+
+  constructor(lap, base) {
+    this.file = `${base}/${FILMS[lap]}`;
+    this.video = Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto', crossOrigin: 'anonymous' });
+    const texture = new THREE.VideoTexture(this.video);
+    texture.generateMipmaps = false;
+    texture.minFilter = texture.magFilter = THREE.LinearFilter;
+    // At no distance: both eyes see the same, whichever way the head leans.
+    this.ball = new THREE.Mesh(new THREE.IcosahedronGeometry(10, 2), new THREE.ShaderMaterial({
+      uniforms: { film: { value: texture } },
+      side: THREE.BackSide,
+      depthTest: false,
+      depthWrite: false,
+      vertexShader: 'varying vec3 way;void main(){way=position;gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);}',
+      fragmentShader: 'varying vec3 way;uniform sampler2D film;void main(){vec3 d=normalize(way);gl_FragColor=vec4(texture2D(film,vec2(.5-atan(d.y,d.x)/6.2831853,.5+asin(clamp(d.z,-1.,1.))/3.1415927)).rgb,1.);}',
+    }));
+    this.ball.frustumCulled = false;
+    this.scene.add(this.ball);
+  }
+
+  get buffered() {
+    const { buffered, currentTime, duration } = this.video;
+    for (let i = 0; i < buffered.length; i++) if (buffered.start(i) <= currentTime + 0.1 && buffered.end(i) > currentTime) return Math.min((buffered.end(i) - currentTime) / Math.min(AHEAD, duration - currentTime - 0.1), 1);
+    return 0;
+  }
+
+  get progress() { return this.buffered; }
+
+  load() {
+    this.failed = false;
+    this.loading ??= new Promise((resolve) => {
+      const { video } = this;
+      const wait = setInterval(() => {
+        if (this.gone || this.failed) this.loading = null;
+        else if (!(video.readyState >= 3 && this.buffered >= 1)) return;
+        clearInterval(wait);
+        resolve();
+      }, 100);
+      video.onerror = () => { if (!this.gone) this.failed = true; };
+      video.src = this.file;
+      video.load();
+    });
+    return this.loading;
+  }
+
+  loadPeople() { /* they are in the film */ }
+
+  settle() { /* nothing to choose */ }
+
+  spare() { return false; }
+
+  async free() {
+    this.gone = true;
+    this.video.pause();
+    this.video.removeAttribute('src');
+    this.video.load();
+    this.ball.geometry.dispose();
+    this.ball.material.uniforms.film.value.dispose();
+    this.ball.material.dispose();
+  }
+}
+
 export class Flight {
   title = 'Vol en drone';
-  adapting = 5;
   help = [
     'Tournez la tête : vous voyez tout autour de vous',
     'Gâchette : pause ou reprise',
@@ -67,17 +174,12 @@ export class Flight {
   ];
 
   // From the click itself, or browsers would refuse the sound.
-  // silent: only for the way it follows.
-  constructor(app, rebuilt, silent = false) {
+  constructor(app, rebuilt) {
     this.app = app;
     this.lap = rebuilt ? 'rebuilt' : 'today';
-    const keys = laps[this.lap];
-    this.yaws = softened(keys.map((key) => key[3]), laps.rate);
-    this.paces = paces(keys, this.yaws, laps.rate);
-    this.length = lengthOf(this.lap);
-    this.loud = !silent;
-    this.restart();
-    if (silent) return;
+    this.pictures = filmOf(this.lap, PICTURES);
+    this.loud = true;
+    Object.assign(this, { held: false, ended: false, moved: true, strokes: 0, speed: 0 });
     try {
       this.motors = new Motors();
       this.score = new Score(this.motors.ctx, app.music.volume);
@@ -85,74 +187,73 @@ export class Flight {
     // The flight has a music of its own.
     this.musicWas = app.music.playing;
     if (this.musicWas) app.music.pause();
-    this.restart();
   }
 
-  // Real seconds from there to the end, slowed down as it is.
-  left() {
-    let left = 0;
-    for (let i = Math.floor(this.time * laps.rate); i < this.paces.length - 1; i++) left += 1 / (laps.rate * this.paces[i]);
-    return left + CLIMB / CLIMBING - this.climb;
+  // What it is watched through, once in the headset.
+  through(film) {
+    this.video = film.video;
+    this.video.currentTime = 0;
   }
 
-  restart() {
-    Object.assign(this, { time: 0, climb: 0, held: false, ended: false, moved: true, strokes: 0, speed: 0 });
+  seek(seconds) {
+    this.video.currentTime = seconds;
+    Object.assign(this, { held: false, ended: false, moved: true });
   }
 
-  // At the end, the same button starts it again. Returns whether the eyes must shut on the way.
+  // At the end, the same button starts it again. Returns what to do with the eyes shut, if anything.
   press() {
-    if (!this.ended) {
-      this.held = !this.held;
-      return null;
-    }
-    return () => this.restart();
+    if (this.ended) return () => this.seek(0);
+    this.held = !this.held;
+    return null;
   }
 
   skip(way) {
-    const to = THREE.MathUtils.clamp(this.time + way * SKIP, 0, this.length - 1);
-    return () => Object.assign(this, { time: to, climb: 0, held: false, ended: false, moved: true });
+    const { currentTime, duration } = this.video;
+    return () => this.seek(THREE.MathUtils.clamp(currentTime + way * SKIP, 0, duration - 2));
   }
 
   mute() {
     this.loud = !this.loud;
   }
 
-  // awake: whether the visitor sees it. Returns where the eyes are and the way they face.
-  step(dt, awake) {
-    const moving = awake && !this.held && !this.ended;
-    if (moving) {
-      if (this.time < this.length) this.time = Math.min(this.time + dt * valueAt(this.paces, this.time * laps.rate), this.length);
-      else this.climb += dt;
-      if (this.climb >= CLIMB / CLIMBING) this.ended = this.justEnded = true;
-    }
-    const climbing = this.climb > 0;
-    const pose = climbing ? climbAt(this.lap, this.climb * CLIMBING) : poseAt(this.lap, this.time);
-    const [x, y, z] = pose;
-    let yaw = valueAt(this.yaws, this.time * laps.rate);
-    if (climbing) yaw += between(yaw, pose[3]) * THREE.MathUtils.smootherstep(this.climb * CLIMBING, 0, CLIMB);
-    const before = this.at ?? [x, y, z];
-    this.at = [x, y, z];
-    const gone = moving && !this.moved && dt > 0 ? Math.min(Math.hypot(x - before[0], y - before[1], z - before[2]) / dt, 20) : 0;
-    this.speed += (gone - this.speed) * Math.min(6 * dt, 1);
-    const left = this.left();
-    this.score?.follow(this.lap, this.time + this.climb, this.loud && moving && left <= 238, this.moved, left);
-    this.moved = false;
-    this.motors?.follow(this.speed, 0.15, this.loud && moving);
-    const { strokes } = bellAt(this.lap, this.time);
-    this.motors?.hearBell(x, y, z, this.loud && moving);
-    if (moving && strokes === this.strokes + 1) this.motors?.strike(strokes < 2 ? 0.6 : 1);
-    this.strokes = strokes;
-    return { x, y, z, yaw };
+  get picture() {
+    return this.pictures[Math.min(Math.round((this.video?.currentTime ?? 0) * PICTURES), this.pictures.length - 1)];
   }
 
-  // Where it will be shortly, for the rooms to be there in time.
-  soon() {
-    const [x, y, z] = poseAt(this.lap, this.time + 4);
-    return { x, y, z };
+  // awake: whether the visitor sees it. The film turns with the drone: the eyes stay where they are.
+  step(dt, awake) {
+    const { video } = this;
+    if (awake && video.ended && !this.ended) this.ended = this.justEnded = true;
+    const wanted = awake && !this.held && !this.ended;
+    if (wanted && video.paused) video.play().catch((error) => { if (error.name !== 'AbortError') console.warn('film', error); });
+    else if (!wanted && !video.paused) video.pause();
+    // The film may have to wait for the network: so does its sound.
+    this.late = wanted && (video.seeking || video.readyState < 3);
+    const heard = this.loud && wanted && !this.late;
+    const { x, y, z, time, climb } = this.picture;
+    const [a, b, c] = this.at ?? [x, y, z];
+    this.at = [x, y, z];
+    const gone = wanted && !this.moved && dt > 0 ? Math.min(Math.hypot(x - a, y - b, z - c) / dt, 20) : 0;
+    this.speed += (gone - this.speed) * Math.min(3 * dt, 1);
+    const left = (video.duration || 0) - video.currentTime;
+    this.score?.follow(this.lap, time + climb, heard && left <= MUSIC_LASTS, this.moved, left);
+    if (!this.late) this.moved = false;
+    this.motors?.follow(this.speed, 0.15, heard);
+    const { strokes } = bellAt(this.lap, time);
+    this.motors?.hearBell(x, y, z, heard);
+    if (heard && strokes === this.strokes + 1) this.motors?.strike(strokes < 2 ? 0.6 : 1);
+    this.strokes = strokes;
+    return { x: 0, y: 0, z: 0, yaw: 0 };
   }
 
   where() {
-    return nameAt(this.lap, this.time) ?? 'Au-dessus de l’abbaye';
+    return nameAt(this.lap, this.picture.time) ?? 'Au-dessus de l’abbaye';
+  }
+
+  // Where the page goes on from.
+  spot() {
+    const { x, y, z, yaw } = this.picture;
+    return { position: new THREE.Vector3(x, y, z), yaw };
   }
 
   ending() {
@@ -160,21 +261,11 @@ export class Flight {
   }
 
   close() {
+    this.video?.pause();
     this.score?.close();
     this.motors?.close();
     if (this.musicWas) this.app.music.play();
   }
-}
-
-// Every picture of the film of a flight (see pipeline/film_360.mjs): where the drone is in its lap, where it stands and what it faces.
-export function filmOf(lap, fps) {
-  const flight = new Flight({ music: { playing: true, pause() {} } }, lap === 'rebuilt', true);
-  const pictures = [];
-  for (let dt = 0; !flight.ended; dt = 1 / fps) {
-    const pose = flight.step(dt, true);
-    pictures.push({ ...pose, time: flight.time, climb: flight.climb });
-  }
-  return pictures;
 }
 
 // The guided visit, on foot from beginning to end: the page opens it from the sky, a headset had better not.

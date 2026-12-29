@@ -80,6 +80,8 @@ Le point décisif est l'étape des images. L'IA ne voit pas la page qu'elle écr
 | Le mur d’entrée de la boutique disparaissait | Une salle ne pouvait avoir qu’un modèle associé : la nouvelle porte chassait l’ancien | Une liste au lieu d’une seule place | Une structure qui remplace en silence cache la perte |
 | Portes de travers, avec du vide autour | Vantaux dessinés à l’angle du relevé, sans les raccorder au mur | Vantaux posés à plat contre leur embrasure (`portes.py`) | Regarder les raccords, pas seulement les pièces |
 | Trous noirs dans les murs, vus dans le casque | Les morceaux proches et lointains du modèle n’étaient pas coupés aux mêmes endroits | Chaque morceau allégé seul, bords fixes | Chercher la cause avant de changer les réglages : trois essais au hasard n’ont rien donné |
+| Fissure noire dans un pilier du cloître, au casque | Le relevé est livré en dalles : l’allègement déplaçait leurs bords de quelques centimètres, chacune de son côté | Bords mitoyens figés | Regarder de près avant de lancer des heures de calcul |
+| Vol en drone saccadé dans le casque | Trop de choses à dessiner en direct | Vidéo tout autour, calculée d’avance, comme le demandait le responsable du projet | Suivre la solution demandée avant d’en essayer une autre |
 
 ## Ce qui est contrôlé avant une mise en ligne
 
@@ -91,7 +93,7 @@ Le dépôt n'a pas de tests automatiques. Les contrôles sont des scripts écrit
 - nombre de changements de modèle à l'arrêt, erreurs de la page ;
 - après la mise en ligne : chaque fichier du site comparé à celui construit localement, et `/admin` toujours fermé.
 
-**Limites :** ces images viennent d'un navigateur sans carte graphique. Elles prouvent ce qui est dessiné, pas la fluidité. Aucun téléphone réel ni casque n'a été utilisé par l'IA : la promenade au casque a été essayée dans un Quest 2 simulé.
+**Limites :** ces images viennent d'un navigateur sans carte graphique. Elles prouvent ce qui est dessiné, pas la fluidité. Aucun téléphone réel ni casque n'a été utilisé par l'IA : le casque est essayé dans un Quest 2 simulé, puis par le responsable du projet dans un vrai.
 
 ## D'une photo à une pièce en 3D
 
