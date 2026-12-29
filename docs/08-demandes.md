@@ -10,7 +10,7 @@ Toutes les consignes écrites par le responsable du projet, dans l’ordre et mo
 
 Aucun mot de passe ni aucune clé ne figurait dans ces messages. Le recueil commence le 22 décembre 2026 : les demandes précédentes ont été faites dans d’autres conversations et n’y sont pas.
 
-Il y a 89 demandes et 50 feux verts. L’IA ne met rien en ligne sans feu vert.
+Il y a 89 demandes et 53 feux verts. L’IA ne met rien en ligne sans feu vert.
 
 ## 22 décembre 2026
 
@@ -651,5 +651,15 @@ Il y a 89 demandes et 50 feux verts. L’IA ne met rien en ligne sans feu vert.
 
 - Précision : « et honnêtement pour le film sur Quest 2 je te demande pas un rendu blender léché ou équivalent. Je te demande juste de faire un rendu du vol disponible en version web mais sous forme de vidéo enregistrée à 360. Donc si ça se trouve, il y a moyen que tu le génères beaucoup plus vite, si ce n'est qu'en quelque sorte qu'une capture vidéo, véritablement. »
 - Feu vert, pour la visite du moine dans le casque, sans attendre les films : « Moine en ligne »
-- Précision, pour aller plus vite : « Il n'y a pas moyen qu'on délocalise le calcul des vidéos sur mon ordinateur pour que ça aille plus vite ? » Puis : « Je préfère le Mac mini ». Les deux films y ont été calculés le 29 décembre, en 1 h 20 ; ils ne sont pas encore en ligne.
+- Précision, pour aller plus vite : « Il n'y a pas moyen qu'on délocalise le calcul des vidéos sur mon ordinateur pour que ça aille plus vite ? » Puis : « Je préfère le Mac mini ». Les deux films y ont été calculés le 29 décembre, en 1 h 20.
 - Précision, sur la teinte verte près du porche du cloître, présente dans le modèle : « Garder les films tels quels »
+- Feu vert, pour les deux films : « Pousse le tout en prod »
+- Feu vert, pour les envoyer depuis le Mac mini : « Oui, installe vercel et lance la connexion »
+- Feu vert, sur la branche `main` : « Reporte sur main »
+
+Les deux films sont en ligne depuis le 29 décembre 2026, sans redéployer le site, qui les cherchait déjà. Relus en ligne, ils sont identiques aux originaux. Les anciens (`.webm`) restent en secours. Ils n'ont pas encore été essayés sur un vrai Quest 2.
+
+| Film | Octets | sha256 |
+| --- | --- | --- |
+| `abbaye/vols/aujourdhui-2.mp4` | 583 709 333 | `65663e231143787160f8124b71e6e7b39bdce8c3e0b06a803e15755dc02de11a` |
+| `abbaye/vols/reconstruite-2.mp4` | 1 272 024 666 | `bad9569e71a1a65693d4f66a7bcef20971ea0997b90456b1a3b50268326eef51` |

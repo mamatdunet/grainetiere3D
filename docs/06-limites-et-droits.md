@@ -22,8 +22,8 @@ Le site est mis en ligne à la main, après accord : une modification du dépôt
 | Mise en page téléphone | Non revue après la dernière retouche CSS |
 | Système de coordonnées CC47 | Présumé d'après les valeurs |
 | Facture réelle | Non lue |
-| Film à 360° de l'abbaye reconstruite, au casque | En ligne, il montre encore l'abbaye d'avant le 29 décembre ; les deux nouveaux films, plus fins, sont en calcul |
-| Peau d'un moine et nouveaux films dans un vrai Quest 2 | Essayés dans un casque simulé. L'affichage du film par le casque lui-même (WebXR Layers) n'a pu être essayé qu'avec un faux |
+| Teinte verte près du porche du cloître reconstruit | Elle vient du modèle, et se voit quelques secondes dans le film à 360°, vers 2 min 37 s. Film gardé tel quel, à la demande du responsable du projet |
+| Peau d'un moine et nouveaux films (en ligne depuis le 29 décembre 2026) dans un vrai Quest 2 | Pas encore essayés. La peau d'un moine l'a été dans un casque simulé. L'affichage du film par le casque lui-même (WebXR Layers) n'a pu être essayé qu'avec un faux |
 | Abbaye reconstruite entière dans un vrai Quest 2 | Essayée dans un casque simulé. Elle dessine jusqu'à 600 000 triangles par vue, plus qu'avant |
 
 ## Droits et publication
