@@ -91,6 +91,7 @@ Le point décisif est l'étape des images. L'IA ne voit pas la page qu'elle écr
 | Vols flous dans le casque | Filmés avec le modèle allégé, à 11 points par degré, très comprimés | Refaits avec le modèle de la page, à 16 points par degré | Un film calculé d'avance n'a pas à économiser : prendre le meilleur modèle |
 | Morceaux du nouveau film sans murs ni sol | Mémoire pleine : le système tue le processus de dessin, que le navigateur relance sans les murs et sans le dire | Chaque morceau est contrôlé avant d'être gardé | Regarder les premières images avant de laisser tourner des heures |
 | Carrés clairs et sombres sur les tentures, sur le site comme dans le casque | L'endroit et l'envers de chaque tissu occupaient exactement la même place | Les deux faces écartées de 3 mm au dessin | Un film rend visible ce qu'une image fixe cache |
+| Meubles d'aujourd'hui dans le film de l'abbaye reconstruite | Le programme du film chargeait le modèle deux fois, et l'exemplaire en trop restait affiché | Un seul chargement, ce qui libère aussi de la mémoire | Survoler tout le trajet en petites images avant un long calcul |
 
 ## Ce qui est contrôlé avant une mise en ligne
 

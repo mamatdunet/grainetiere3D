@@ -83,11 +83,11 @@ const total = await page.evaluate(async ({ lap, WIDTH, HEIGHT, FPS }) => {
   const { filmOf } = await import('/src/vr-rides.js');
   const renderer = new THREE.WebGLRenderer({ antialias: false });
   const m = new ColorScene(renderer, { sun: sunDirection(new Date(Date.UTC(2026, 5, 21, 10, 30))), lowSun: sunDirection(new Date(Date.UTC(2026, 8, 28, 13))) });
+  // It loads the rest by itself, the furnished rooms last. Asked for again, all would be there twice.
+  const furnished = new Promise((resolve) => { const { loadRooms } = m; m.loadRooms = async (open) => { await loadRooms.call(m, open); if (open) resolve(); }; });
   await m.load();
   if (m.failed) throw new Error('modèle');
-  await m.loadRooms(false);
-  await m.loadChurch();
-  await m.loadRooms(true);
+  await furnished;
   await new Promise((resolve) => { const wait = setInterval(() => { if (m.people) { clearInterval(wait); resolve(); } }, 50); });
   const rebuilt = lap === 'rebuilt';
   const gl = renderer.getContext();
@@ -215,6 +215,8 @@ const total = await page.evaluate(async ({ lap, WIDTH, HEIGHT, FPS }) => {
     }
     for (const child of object.children) visit(child, visible);
   };
+  // The rooms of today, furnished as they are: not in the rebuilt abbey. Decided here, as what is laid out below leaves its group.
+  for (const { group } of m.openRooms.values()) group.visible = !rebuilt;
   for (const child of [...m.scene.children]) visit(child, true);
   const models = sources.map((mesh, k) => {
     const { geometry } = mesh;
@@ -418,7 +420,6 @@ vec4 q=seen*vec4(cos(a)*cos(b),sin(a)*cos(b),sin(b),0.);o=vec4(textureLod(face,q
     m.uniforms.pas0.value = (2 * half) / FACE;
     aim(pose, SIDES[0]);
     if (rebuilt) { m.church.tiles.follow(eye.position); layTiles(); }
-    for (const { group } of m.openRooms.values()) group.visible = !rebuilt;
     gather(frame);
     uniforms.ahead.value = pose.yaw;
     const clear = renderer.getClearColor(new THREE.Color());
