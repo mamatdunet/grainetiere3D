@@ -22,6 +22,7 @@ Le site est mis en ligne à la main, après accord : une modification du dépôt
 | Mise en page téléphone | Non revue après la dernière retouche CSS |
 | Système de coordonnées CC47 | Présumé d'après les valeurs |
 | Facture réelle | Non lue |
+| Film à 360° de l'abbaye reconstruite, au casque | Montre encore l'abbaye d'avant le 29 décembre ; le nouveau est en calcul |
 | Abbaye reconstruite entière dans un vrai Quest 2 | Essayée dans un casque simulé. Elle dessine jusqu'à 600 000 triangles par vue, plus qu'avant |
 
 ## Droits et publication
