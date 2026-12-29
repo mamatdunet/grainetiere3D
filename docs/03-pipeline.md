@@ -280,7 +280,7 @@ node pipeline/film_360.mjs join <dossier> today aujourdhui.webm
 
 Filme le modèle du casque en 4096 × 2048, 30 images par seconde, par morceaux d'une seconde. Le centre de l'image est le cap du drone, adouci, et l'horizon reste droit. Sans carte graphique, compter environ 1 h 20 pour aujourd'hui et 2 h 50 pour l'abbaye reconstruite, à quatre processus (`0/4` à `3/4`) ; une reprise saute les morceaux déjà faits. Avec des numéros d'image à la fin, il ne fait que ces images. `join` assemble les morceaux en VP9 à 7 Mbit/s, par tronçons de dix secondes ; une reprise garde ceux déjà faits. À refaire si le trajet, le modèle du casque ou l'allure du vol (`vr-rides.js`) change : les sons suivent l'image par le calcul, pas par le film.
 
-Pour essayer en local, ranger les films dans `data/out/vols/`, puis relancer Vite. En ligne : `abbaye/vols/aujourdhui.webm` et `abbaye/vols/reconstruite.webm`, sur le Blob public.
+Poids : 102 et 223 Mo. Pour essayer en local, ranger les films dans `data/out/vols/`, puis relancer Vite. En ligne : `abbaye/vols/aujourdhui.webm` et `abbaye/vols/reconstruite.webm`, sur le Blob public.
 
 ### Gros plans du relevé : `shoot_cloud.py`
 
