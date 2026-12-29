@@ -10,7 +10,7 @@ Toutes les consignes écrites par le responsable du projet, dans l’ordre et mo
 
 Aucun mot de passe ni aucune clé ne figurait dans ces messages. Le recueil commence le 22 décembre 2026 : les demandes précédentes ont été faites dans d’autres conversations et n’y sont pas.
 
-Il y a 83 demandes et 44 feux verts. L’IA ne met rien en ligne sans feu vert.
+Il y a 84 demandes et 45 feux verts. L’IA ne met rien en ligne sans feu vert.
 
 ## 22 décembre 2026
 
@@ -603,3 +603,9 @@ Il y a 83 demandes et 44 feux verts. L’IA ne met rien en ligne sans feu vert.
 ### 83
 
 > Pour les drones, ça lague dur aujourd'hui. À mon avis, l'export vidéo 360 est la meilleure solution
+
+- Feu vert, pour les demandes 82 et 83 : « Tout mettre en ligne »
+
+### 84
+
+> Profites-en, comme après chaque modification, pour mettre à jour la documentation du projet sur la page dédiée sur le site web et sur le GitHub.

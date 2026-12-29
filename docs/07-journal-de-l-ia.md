@@ -4,7 +4,7 @@ Ce projet a été écrit par un assistant de code, Claude Code (Anthropic), diri
 
 ## Ce que cette page sait, et ne sait pas
 
-- **Du 22 au 27 décembre 2026 :** écrit d'après l'historique Git et les échanges de travail.
+- **Du 22 au 29 décembre 2026 :** écrit d'après l'historique Git et les échanges de travail.
 - **Avant le 9 novembre 2026 :** l'historique Git a été remis à neuf avant la publication, pour en retirer une musique sans droits. Le premier commit contient déjà un visualiseur complet. Cette période n'est connue que par la documentation écrite à l'époque.
 
 ## Qui a fait quoi
@@ -54,6 +54,8 @@ Le point décisif est l'étape des images. L'IA ne voit pas la page qu'elle écr
 | 27 décembre, le soir | Visite guidée revue lieu par lieu : basse-cour, destructions successives, photos de la ferme et de la restauration, plan agrandi avant chaque lieu, réfectoire des moines en couleurs, portes ajustées aux murs | voir `git log` | Montrer ce qui a disparu sans le faire passer pour attesté |
 | 28 décembre | Gros plan à côté de la vue pour chaque détail cité : photo, ou image tirée du relevé laser ; détail entouré dans la vue en couleurs ; « Vue actuelle » dans la tour de l'abbé ; dessin du blason retiré | voir `git log` | Montrer la pierre elle-même, sans charger le nuage de points |
 | 28 décembre | Vol en drone : musique d'aventure ; une voix annonçant chaque lieu, essayée puis retirée | voir `git log` | Donner du souffle au vol |
+| 28 décembre, le soir | Exploration de l'abbaye reconstruite dans un casque Quest 2, avec un modèle allégé | `28e1fe1` | Passer de 4 millions de triangles à ce qu'un casque dessine deux fois, 72 fois par seconde |
+| 29 décembre | Casque : abbaye d'aujourd'hui, visite guidée, rotation continue, aide toujours en vue, menu réduit ; vols en drone filmés tout autour de soi | `c5b7f61` et suivants | Filmer 10 749 images sans carte graphique ni saturer la mémoire ; sons calés sur le film par le calcul |
 
 ## Les choix qui structurent le code
 
