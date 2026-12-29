@@ -10,7 +10,7 @@ Toutes les consignes écrites par le responsable du projet, dans l’ordre et mo
 
 Aucun mot de passe ni aucune clé ne figurait dans ces messages. Le recueil commence le 22 décembre 2026 : les demandes précédentes ont été faites dans d’autres conversations et n’y sont pas.
 
-Il y a 89 demandes et 53 feux verts. L’IA ne met rien en ligne sans feu vert.
+Il y a 89 demandes et 54 feux verts. L’IA ne met rien en ligne sans feu vert.
 
 ## 22 décembre 2026
 
@@ -656,6 +656,7 @@ Il y a 89 demandes et 53 feux verts. L’IA ne met rien en ligne sans feu vert.
 - Feu vert, pour les deux films : « Pousse le tout en prod »
 - Feu vert, pour les envoyer depuis le Mac mini : « Oui, installe vercel et lance la connexion »
 - Feu vert, sur la branche `main` : « Reporte sur main »
+- Feu vert, pour raconter les nouveaux films sur le site : « Mets à jour la page Historique et redéploie le site »
 
 Les deux films sont en ligne depuis le 29 décembre 2026, sans redéployer le site, qui les cherchait déjà. Relus en ligne, ils sont identiques aux originaux. Les anciens (`.webm`) restent en secours. Ils n'ont pas encore été essayés sur un vrai Quest 2.
 
