@@ -782,3 +782,5 @@ Trois captures jointes.
 > 3 - Le fondu quand tu ajoutes le choeur puis que tu le supprime sur la vue du drone est un peu abrupte. Peut-être parce que ça demande du temps de calcul, mais en tout cas je pense qu'il faudrait le faire apparaître dans un fondu qui prend peut-être deux secondes plutôt que dans un mode assez immédiat avant-après.
 
 Trois captures jointes.
+
+Le sol des deux chapelles sud était resté en herbe. Réponse à la proposition de le remplacer par un dallage : « Daller les chapelles ».

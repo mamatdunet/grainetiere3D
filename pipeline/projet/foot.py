@@ -11,7 +11,8 @@ north_line = lambda u: NE[1] + (u - NE[0]) * np.tan(TURN)
 CLOISTER = Polygon([at(-W_S, 0), at(0, 0), at(0, SIDE), (WEST_N, north_line(WEST_N)), (WEST_N, 29.4), (at(WALL_E + .1, SIDE + 5.6)), at(WALL_E + .1, WALL_S - .1), at(-W_S, WALL_S - .1)])
 FOOT = [rect(N_W - .7, 31., N_E, 41.4), CLOISTER, rect(R_IN_W, -13.2, R_IN_E + .35, -3.8), rect(BRIDGE[0] + .1, DOOR_V - 1.5, BRIDGE[1] - .1, DOOR_V + 1.5)]
 NORTH_CHAPELS = rect(21.2, 40.9, 25.7, 49.1).union(shapely.Point(25.8, 46.9).buffer(2.1)).union(shapely.Point(25.6, 42.8).buffer(1.9))
-FOOT2 = FOOT + [NORTH_CHAPELS, rect(T_W, 20.9, 21.4, 49.3), rect(20, 31.2, APSE, 40.1), shapely.Point(APSE, C_AXIS).buffer(APSE_R)]
+SOUTH_CHAPELS = rect(21.2, 21.2, 24.6, 30.6).union(shapely.Point(24.6, 28.1).buffer(2.1)).union(shapely.Point(24.6, 23.4).buffer(2.1))
+FOOT2 = FOOT + [NORTH_CHAPELS, SOUTH_CHAPELS, rect(T_W, 20.9, 21.4, 49.3), rect(20, 31.2, APSE, 40.1), shapely.Point(APSE, C_AXIS).buffer(APSE_R)]
 TILT = np.tan(TURN)
 
 

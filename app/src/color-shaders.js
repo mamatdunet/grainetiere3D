@@ -44,7 +44,7 @@ vec3 recule(vec3 p){vec2 q=enUV(p.xy);if(preau(q)&&(length(q-vec2(-10.8,10.5))<4
 // Where the Projet 2030 has its floors: neither today's ground nor what grows there. The same in pipeline/projet/foot.py.
 bool projet(vec2 q){vec2 c=vec2(dot(q-vec2(7.2,.4),vec2(.99933,.03664)),dot(q-vec2(7.2,.4),vec2(-.03664,.99933)));
  return (q.x>-23.9&&q.x<13.&&q.y>31.&&q.y<41.4)||(q.x>-15.8&&c.x<4.82&&c.y>-4.12&&q.y<29.4&&(c.y<0.||c.x>0.||(c.y>23.8&&q.x>-14.32)))||(q.x>-11.75&&q.x<3.9&&q.y>-13.2&&q.y<-3.8)||(q.x>-40.2&&q.x<-21.7&&q.y>-3.95&&q.y<-.95)
- ||(restit<-1.5&&((q.x>12.95&&q.x<21.4&&q.y>20.9&&q.y<49.3)||(q.x>20.&&q.x<28.6&&q.y>31.2&&q.y<40.1)||length(q-vec2(28.6,35.6))<5.55||(q.x>21.2&&q.x<25.7&&q.y>40.9&&q.y<49.1)||length(q-vec2(25.8,46.9))<2.1||length(q-vec2(25.6,42.8))<1.9));}
+ ||(restit<-1.5&&((q.x>12.95&&q.x<21.4&&q.y>20.9&&q.y<49.3)||(q.x>20.&&q.x<28.6&&q.y>31.2&&q.y<40.1)||length(q-vec2(28.6,35.6))<5.55||(q.x>21.2&&q.x<25.7&&q.y>40.9&&q.y<49.1)||length(q-vec2(25.8,46.9))<2.1||length(q-vec2(25.6,42.8))<1.9||(q.x>21.2&&q.x<24.6&&q.y>21.2&&q.y<30.6)||length(q-vec2(24.6,28.1))<2.1||length(q-vec2(24.6,23.4))<2.1));}
 // The rubble it clears away. m: what it is made of (see SURFACE_VERTEX).
 bool ote(vec3 p,int m){if(restit>-.5)return false;vec2 q=enUV(p.xy);return ((m==5||m==6)&&p.z<9.&&projet(q))||(q.x>-11.75&&q.x<(q.y>-5.5?2.8:3.45)&&q.y>-12.87&&q.y<-3.9&&p.z<1.)||(q.x>-15.6&&q.x<11.&&q.y-.03667*q.x>-3.414&&q.y<.1&&p.z<-.6)||(q.x>-10.6&&q.x<3.45&&q.y>-14.4&&q.y<-12.8&&p.z>.1&&p.z<1.2);}
 float baisse(vec3 p){if(restit>-.5)return 1.;vec3 t=(vec3(enUV(p.xy),p.z)-vec3(-26.,-21.,-3.5))/vec3(56.,72.,17.),b=min(t,1.-t);float d=min(b.x,min(b.y,b.z));if(d<=0.)return 1.;float s=textureLod(ombrage,t,0.).r;return mix(1.,s*s*1.25,smoothstep(0.,.03,d));}

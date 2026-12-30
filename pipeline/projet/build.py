@@ -10,7 +10,7 @@ from shapely.geometry import LineString, Polygon, box as rect
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / 'whole'), str(HERE.parent / 'walls')]
 from shape import *
-from foot import NORTH_CHAPELS
+from foot import NORTH_CHAPELS, SOUTH_CHAPELS
 from tools import bx, box, poly, quad, save, segment, smooth, turn
 
 COPPER, OAK, CLAD, GRANITE, GLASS, SLABS, STEEL, BOARDS, PLASTER, CLOTH, KERB, PAPER, SCREEN, LAMP, SAND, BRASS, SEAM, MODEL, RUBBLE = range(1, 20)
@@ -732,7 +732,7 @@ def choir():
         if s > 0:
             beam([T_AXIS, C_AXIS, T_RIDGE - .3], [east, C_AXIS + t * half, T_RIDGE - T_SLOPE * half - .3], .2, .36, OAK, 1.)
     # the floor, one step above that of the nave
-    floor = rect(T_W, 20.9, 21.4, 49.3).union(rect(11.95, 20.2, 21.4, 31.)).union(NORTH_CHAPELS).union(rect(20, 31.4, APSE, 39.9)).union(Polygon([(APSE + APSE_R * np.cos(a), C_AXIS + APSE_R * np.sin(a)) for a in fan]))
+    floor = rect(T_W, 20.9, 21.4, 49.3).union(rect(11.95, 20.2, 21.4, 31.)).union(NORTH_CHAPELS).union(SOUTH_CHAPELS).union(rect(20, 31.4, APSE, 39.9)).union(Polygon([(APSE + APSE_R * np.cos(a), C_AXIS + APSE_R * np.sin(a)) for a in fan]))
     poly(floor, N_FLOOR + .12, SLABS, .75)
     # the crown : a band of glass all round under the roof, on a plate
     top = lambda d: T_RIDGE - T_SLOPE * d - .17
@@ -840,7 +840,6 @@ def fill(end):
     along([(26., 40.6), (26.35, 41.9), (26.65, 42.6), (26.75, 43.4), (26.65, 44.2), (26.35, 45.), (26., 45.6), tuple(end)], N_FLOOR, top)
     along([(26.1, 30.6), (26.55, 29.6), (26.75, 28.8), (26.8, 28.), (26.75, 27.2), (26.55, 26.4), (26.15, 25.7), (26.55, 25.), (26.8, 24.2), (26.8, 23.4), (26.6, 22.6),
            (26.1, 21.8), (25.4, 21.25), (24.6, 21.05), (21., 21.05), (21., 20.7)], N_FLOOR, top)
-    bx(21.5, 25.9, -1.2, .5, 10., 1.2 + N_FLOOR + .11, GRANITE, 0, .7)      # the step of the two chapels to the south, where their old floor starts
     # the south arm : the doors and the ragged top of its old walls, up to the timbers, which stand on a beam
     framed((11.95, 20.3), (11.95, 31.), N_FLOOR, 4.25)
     bx(12.45, 25.7, 4.2, 1.3, 10.4, .16, OAK, 0, .8)
