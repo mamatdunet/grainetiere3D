@@ -34,9 +34,9 @@ STAGES = {
         ('', [((3.6, -35, 7), (-3.4, -12, 1.2)), ((1.6, -30, 3.4), (-3.4, -13, 1.2)), ((-1.2, -28.6, 2.6), (-3.6, -13, 1.2))],
          ['Au sud, le réfectoire des moines retrouverait son volume, sous un toit de cuivre rouge-brun.',
           'L’ancien portail serait muré, avec un contrefort de granit en son milieu.']),
-        ('L’entrée, à l’ouest', [((-3.6, -23.6, 5.4), (-12, -13, 3)), ((-14, -22.6, 9), (-24, -12, 3)), ((-28, -31, 14), (-30, -8, 1)), ((-42, -31, 14.5), (-30, -4, 0)), ((-53, -22, 12), (-28, -3, 0)), ((-53, -10, 7), (-26, -2.5, 0)), ((-47, -3.6, 2.6), (-24, -2.45, 0)), ((-41, -2.5, .3), (-22, -2.45, -.3)), ((-38.5, -2.45, -.1), (-22, -2.45, -.4)), ((-32.4, -2.45, None), (-20, -2.45, -.5)), ((-25.6, -2.45, None), (-16, -2.4, -.6))],
+        ('L’entrée, à l’ouest', [((-9, -25, 11), (-26, -10, 2)), ((-22, -23, 17), (-30, -5, 0)), ((-36, -18, 17), (-29, -3, 0)), ((-46, -8, 10), (-26, -2.5, 0)), ((-45, -3.2, 3), (-24, -2.45, 0)), ((-40.5, -2.5, .3), (-22, -2.45, -.3)), ((-37.5, -2.45, -.1), (-22, -2.45, -.4)), ((-32.4, -2.45, None), (-20, -2.45, -.5)), ((-25.6, -2.45, None), (-16, -2.4, -.6))],
          ['L’étude de 2021 place l’entrée à l’ouest, là où elle était autrefois. Une passerelle de bois mènerait à la vieille porte, sous un portique.',
-          'Le programme de 2025 préférerait garder l’entrée au sud, mais il ne la dessine pas.']),
+          'Le dossier du projet, soumis pour étude à la direction régionale des affaires culturelles début 2025, préférerait garder l’entrée au sud, mais il ne la dessine pas.'], 'projet', 1.5),
         ('La galerie sud', [((-22, -2.45, None), (-12, -2.2, -.5)), ((-17.4, -2.35, None), (-6, -1.9, -.4)), ((-12.5, -2.1, None), (-2, 6, .3)), ((-9, -2.0, None), (3, -1.8, -.2)), ((-5.6, -2.0, None), (4, -1.8, -.3))],
          ['Voici la galerie sud : des poteaux et des arcs de bois, entre des piliers de granit.',
           'Ces petits arcs répondent aux arcades de la galerie ouest, la seule encore debout.']),
@@ -69,7 +69,7 @@ STAGES = {
         ('L’autre version : le chœur', [((18.4, 35.6, None), (30, 35.6, 4)), ((23.6, 35.0, None), (33, 35.8, 4)), ((24.2, 34.6, None), (30, 36.6, 8)), ((24.2, 34.4, None), (27, 39, 3.4)), ((23.4, 34.6, None), (10, 36, 3.4))],
          ['L’abside ronde serait fermée par de hautes lames de bois et de verre, posées sur les murs en ruine.',
           'Ici, la charpente et les vitrages sont simplifiés : les esquisses ne les détaillent pas.',
-          'Le programme de 2025 préfère la nef seule.'], 'projet2'),
+          'Le dossier soumis début 2025 préfère la nef seule.'], 'projet2'),
         ('L’autre version : le transept', [((18.6, 36, None), (16.9, 48, 2.6)), ((16.9, 41, None), (16.9, 54, 1.6)), ((16.9, 48.4, None), (16.9, 60, 1.4)), ((16.9, 52.4, None), (17, 64, 2))], [], 'projet2'),
         ('L’autre version', [((17.4, 57, 3.6), (19, 72, 5)), ((24, 63, 11), (30, 50, 5)), ((38, 60, 20), (18, 36, 4)), ((46, 44, 23), (14, 32, 2))],
          ['Vue du ciel, elle rendrait à l’église toute sa longueur.'], 'projet2'),
@@ -138,8 +138,8 @@ def eyes_at(p, near, world='projet'):
 
 def fly(plan):
     points, looks, times, names, said, parts, clock, walked = [], [], [], [], [], [], 0., []
-    for name, way, text, *part in plan['stages']:
-        spans, here = [], part[0] if part else 'projet'
+    for name, way, text, *more in plan['stages']:      # more : which version, and how much quicker than usual
+        spans, here, quick = [], *(more + ['projet', 1][len(more):])
         for (u, v, z), target in way:
             on_foot = z is None
             before = np.array(points[-1]) if points else None
@@ -152,7 +152,7 @@ def fly(plan):
             look = [np.arctan2(to[1], to[0]), np.arctan2(to[2], np.hypot(*to[:2]))]
             if looks:
                 look[0] = looks[-1][0] + np.angle(np.exp(1j * (look[0] - looks[-1][0])))
-                spans.append(max(np.linalg.norm(p - before) / plan['walk' if on_foot or abs(z) < 5 and name else 'fly'], abs(look[0] - looks[-1][0]) / plan['turn'], .1))
+                spans.append(max(np.linalg.norm(p - before) / plan['walk' if on_foot or abs(z) < 5 and name else 'fly'], abs(look[0] - looks[-1][0]) / plan['turn'], .1) / quick)
             else:
                 spans.append(0.)
             points.append(p), looks.append(look), walked.append(on_foot)
@@ -163,8 +163,8 @@ def fly(plan):
             names.append([name, round(clock + .5, 1), round(clock + total, 1)])
         for line, t, length in zip(text, clock + np.cumsum([0, *lasts]) + .4, lasts):
             said.append([line, round(t, 1), round(t + length - .3, 1)])
-        if part:
-            parts.append([part[0], round(clock, 1), round(clock + total, 1)])
+        if here != 'projet':
+            parts.append([here, round(clock, 1), round(clock + total, 1)])
         times += list(at)
         clock += total
     times = np.array(times)

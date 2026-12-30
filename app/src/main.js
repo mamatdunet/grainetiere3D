@@ -2784,7 +2784,7 @@ const REBUILT_NOTES = {
   west: ['Aile ouest reconstruite : interprétation', 'Ce n’est pas la vraie aile ouest. Les pièces suivent le plan des parties détruites ; hauteurs, toit et meubles sont supposés.'],
   all: ['Abbaye reconstruite : interprétation', 'Ce n’est pas la vraie abbaye. Elle est redessinée en entier d’après les mesures du bâtiment actuel ; ce qui a disparu, les étages, les toits et l’usage des salles sont supposés. Meubles et habitants sont inventés.'],
   projet: ['Projet 2030 : une interprétation, non validée par ARCHI TRAV', 'L’abbaye n’est pas ainsi. Volumes et matériaux d’après les esquisses des architectes ; mobilier et détails supposés.'],
-  projet2: ['Projet 2030 : une interprétation, non validée par ARCHI TRAV', 'L’abbaye n’est pas ainsi. Ici, l’étude couvre aussi le transept et le chœur ; le programme de 2025 préfère la nef seule.'],
+  projet2: ['Projet 2030 : une interprétation, non validée par ARCHI TRAV', 'L’abbaye n’est pas ainsi. Ici, l’étude couvre aussi le transept et le chœur ; le dossier soumis début 2025 préfère la nef seule.'],
   refectory: ['Réfectoire reconstruit : interprétation', 'Ce n’est pas le vrai réfectoire. Voûtes, toit, vitraux et mobilier sont supposés.'],
 };
 const COLOR_NOTE_TIME = 7000;

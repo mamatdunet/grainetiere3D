@@ -3,7 +3,7 @@
 export const VIDEO = 'https://vimeo.com/1016750549';
 export const isProject = (part) => part === 'projet' || part === 'projet2';
 
-const CREDIT = 'D’après l’étude d’ARCHI TRAV (François Jeanneau) et de l’Agence 6.K Architecture, juillet 2021, et le programme de l’Association Immobilière de La Grainetière, janvier 2025.';
+const CREDIT = 'D’après l’étude d’ARCHI TRAV (François Jeanneau) et de l’Agence 6.K Architecture, juillet 2021, et le dossier du projet (Association Immobilière de La Grainetière), soumis pour étude à la direction régionale des affaires culturelles début 2025.';
 export const PROJECT_TEXT = {
   credit: CREDIT,
   title: 'Le Projet 2030',
@@ -21,7 +21,7 @@ export const PROJECT_PLACES = {
   entree: {
     title: 'L’entrée',
     short: 'On entrerait par l’ouest, là où se trouvait l’entrée autrefois : une passerelle de bois mène à la vieille porte, sous un portique.',
-    detail: ['C’est le dessin de l’étude de 2021. Le programme de 2025 préférerait garder l’entrée au sud, mais il ne la dessine pas. La hauteur de la passerelle, ses poteaux et le détail du portique sont supposés.'],
+    detail: ['C’est le dessin de l’étude de 2021. Le dossier du projet, soumis pour étude à la direction régionale des affaires culturelles début 2025, préférerait garder l’entrée au sud, mais il ne la dessine pas. La hauteur de la passerelle, ses poteaux et le détail du portique sont supposés.'],
   },
   accueil: {
     title: 'Le réfectoire, rez-de-chaussée',
@@ -36,7 +36,7 @@ export const PROJECT_PLACES = {
   'galerie-sud': {
     title: 'La galerie sud',
     short: 'Des poteaux et de petits arcs de bois, entre des piliers de granit. Ils répondent aux arcades de la galerie ouest.',
-    detail: ['L’étude donne deux dessins de galerie. Celui-ci, avec des arcs, a la préférence du programme de 2025. La galerie serait construite avec le réfectoire, à la deuxième étape.'],
+    detail: ['L’étude donne deux dessins de galerie. Celui-ci, avec des arcs, a la préférence du dossier soumis pour étude à la direction régionale des affaires culturelles début 2025. La galerie serait construite avec le réfectoire, à la deuxième étape.'],
   },
   'galerie-est': {
     title: 'La galerie est',
@@ -71,6 +71,6 @@ export const PROJECT_PLACES = {
 };
 export const PROJECT_WIDE_TEXT = {
   title: 'Le transept et le chœur, autre version',
-  short: 'L’étude de 2021 propose aussi de couvrir le transept et le chœur, jusqu’à l’abside. Le programme de 2025 préfère la nef seule.',
+  short: 'L’étude de 2021 propose aussi de couvrir le transept et le chœur, jusqu’à l’abside. Le dossier du projet, soumis pour étude à la direction régionale des affaires culturelles début 2025, préfère la nef seule.',
   detail: ['Le toit plus haut, l’abside ronde et les toits plats des chapelles suivent les esquisses. La charpente et les vitrages sont simplifiés, et la porte du nord, l’autel et le sol sont supposés.', 'C’est une interprétation, que le cabinet ARCHI TRAV n’a pas validée.'],
 };
