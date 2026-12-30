@@ -749,3 +749,26 @@ Deux captures jointes. Voir la liste de ce qui est supposé dans [`pipeline/proj
 
 - « Attends, donne-moi juste accès au MP3 de la voix off de la visite guidée pour que je te dise s'il me semble net ou pas. »
 - « La voie 1 ne grésille pas en fait. Je pense qu'il y a un problème de code au niveau ailleurs qui fait que ça grésille sur la version finale, mais le MP3 est très bien. »
+
+### 95
+
+> La galerie nord a des marches : c'est normal ? c'est dans le dossier ?
+
+Oui, sur le plan de 2021. Réponse à la proposition de passer de quatre à cinq marches : « Laisser comme ça ».
+
+> J'ai l'impression que sur la version avec le transept et le coeur, il n'y a pas de verre qui séparent les lames de bois...? En tout cas, on ne le voit pas, ce qui fait qu'on a l'impression que c'est un peu ouvert aux quatre vents. cf captures
+>
+> De 3mn52 à 4mn09 : c'est trop long. Divise par3 au moins le temps pour sortir.
+> À 4:08 quand tu sors, retourne toi quasi immédiatement pour observer l'abbaye plutôt que de rester longtemps le regard à l'horizon sur rien.
+>
+> Plutôt que de dire : "En janvier 2025, l'avis des services de l'État était encore attendu.", dis "Un dossier a été déposé en janvier 2025 pour obtenir l'avis des services de l'État."
+>
+> Plutôt que de dire : "Les architectes ne l'ont pas validé.", dis "Cette interprétation en 3D n'a pas été soumise à validation au cabinet par l'auteur de ce site."
+>
+> Plutôt que de dire "mais il ne la dessine pas", dis "mais elle n'est pas illustrée ici"
+>
+> Je pense que le bouton "Nef Seule" et le bouton "Avec le choeur" devraient avoir une couleur et une forme différente que la couleur du bouton Projet 2030. Parce qu'actuelllement, on ne comprend pas trop en fait à quoi ils font référence cf capture. On a l'impression que c'est un quatrième et un cinquième choix au-delà des trois choix "Aujourd'hui" "Reconstruit", "Projet 2030".
+>
+> A 1mn13 sur le vol en drone et 4m02 sur la visite guidée, Je trouve qu'il vaudrait le détour de montrer l'absdiole reconstruite, tout à gauche de l'église.
+
+Trois captures jointes.

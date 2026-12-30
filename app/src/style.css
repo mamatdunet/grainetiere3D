@@ -79,10 +79,12 @@ html, body {
 .epoch #whole { color: var(--rebuilt); border-color: var(--rebuilt); }
 .epoch #whole[aria-pressed="true"] { color: #14202b; background: var(--rebuilt); }
 .epoch #whole-projet { color: var(--project); border-color: var(--project); }
-.epoch #whole-projet[aria-pressed="true"], .version button[aria-pressed="true"] { color: #2a1710; background: var(--project); border-color: var(--project); }
+.epoch #whole-projet[aria-pressed="true"] { color: #2a1710; background: var(--project); border-color: var(--project); }
 /* The nave alone or with the choir: only in the project. */
-.version.segmented { width: auto; grid-template-columns: auto auto; }
-.version button { padding: 0 12px; color: var(--project); border-color: var(--project); }
+.version { display: flex; align-items: center; gap: 2px; min-height: 44px; padding: 3px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel-solid); }
+.version span { padding: 0 8px 0 12px; font-size: 12.5px; color: var(--muted); }
+.bar .version button { min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: none; font-size: 13px; color: var(--ink); }
+.bar .version button[aria-pressed="true"] { background: var(--ink); color: var(--panel-solid); font-weight: 700; }
 body:not(.projet) .version, .touring .version, .flying .version { display: none; }
 .goto { min-width: 0; display: flex; align-items: center; gap: 8px; }
 .goto label { flex: none; padding-left: 8px; font-size: 13px; color: var(--muted); }
@@ -1195,8 +1197,10 @@ kbd {
   .tour-pause { order: 2; width: 72px; }
   #tour-next { order: 3; }
   .epoch.segmented { flex: 1 1 200px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .epoch button, .version button { padding: 0 4px; font-size: 13px; line-height: 1.15; }
-  .version.segmented { flex: 1 0 100%; grid-template-columns: 1fr 1fr; }
+  .epoch button { padding: 0 4px; font-size: 13px; line-height: 1.15; }
+  .version { flex: 1 0 100%; }
+  .version button { flex: 1; }
+  .bar .version button { padding: 0 6px; }
 }
 
 @media (max-width: 374px) {

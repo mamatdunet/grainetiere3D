@@ -71,9 +71,10 @@
         <div class="segmented epoch" id="epoch" role="group" aria-label="Quelle abbaye voir" hidden>
           <button id="whole-off" aria-pressed="true" title="L’abbaye telle qu’elle est">Aujourd’hui</button>
           <button id="whole" aria-pressed="false" title="L’abbaye telle qu’elle a pu être : une interprétation">Reconstruite</button>
-          <button id="whole-projet" aria-pressed="false" title="Une interprétation du projet, non validée par ses architectes">Projet 2030</button>
+          <button id="whole-projet" aria-pressed="false" title="Une interprétation du projet, non soumise à la validation des architectes">Projet 2030</button>
         </div>
-        <div class="segmented version" id="project-version" role="group" aria-label="Quelle version du projet voir">
+        <div class="version" id="project-version" role="group" aria-labelledby="project-version-name">
+          <span id="project-version-name">Variante du projet</span>
           <button data-version="projet" aria-pressed="false" title="La nef seule, avec le réfectoire et les galeries">Nef seule</button>
           <button data-version="projet2" aria-pressed="false" title="L’étude couvre aussi le transept et le chœur">Avec le chœur</button>
         </div>
@@ -110,7 +111,7 @@
         </section>
         <section class="abbey of-project" id="visits-projet" hidden>
           <h3>Le Projet 2030</h3>
-          <p class="caution">Une interprétation, non validée par le cabinet ARCHI TRAV.</p>
+          <p class="caution">Une interprétation en 3D, non soumise à la validation du cabinet ARCHI TRAV.</p>
           <button id="projet-visite" hidden><strong>Visite guidée</strong><span>Un peu moins de cinq minutes, commentée</span></button>
           <button id="drone-projet" hidden><strong>Vol en drone</strong></button>
           <button id="visit-projet"><strong>Exploration libre</strong></button>
@@ -319,7 +320,7 @@
 
     <dialog class="credits-dialog" id="project-invented" aria-labelledby="project-invented-title">
       <h2 id="project-invented-title">Ce qui est inventé ou choisi</h2>
-      <p>Cette maquette est une interprétation, que le cabinet ARCHI TRAV n’a pas validée. Les volumes et les matériaux suivent ses esquisses. Le reste, le voici.</p>
+      <p>Cette interprétation en 3D n’a pas été soumise à validation au cabinet ARCHI TRAV par l’auteur de ce site. Les volumes et les matériaux suivent ses esquisses. Le reste, le voici.</p>
       <dl id="project-invented-list"></dl>
       <button class="close">Fermer</button>
     </dialog>
@@ -334,7 +335,7 @@
         <dd>Modèle reconstruit d'après le relevé laser d'Art Graphique &amp; Patrimoine. Couleurs, végétation et une partie des toitures interprétées. Salle Saint-Benoît, boutique et salle capitulaire habillées avec des photos de l'abbaye, celles de la salle capitulaire de Georges Vrignaud et du projet (vues à 360° de 2019, aussi pour la boutique) ; ce qu'elles ne montrent pas est reconstitué. Tour de l'abbé : formes relevées ; les deux étages habillés avec des vues à 360° de 2019, matières et couleurs interprétées au rez-de-chaussée. Réfectoire des moines d’aujourd’hui : murs et place des meubles relevés au laser, matières d’après des photos de 2009, le reste interprété. Mobilier de la salle capitulaire et des deux étages replacé tel qu'en 2019, formes simplifiées et faces cachées supposées. L'église, les galeries du cloître et le grand réfectoire relevés pendant la visite sont des interprétations, pas les vrais bâtiments : le plan suit les murs mesurés au laser, les hauteurs de l'église viennent de gravures anciennes et les arcades sont imaginées d'après la galerie ouest ; voûtes, toits, façade, vitraux et mobilier sont supposés. La basse-cour est imaginée : les textes nomment ses bâtiments, rien ne dit où ils étaient.</dd>
         </div>
         <dt>Projet 2030</dt>
-        <dd>Étude de faisabilité d’ARCHI TRAV (François Jeanneau, architecte en chef des monuments historiques) et de l’Agence 6.K Architecture, juillet 2021 ; dossier du projet (Association Immobilière de La Grainetière), soumis pour étude à la direction régionale des affaires culturelles début 2025. La maquette a été faite pour ce site d’après leurs esquisses ; c’est une interprétation, que les architectes n’ont pas validée. Mobilier, escalier, ascenseur, éclairage et détails supposés. Voix de la visite : Claire Estelle, voix de synthèse d’ElevenLabs.</dd>
+        <dd>Étude de faisabilité d’ARCHI TRAV (François Jeanneau, architecte en chef des monuments historiques) et de l’Agence 6.K Architecture, juillet 2021 ; dossier du projet (Association Immobilière de La Grainetière), soumis pour étude à la direction régionale des affaires culturelles début 2025. La maquette a été faite pour ce site d’après leurs esquisses ; c’est une interprétation, que l’auteur de ce site n’a pas soumise à la validation des architectes. Mobilier, escalier, ascenseur, éclairage et détails supposés. Voix de la visite : Claire Estelle, voix de synthèse d’ElevenLabs.</dd>
         <dt>Habitants de l'abbaye reconstruite</dt>
         <dd>Personnages inventés. Visages, mains et peaux tirés de <a href="https://static.makehumancommunity.org" target="_blank" rel="noopener">MakeHuman</a>, licence CC0.</dd>
         <dt>Arbres et haies</dt>
@@ -404,7 +405,7 @@
             </section>
             <section class="abbey of-project" id="enter-projet" aria-labelledby="enter-projet-title" hidden>
               <h3 id="enter-projet-title">Le Projet 2030</h3>
-              <p>Ce qu’elle pourrait devenir. Une interprétation faite pour ce site, non validée par le cabinet ARCHI TRAV.</p>
+              <p>Ce qu’elle pourrait devenir. Une interprétation en 3D faite pour ce site, non soumise à la validation du cabinet ARCHI TRAV.</p>
               <button id="enter-projet-visite" class="choice"><strong>Visite guidée</strong><span>Un peu moins de cinq minutes, commentée.</span></button>
               <button id="enter-drone-projet" class="choice"><strong>Vol en drone</strong><span>Une minute et demie de vol.</span></button>
               <button id="enter-projet-libre" class="choice"><strong>Exploration libre</strong><span>À votre rythme.</span></button>

@@ -14,10 +14,10 @@ export const PROJECT_INVENTED = [
   ['Intérieurs', 'Les enduits, les doublages et les sols.'],
   ['Charpentes', 'Les assemblages, les câbles et l’espacement des chevrons. Leur forme suit les esquisses.'],
   ['Extérieurs', 'Les marches devant la nef et le détail des chemins du jardin. La végétation et les gravats sont retirés sous les nouveaux toits.'],
-  ['Transept et chœur', 'La charpente, les vitrages et les toits plats sont simplifiés. La porte nord et le sol sont supposés.'],
+  ['Transept et chœur', 'La charpente, les vitrages et les toits plats sont simplifiés. Les barres d’acier qui tiennent le verre, la porte nord et le sol sont supposés.'],
   ['Mesures et couleurs', 'Les hauteurs sont lues sur des dessins à l’échelle. Les teintes sont interprétées.'],
   ['Toit du réfectoire', 'Environ 14 mètres de long ici, alors qu’une élévation en suggère 17 : les planches ne concordent pas entre elles.'],
-  ['Choix entre les variantes', 'Les galeries à arcs et la nef seule, que préfère le dossier soumis pour étude à la direction régionale des affaires culturelles début 2025. Ce dossier souhaite une entrée au sud, mais ne la dessine pas : l’entrée est donc à l’ouest, comme en 2021.'],
+  ['Choix entre les variantes', 'Les galeries à arcs et la nef seule, que préfère le dossier soumis pour étude à la direction régionale des affaires culturelles début 2025. Ce dossier souhaite garder l’entrée au sud, mais elle n’est pas illustrée ici : l’entrée est à l’ouest, comme en 2021.'],
 ];
 export const isProject = (part) => part === 'projet' || part === 'projet2';
 
@@ -27,7 +27,7 @@ export const PROJECT_TEXT = {
   title: 'Le Projet 2030',
   short: 'Fondée en 1130, l’abbaye aura neuf cents ans en 2030. Un projet propose de rendre un toit et des murs à trois parties disparues : les galeries du cloître, le réfectoire et la nef de l’église.',
   detail: [
-    'Ce que vous voyez ici est une interprétation, faite pour ce site d’après les esquisses. Le cabinet ARCHI TRAV ne l’a pas validée.',
+    'Ce que vous voyez ici est une interprétation, faite pour ce site d’après les esquisses. Elle n’a pas été soumise à validation au cabinet ARCHI TRAV par l’auteur de ce site.',
     'Rien d’ancien n’est démoli. Le neuf reprend les volumes d’autrefois sans les imiter : toits de cuivre rouge-brun, charpentes et arcs de bois, piliers de granit, grands vitrages. On distingue toujours le neuf de l’ancien.',
     'Le chantier se ferait en trois étapes : les galeries est et nord, puis la galerie sud et le réfectoire, enfin la nef.',
     'C’est une étude, pas un chantier : en janvier 2025, l’avis des services de l’État était encore attendu.',
@@ -90,5 +90,5 @@ export const PROJECT_PLACES = {
 export const PROJECT_WIDE_TEXT = {
   title: 'Le transept et le chœur, autre version',
   short: 'L’étude de 2021 propose aussi de couvrir le transept et le chœur, jusqu’à l’abside. Le dossier du projet, soumis pour étude à la direction régionale des affaires culturelles début 2025, préfère la nef seule.',
-  detail: ['Le toit plus haut, l’abside ronde et les toits plats des chapelles suivent les esquisses. La charpente et les vitrages sont simplifiés, et la porte du nord, l’autel et le sol sont supposés.', 'C’est une interprétation, que le cabinet ARCHI TRAV n’a pas validée.'],
+  detail: ['Le toit plus haut, l’abside ronde et les toits plats des chapelles suivent les esquisses. La charpente et les vitrages sont simplifiés, et la porte du nord, l’autel et le sol sont supposés.', 'Cette interprétation en 3D n’a pas été soumise à validation au cabinet ARCHI TRAV par l’auteur de ce site.'],
 };

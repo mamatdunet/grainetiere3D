@@ -12,10 +12,10 @@
 10.65
 ],
 [
-"Cette visite en est une interprétation, faite pour ce site d’après les esquisses du cabinet ARCHI TRAV. Les architectes ne l’ont pas validée.",
-"projet-1",
-11.02,
-18.22
+"Cette visite en est une interprétation, faite pour ce site d’après les esquisses du cabinet ARCHI TRAV. Cette interprétation en 3D n’a pas été soumise à validation au cabinet par l’auteur de ce site.",
+"projet-11",
+0,
+11.0
 ],
 [
 "Au sud, le réfectoire des moines retrouverait son volume, sous un toit de cuivre rouge-brun.",
@@ -36,10 +36,10 @@
 7.83
 ],
 [
-"Le dossier du projet, soumis pour étude à la direction régionale des affaires culturelles début 2025, préférerait garder l’entrée au sud, mais il ne la dessine pas.",
-"projet-9",
+"Le dossier du projet, soumis pour étude à la direction régionale des affaires culturelles début 2025, préférerait garder l’entrée au sud, mais elle n’est pas illustrée ici.",
+"projet-12",
 0,
-9.48
+9.56
 ],
 [
 "Voici la galerie sud : des poteaux et des arcs de bois, entre des piliers de granit.",
@@ -204,15 +204,21 @@
 7.14
 ],
 [
-"En janvier 2025, l’avis des services de l’État était encore attendu.",
-"projet-7",
-7.58,
-11.41
+"Un dossier a été déposé en janvier 2025 pour obtenir l’avis des services de l’État.",
+"projet-13",
+0,
+5.07
 ],
 [
 "Rappelons-le : ces images sont une interprétation. Seuls les dessins d’ARCHI TRAV font foi.",
 "projet-7",
 11.58,
 16.77
+],
+[
+"Au nord, l’absidiole disparue retrouverait ses murs, en bois et en verre.",
+"projet-14",
+0,
+4.68
 ]
 ]

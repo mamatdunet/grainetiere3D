@@ -1176,7 +1176,7 @@ function endFlight() {
   if (LAPS_HERE[drone.lap].state === 'projet') {
     const walked = LAPS_HERE[drone.lap].walk;
     const other = walked ? NEXT.projectFlight : NEXT.projectGuided;
-    showEnding(walked ? 'La visite du Projet 2030 est terminée' : 'Fin du vol', 'C’était une interprétation d’un projet à l’étude, non validée par ses architectes. Voulez-vous revoir l’abbaye telle qu’elle est ?', [
+    showEnding(walked ? 'La visite du Projet 2030 est terminée' : 'Fin du vol', 'C’était une interprétation d’un projet à l’étude, non soumise à la validation de ses architectes. Voulez-vous revoir l’abbaye telle qu’elle est ?', [
       { ...stay, ofProject: true }, { ...other, note: walked ? 'Le même projet, vu du ciel' : 'Le même projet, expliqué' }, { ...NEXT.droneToday, title: 'Survoler l’abbaye d’aujourd’hui', note: 'Les vestiges, sans le projet' }, again(() => chooseLap(drone.lap))], { more: walked });
     return;
   }
@@ -2815,8 +2815,8 @@ const REBUILT_NOTES = {
   galleries: ['Galeries reconstruites : interprétation', 'Ce ne sont pas les vraies galeries. Elles sont imaginées d’après celle de l’ouest.'],
   west: ['Aile ouest reconstruite : interprétation', 'Ce n’est pas la vraie aile ouest. Les pièces suivent le plan des parties détruites ; hauteurs, toit et meubles sont supposés.'],
   all: ['Abbaye reconstruite : interprétation', 'Ce n’est pas la vraie abbaye. Elle est redessinée en entier d’après les mesures du bâtiment actuel ; ce qui a disparu, les étages, les toits et l’usage des salles sont supposés. Meubles et habitants sont inventés.'],
-  projet: ['Projet 2030 : une interprétation, non validée par ARCHI TRAV', 'L’abbaye n’est pas ainsi. Volumes et matériaux d’après les esquisses des architectes ; mobilier et détails supposés.'],
-  projet2: ['Projet 2030 : une interprétation, non validée par ARCHI TRAV', 'L’abbaye n’est pas ainsi. Ici, l’étude couvre aussi le transept et le chœur ; le dossier soumis début 2025 préfère la nef seule.'],
+  projet: ['Projet 2030 : une interprétation, non soumise à ARCHI TRAV', 'L’abbaye n’est pas ainsi. Volumes et matériaux d’après les esquisses des architectes ; mobilier et détails supposés.'],
+  projet2: ['Projet 2030 : une interprétation, non soumise à ARCHI TRAV', 'L’abbaye n’est pas ainsi. Ici, l’étude couvre aussi le transept et le chœur ; le dossier soumis début 2025 préfère la nef seule.'],
   refectory: ['Réfectoire reconstruit : interprétation', 'Ce n’est pas le vrai réfectoire. Voûtes, toit, vitraux et mobilier sont supposés.'],
 };
 const COLOR_NOTE_TIME = 7000;

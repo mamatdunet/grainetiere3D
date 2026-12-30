@@ -10,6 +10,7 @@ from shapely.geometry import LineString, Polygon, box as rect
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / 'whole'), str(HERE.parent / 'walls')]
 from shape import *
+from foot import NORTH_CHAPELS
 from tools import bx, box, poly, quad, save, segment, smooth, turn
 
 COPPER, OAK, CLAD, GRANITE, GLASS, SLABS, STEEL, BOARDS, PLASTER, CLOTH, KERB, PAPER, SCREEN, LAMP, SAND, BRASS, SEAM, MODEL, RUBBLE = range(1, 20)
@@ -59,6 +60,19 @@ def pane(a, b, z0, z1, div=2.):
     """Glass upright from a to b, its foot and its head level or not."""
     lo, hi = (z0, z0) if np.isscalar(z0) else z0, (z1, z1) if np.isscalar(z1) else z1
     quad([[*a, lo[0]], [*b, lo[1]], [*b, hi[1]], [*a, hi[0]]], GLASS, div)
+
+
+def framed(a, b, z0, z1, every=2.3):
+    """The same, held by thin bars of steel : at its foot, at its head, and across. Without them, glass this tall is not seen."""
+    pane(a, b, z0, z1)
+    a, b = np.array(a, 'f8'), np.array(b, 'f8')
+    h0, h1 = (z1, z1) if np.isscalar(z1) else z1
+    for z in [z0 + .04, *np.arange(z0 + every, max(h0, h1) - .5, every)]:
+        # as far as the glass goes at that height, under a slope
+        t = np.linspace(0, 1, 101)[np.linspace(h0, h1, 101) > z + .02]
+        if len(t) > 1:
+            beam([*(a + (b - a) * t[0]), z], [*(a + (b - a) * t[-1]), z], .1, .07, STEEL, 1.)
+    beam([*a, h0 - .04], [*b, h1 - .04], .1, .07, STEEL, 1.)
 
 
 def panel(a, b, z0, z1, thick, mat=CLAD, div=.7):
@@ -625,6 +639,7 @@ def nave():
     for s in (-1, 1):                            # its two leaves, open
         a, l = np.radians(100 if s > 0 else -100), 1.16
         bx(u - .1 + np.cos(a) * -l / 2 - .06, N_AXIS + s * 1.18 - .0, N_FLOOR + .02, l, .07, 3.2, CLAD, 0, .6)
+    bx(u, (STUB[1] + 40.6) / 2, -1.4, .62, 40.6 - STUB[1], 1.39 + N_FLOOR, GRANITE, 0, .7)      # the sill it stands on
     # what one climbs to it
     for i in range(3):
         h = N_FLOOR - .17 * (i + 1)
@@ -716,7 +731,7 @@ def choir():
         if s > 0:
             beam([T_AXIS, C_AXIS, T_RIDGE - .3], [east, C_AXIS + t * half, low - .3], .2, .36, OAK, 1.)
     # the floor, one step above that of the nave
-    floor = rect(T_W, 20.9, 21.4, 49.3).union(rect(20, 31.4, APSE, 39.9)).union(Polygon([(APSE + (APSE_R - .5) * np.cos(a), C_AXIS + (APSE_R - .5) * np.sin(a)) for a in fan]))
+    floor = rect(T_W, 20.9, 21.4, 49.3).union(NORTH_CHAPELS).union(rect(20, 31.4, APSE, 39.9)).union(Polygon([(APSE + (APSE_R - .5) * np.cos(a), C_AXIS + (APSE_R - .5) * np.sin(a)) for a in fan]))
     poly(floor, N_FLOOR + .12, SLABS, .75)
     # the crown : a band of glass all round under the roof, on a plate
     top = lambda d: T_RIDGE - T_SLOPE * d - .36
@@ -725,7 +740,7 @@ def choir():
         a, b = np.array(a, 'f8'), np.array(b, 'f8')
         l = np.linalg.norm(b - a)
         beam([*a, z0 + .18], [*b, z0 + .18], .4, .2, OAK, 1.)
-        pane(a, b, z0 + .18, top(d))
+        framed(a, b, z0 + .18, top(d))
         for t in np.linspace(0, 1, max(2, int(l / 2)) + 1):
             post(a + (b - a) * t, .12, .16, z0, top(d) + .1, OAK, 0)
     crown((lo, T_S), (lo, T_N), side), crown((T_E + .1, T_S), (T_E + .1, C_AXIS - 4.6), T_E + .1 - T_AXIS), crown((T_E + .1, C_AXIS + 4.6), (T_E + .1, T_N), T_E + .1 - T_AXIS)
@@ -739,11 +754,11 @@ def choir():
             x = a + k * (w + .5)
             panel((lo, x), (lo, x + w), N_FLOOR, T_TOP, .5)
             if k < 2:
-                pane((lo, x + w), (lo, x + w + .5), N_FLOOR, T_TOP)
+                framed((lo, x + w), (lo, x + w + .5), N_FLOOR, T_TOP)
     vs = np.arange(T_S + .1, 30.2, .46)
     for v in vs:
         bx(lo + .1, v, 4.3, .4, .13, T_TOP - 4.3, OAK, 0, .9)
-    pane((lo + .1, T_S), (lo + .1, 30.6), 4.3, T_TOP)
+    framed((lo + .1, T_S), (lo + .1, 30.6), 4.3, T_TOP)
     # over the nave, whose roof comes against it
     a, b = 30.6, 41.3
     n = 24
@@ -757,6 +772,7 @@ def choir():
     # the north front : upright timbers between two piers of granite, and a door ; the south gable, over the dormitory
     v = T_N
     g = lambda u: float(t_roof(u, 0)) - .36
+    bx((lo + T_E) / 2, v, -.95, T_E - lo, .62, .95 + N_FLOOR + .12, GRANITE, 0, .7)      # the sill they stand on
     for u in np.arange(lo + .9, 20.9, .46):
         if abs(u - 16.9) < 1.1:
             bx(u, v, 3.2, .13, .5, g(u) - 3.2, OAK, 0, .9)
@@ -764,15 +780,15 @@ def choir():
             bx(u, v, N_FLOOR, .13, .55, g(u) - N_FLOOR, OAK, 0, .9)
     bx(T_E + .3, v, -.9, 1.1, 1.2, T_TOP + .9, GRANITE, 0, .6)
     for a, b in ((lo, T_AXIS), (T_AXIS, T_E + .3)):
-        pane((a, v), (b, v), 3.2, [g(a), g(b)])
-        pane((a, v) if a < T_AXIS else (T_AXIS + 1.1, v), (T_AXIS - 1.1, v) if a < T_AXIS else (b, v), N_FLOOR, 3.2)
+        framed((a, v), (b, v), 3.2, [g(a), g(b)])
+        framed((a, v) if a < T_AXIS else (T_AXIS + 1.1, v), (T_AXIS - 1.1, v) if a < T_AXIS else (b, v), N_FLOOR, 3.2)
     bx(T_AXIS, v, 3.05, 2.6, .8, .16, OAK, 0)
     for s in (-1, 1):
         bx(T_AXIS + s * 1.2, v, N_FLOOR, .16, .8, 3.4, OAK, 0), bx(T_AXIS + s * 1.08, v + .56, N_FLOOR, .07, 1.06, 3.3, CLAD, 0, .6)    # its leaves stand open
     for u in np.arange(lo + .5, 20.9, .46):
         bx(u, T_S + .1, 7.6, .13, .4, g(u) - 7.6, OAK, 0, .9)
     for a, b in ((lo, T_AXIS), (T_AXIS, T_E + .3)):
-        pane((a, T_S + .1), (b, T_S + .1), 7.6, [g(a), g(b)])
+        framed((a, T_S + .1), (b, T_S + .1), 7.6, [g(a), g(b)])
     # the apse : panels and glass in turn on its low ruins, between two piers
     fan = np.linspace(-np.pi / 2, np.pi / 2, 31)
     for i, (a, b) in enumerate(zip(fan[:-1], fan[1:])):
@@ -781,12 +797,12 @@ def choir():
             m = (p + q) / 2
             bx(*m, -.9, .8, .75, T_TOP + .9, GRANITE, (a + b) / 2, .6)
         elif i % 2:
-            pane(p, q, N_FLOOR, T_TOP)
+            framed(p, q, N_FLOOR, T_TOP)
         else:
             panel(p, q, N_FLOOR - .3, T_TOP, .4)
         d = np.linalg.norm((p + q) / 2 - [APSE, C_AXIS])
         beam([*p, T_TOP + .18], [*q, T_TOP + .18], .4, .2, OAK, 1.)
-        pane(p, q, T_TOP + .18, top(d))
+        framed(p, q, T_TOP + .18, top(d))
     # over the chapels, whose old walls stop short : flat roofs of copper
     for v0, v1, ends in ((21.0, 30.9, (23.6, 28.4)), (40.3, 48.9, (42.8, 47.2))):
         shape = rect(T_E - .1, v0, 26.4, v1)
@@ -794,14 +810,15 @@ def choir():
         for c in ends:
             shape = shape.union(Point(26.0, c).buffer(2.35))
         sheet(shape, lambda u, v: CHAPELS, COPPER, .22, BOARDS, 1.1)
-    # the chapel that has lost its wall, to the north
+    # the chapel that has lost its wall, to the north : panels and glass in turn, as on the plan of 2021
     for t in np.linspace(0, 1, 9)[:-1]:
         a, b = np.array([21.4 + 4.4 * t, T_N - .5]), np.array([21.4 + 4.4 * (t + .125), T_N - .5])
-        (panel(a, b, N_FLOOR - .3, CHAPELS - .22, .3) if int(t * 8) % 2 == 0 else pane(a, b, N_FLOOR, CHAPELS - .22))
-    for a, b in zip(np.linspace(np.pi / 2, -.5, 9)[:-1], np.linspace(np.pi / 2, -.5, 9)[1:]):
+        (panel(a, b, N_FLOOR - .3, CHAPELS - .22, .3) if int(t * 8) % 2 == 0 else framed(a, b, N_FLOOR, CHAPELS - .22))
+    bend = np.linspace(np.pi / 2, -.5, 12)
+    for k, (a, b) in enumerate(zip(bend[:-1], bend[1:])):
         o = np.array([25.8, 46.9])
         p, q = o + 2.2 * np.array([np.cos(a), np.sin(a)]), o + 2.2 * np.array([np.cos(b), np.sin(b)])
-        panel(p, q, N_FLOOR - .3, CHAPELS - .22, .3)
+        (panel(p, q, N_FLOOR - .3, CHAPELS - .22, .3) if k % 2 == 0 else framed(p, q, N_FLOOR, CHAPELS - .22))
 
 
 if __name__ == '__main__':

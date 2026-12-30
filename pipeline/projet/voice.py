@@ -17,15 +17,20 @@ SPOKEN = HERE / 'spoken.json'
 # Said again on their own : the recording, and what the line was when the others were recorded.
 AGAIN = {
     'La galerie de l’est abriterait la façade de la salle capitulaire, où les moines tenaient conseil.': ('projet-8', None),
-    'Le dossier du projet, soumis pour étude à la direction régionale des affaires culturelles début 2025, préférerait garder l’entrée au sud, mais il ne la dessine pas.':
-        ('projet-9', 'Le programme de 2025 préférerait garder l’entrée au sud, mais il ne la dessine pas.'),
+    'Cette visite en est une interprétation, faite pour ce site d’après les esquisses du cabinet ARCHI TRAV. Cette interprétation en 3D n’a pas été soumise à validation au cabinet par l’auteur de ce site.':
+        ('projet-11', 'Cette visite en est une interprétation, faite pour ce site d’après les esquisses du cabinet ARCHI TRAV. Les architectes ne l’ont pas validée.'),
+    'Le dossier du projet, soumis pour étude à la direction régionale des affaires culturelles début 2025, préférerait garder l’entrée au sud, mais elle n’est pas illustrée ici.':
+        ('projet-12', 'Le programme de 2025 préférerait garder l’entrée au sud, mais il ne la dessine pas.'),
     'Le dossier soumis début 2025 préfère la nef seule.': ('projet-10', 'Le programme de 2025 préfère la nef seule.'),
+    'Un dossier a été déposé en janvier 2025 pour obtenir l’avis des services de l’État.': ('projet-13', 'En janvier 2025, l’avis des services de l’État était encore attendu.'),
+    'Au nord, l’absidiole disparue retrouverait ses murs, en bois et en verre.': ('projet-14', ''),      # added since : not in the others
 }
 LINES = [5, 5, 5, 6, 6, 5, 4]        # in each recording
 EDGE = .06                           # kept around the words, in seconds
 said = json.loads((OUT.parent / 'drone.json').read_text())['said']['projet-visite']
 texts = [line for line, *_ in said]
-if sum(LINES) != len(texts):
+first_texts = [t for t in texts if AGAIN.get(t, (0, t))[1] != '']
+if sum(LINES) != len(first_texts):
     sys.exit('the lines changed since the recordings')
 
 
@@ -34,7 +39,7 @@ def cut():
     found, first = [], 0
     for i, n in enumerate(LINES, 1):
         raw = RAW / f'projet-{i}.mp3'
-        lines, whole = texts[first:first + n], length(raw)
+        lines, whole = first_texts[first:first + n], length(raw)
         first += n
         quiet = [s for s in silences(raw) if s[1] < whole - .05]
         start = next((b for a, b in quiet if a < .02), 0)
@@ -59,6 +64,7 @@ def cut():
             a, b = max(a - EDGE, 0), min(b + EDGE, whole)
             found.append([t, f'projet-{i}', round(a, 2), round(b, 2)])
             print(f'{i} {a:6.2f} {b:6.2f} {len(t) / (b - a):5.1f} c/s  {t[:70]}')
+    found += [[t, '', 0, 0] for t in texts if t not in first_texts]
     for line in found:
         if line[0] in AGAIN:
             name = AGAIN[line[0]][0]
