@@ -915,7 +915,7 @@ function buildUi(abbey, startZone, overview) {
     }
     setCurrentPlace(id);
     showStory();
-    showPlaceTitle({ title: title ?? placeTexts.places[id].title, role: state === 'projet' ? 'Dans le Projet 2030 : une étude mise en volume' : 'Dans l’abbaye reconstruite : une interprétation' });
+    showPlaceTitle({ title: title ?? placeTexts.places[id].title, role: state === 'projet' ? 'Dans le Projet 2030 : une interprétation' : 'Dans l’abbaye reconstruite : une interprétation' });
     if (!colorWanted) setColor(true);
   };
   showZone(startZone);
@@ -1126,7 +1126,7 @@ const NEXT = {
   droneToday: { title: 'Vol en drone', note: 'Le même trajet de pilote, aujourd’hui', go: () => startDrone('today') },
   droneRebuilt: { title: 'Vol en drone', note: 'Dans l’abbaye reconstruite', ofRebuilt: true, go: () => startDrone('rebuilt') },
   monk: { title: 'Dans la peau d’un moine', note: 'Dans l’abbaye reconstruite', ofRebuilt: true, go: () => startMonk() },
-  projectGuided: { title: 'Visite du Projet 2030', note: 'Ce que l’abbaye pourrait devenir', ofProject: true, go: () => startDrone('projet-visite') },
+  projectGuided: { title: 'Visite du Projet 2030', note: 'Une interprétation du projet, commentée', ofProject: true, go: () => startDrone('projet-visite') },
   projectFlight: { title: 'Vol en drone', note: 'Dans le Projet 2030', ofProject: true, go: () => startDrone('projet') },
 };
 const again = (go) => ({ title: 'Revoir', note: 'Depuis le début', go });
@@ -1171,7 +1171,7 @@ function endFlight() {
   if (LAPS_HERE[drone.lap].state === 'projet') {
     const walked = LAPS_HERE[drone.lap].walk;
     const other = walked ? NEXT.projectFlight : NEXT.projectGuided;
-    showEnding(walked ? 'La visite du Projet 2030 est terminée' : 'Fin du vol', 'C’était un projet à l’étude. Voulez-vous revoir l’abbaye telle qu’elle est ?', [
+    showEnding(walked ? 'La visite du Projet 2030 est terminée' : 'Fin du vol', 'C’était une interprétation d’un projet à l’étude, non validée par ses architectes. Voulez-vous revoir l’abbaye telle qu’elle est ?', [
       { ...stay, ofProject: true }, { ...other, note: walked ? 'Le même projet, vu du ciel' : 'Le même projet, expliqué' }, { ...NEXT.droneToday, title: 'Survoler l’abbaye d’aujourd’hui', note: 'Les vestiges, sans le projet' }, again(() => chooseLap(drone.lap))]);
     return;
   }
@@ -2783,8 +2783,8 @@ const REBUILT_NOTES = {
   galleries: ['Galeries reconstruites : interprétation', 'Ce ne sont pas les vraies galeries. Elles sont imaginées d’après celle de l’ouest.'],
   west: ['Aile ouest reconstruite : interprétation', 'Ce n’est pas la vraie aile ouest. Les pièces suivent le plan des parties détruites ; hauteurs, toit et meubles sont supposés.'],
   all: ['Abbaye reconstruite : interprétation', 'Ce n’est pas la vraie abbaye. Elle est redessinée en entier d’après les mesures du bâtiment actuel ; ce qui a disparu, les étages, les toits et l’usage des salles sont supposés. Meubles et habitants sont inventés.'],
-  projet: ['Projet 2030 : une étude', 'L’abbaye n’est pas ainsi. Volumes et matériaux d’après les esquisses d’ARCHI TRAV ; mobilier et détails supposés.'],
-  projet2: ['Projet 2030 : l’autre version', 'L’abbaye n’est pas ainsi. Ici, l’étude couvre aussi le transept et le chœur ; le programme de 2025 préfère la nef seule.'],
+  projet: ['Projet 2030 : une interprétation, non validée par ARCHI TRAV', 'L’abbaye n’est pas ainsi. Volumes et matériaux d’après les esquisses des architectes ; mobilier et détails supposés.'],
+  projet2: ['Projet 2030 : une interprétation, non validée par ARCHI TRAV', 'L’abbaye n’est pas ainsi. Ici, l’étude couvre aussi le transept et le chœur ; le programme de 2025 préfère la nef seule.'],
   refectory: ['Réfectoire reconstruit : interprétation', 'Ce n’est pas le vrai réfectoire. Voûtes, toit, vitraux et mobilier sont supposés.'],
 };
 const COLOR_NOTE_TIME = 7000;
@@ -3104,6 +3104,7 @@ async function startDrone(lap = 'today') {
   leaveDrone();
   leaveMonk();
   // From the click itself, or browsers would refuse the sound.
+  if (walk) voice.unlock();
   const { LAPS, CLIMB, lengthOf, poseAt, climbAt, roomAt, nameAt, bellAt, partAt, saidAt, Motors, Score } = droneTools ?? await import('./drone.js');
   if (drone || headsetOn()) return;
   stopTour();
@@ -3113,7 +3114,7 @@ async function startDrone(lap = 'today') {
   keys.clear();
   pointers.clear();
   velocity.set(0, 0, 0);
-  drone = { LAPS, CLIMB, lengthOf, poseAt, climbAt, roomAt, nameAt, bellAt, partAt, saidAt, motors: null, lap, time: 0, climb: 0, held: false, ended: false, wasColour: colorWanted, seen: '' };
+  drone = { LAPS, CLIMB, lengthOf, poseAt, climbAt, roomAt, nameAt, bellAt, partAt, saidAt, motors: null, lap, time: 0, climb: 0, held: false, ended: false, moved: true, wasColour: colorWanted, seen: '' };
   if (!walk) {
     try {
       drone.motors = new Motors();
@@ -3146,6 +3147,7 @@ function leaveDrone() {
   const { motors, score, musicWas, wasColour, lap } = drone;
   closeEnding();
   drone = null;
+  voice.follow(false, 1);
   score?.close();
   motors?.close();
   if (musicWas) music.play();
@@ -3209,10 +3211,11 @@ function showDroneButtons() {
   cockpit.classList.toggle('of-rebuilt', state === 'rebuilt');
   cockpit.classList.toggle('of-project', state === 'projet');
   document.getElementById('drone-lap').textContent = title;
-  document.getElementById('drone-sound').hidden = Boolean(walk);
   document.body.classList.toggle('led', Boolean(walk));
   document.getElementById('drone-seek').max = String(drone.lengthOf(drone.lap));
-  document.getElementById('drone-sound').setAttribute('aria-pressed', String(droneSound));
+  const sound = document.getElementById('drone-sound');
+  sound.textContent = walk ? 'Voix' : 'Son';
+  sound.setAttribute('aria-pressed', String(walk ? voice.enabled : droneSound));
 }
 
 function stepDrone(dt) {
@@ -3235,6 +3238,7 @@ function stepDrone(dt) {
   // A jump along the slider is no speed.
   const pace = flying && dt > 0 && !drone.moved ? Math.min(gone / dt, 20) : drone.moved ? drone.pace ?? 0 : 0;
   drone.score?.follow(lap, drone.time + drone.climb, droneSound && flying, drone.moved);
+  if (LAPS_HERE[lap].walk) followGuide(flying, dt);
   drone.moved = false;
   drone.pace = (drone.pace ?? pace) + (pace - (drone.pace ?? pace)) * Math.min(6 * dt, 1);
   drone.motors?.follow(drone.pace, Math.min(Math.abs(lean) * 1.5 + Math.max(z - camera.position.z, 0) / (dt * 12 || 1), 1), droneSound && !drone.held && !drone.ended && !document.hidden);
@@ -3249,6 +3253,20 @@ function stepDrone(dt) {
     camera.updateMatrixWorld();
   }
   showCockpit();
+}
+
+// One recording for the whole visit of the project: a second of sound is a second of the visit. A device that struggles hurries after it;
+// a sound that had to wait for the network is set right.
+function followGuide(flying, dt) {
+  const { lap, time } = drone;
+  if (drone.moved || voice.place !== lap) voice.cue(lap, time);
+  // The first pictures are the slow ones: the voice waits for them.
+  voice.follow(flying && !drone.climb && time > 0.3, 1);
+  if (!voice.speaking || voice.audio.seeking || !flying) return;
+  const late = voice.audio.currentTime - time;
+  if (Math.abs(late) > 2) voice.cue(lap, time);
+  else if (late > 0.25) drone.time = Math.min(time + Math.min(late, CATCH_UP) * dt, drone.lengthOf(lap));
+  else if (late < -0.8 && voice.audio.readyState > 2) voice.cue(lap, time);
 }
 
 // The bell swings with the flight, stops with it, and is heard at each end of its swing.
@@ -3294,7 +3312,10 @@ function setupDrone() {
   for (const end of ['pointerup', 'pointercancel']) addEventListener(end, () => { if (drone) drone.seeking = false; });
   document.getElementById('drone-quit').addEventListener('click', leaveDrone);
   document.getElementById('drone-sound').addEventListener('click', () => {
-    droneSound = !droneSound;
+    if (LAPS_HERE[drone.lap].walk) {
+      setVoice(!voice.enabled);
+      voice.cue(drone.lap, drone.time);
+    } else droneSound = !droneSound;
     showDroneButtons();
   });
 }

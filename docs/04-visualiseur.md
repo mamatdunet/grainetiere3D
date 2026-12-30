@@ -501,8 +501,8 @@ Une troisième abbaye : celle d'aujourd'hui, plus ce que ses architectes propose
 - **Dans les shaders :** `restit` est négatif (−1, −2). Les murs d'aujourd'hui restent donc tels quels. `projet()` retire le sol et les plantes sous les nouveaux sols, `ote()` les gravats, `baisse()` assombrit l'ancien là où un toit le couvre (texture 3D `ombrage`).
 - **Chargement :** 2,6 Mo, à la première demande (`wantProject`), sur téléphone comme sur ordinateur.
 - **Exposition :** `exposureAt`, d'après la lumière calculée de chaque pièce (`expo` dans `projet.json`).
-- **Vol et visite guidée :** le moteur du drone, avec deux trajets de plus (`projet`, `projet-visite`, voir `LAPS_HERE`). La visite avance au pas, sans moteurs ni musique propre, avec son texte au bas de l'image (`saidAt`). Elle n'a pas de voix enregistrée. `partAt` montre un instant l'autre version, vue du ciel.
-- **Dit clairement :** la mention « Projet 2030 : une étude » reste affichée, et les textes séparent ce qui vient des esquisses de ce qui est supposé.
+- **Vol et visite guidée :** le moteur du drone, avec deux trajets de plus (`projet`, `projet-visite`, voir `LAPS_HERE`). La visite avance au pas, sans moteurs ni musique propre, avec son texte au bas de l'image (`saidAt`). Une seule piste, `voice/projet-visite.mp3`, est calée sur toute la visite : `followGuide` accorde les deux. Le bouton « Voix » la coupe. `partAt` montre l'autre version, visitée de l'intérieur puis vue du ciel.
+- **Dit clairement :** la mention « Projet 2030 : une interprétation, non validée par ARCHI TRAV » reste affichée. L'accueil, le menu, les crédits, le texte du projet et la visite guidée, au début et à la fin, le disent aussi, et les textes séparent ce qui vient des esquisses de ce qui est supposé.
 - **Pas dans le casque.**
 
 ### Sous-titres, chiffres, cartes et photos : `captions.js`

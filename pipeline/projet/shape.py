@@ -42,7 +42,11 @@ R_RIDGE_V, R_RIDGE, R_SLOPE = -8.75, 7.12, .375
 R_FLOOR, R_UP, R_SLAB = -2.15, .95, .32
 R_TOP = 3.9                                      # of the panels, under a band of glass
 R_HIPS = (-14.7, 7.6)                            # where the old ridges stop
-GATE = (-5.35, -1.95)
+GATE = (-5.35, -1.95)                            # the old gate, walled up again
+BUTTRESS = (-4.43, -2.43)
+STAIR = -10.85                                   # where it starts, along v
+# The way in : a footbridge to the old door of the west wall.
+BRIDGE, DOOR_V = (-40.3, -21.6), -2.45
 r_roof = lambda u, v: R_RIDGE - R_SLOPE * np.abs(np.asarray(v) - R_RIDGE_V)
 
 # The nave : its south wall is the old one.

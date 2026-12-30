@@ -129,6 +129,7 @@ body:not(.projet) .version, .touring .version, .flying .version { display: none;
 .menu .abbey h3 { font: 400 16px/1.2 var(--display); color: var(--accent-soft); }
 .menu .abbey.of-rebuilt h3 { color: var(--rebuilt); }
 .menu .abbey.of-project h3 { color: var(--project); }
+.menu .abbey .caution { grid-column: 1 / -1; margin: 0; font-size: 12.5px; line-height: 1.35; }
 .visits button { display: grid; align-content: center; gap: 1px; min-width: 0; padding: 7px 10px; text-align: left; line-height: 1.25; }
 .visits strong { font: 400 16px/1.2 var(--display); }
 .visits span { font-size: 12px; color: var(--muted); }
@@ -953,6 +954,9 @@ button[aria-pressed="true"] {
   .cockpit-bar { left: 12px; right: 12px; width: auto; max-width: none; transform: none; }
   .cockpit-bar > button { flex: 1 1 28%; padding: 0 6px; }
   .flying .church-note { top: 48px; }
+  .led .cockpit-bar { gap: 6px; }
+  .led .cockpit-bar > button { flex-basis: 20%; padding: 0 4px; font-size: 13px; }
+  .led #drone-menu svg { display: none; }
   .cockpit-said { left: 8px; right: 8px; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 200px); font-size: 16px; }
 }
 /* In a monk's shoes: whom one may talk to, what is said, and a stick to walk with on a phone. */
@@ -1134,6 +1138,8 @@ kbd {
   .whole .story { top: 56px; }
   .color-note { top: 64px; }
   .church-note { top: 12px; }
+  :is(.flying, .whole) .church-note.of-project { padding: 5px 8px; }
+  :is(.flying, .whole) .church-note.of-project strong { font-size: min(16px, 2.85vw); }
   .church-standing .tour-photo { top: 112px; }
   /* One line, and what it would hide goes below it. */
   .today-note { top: 10px; padding: 4px 12px 5px; font-size: 13px; }

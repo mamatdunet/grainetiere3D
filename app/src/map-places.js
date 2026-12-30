@@ -80,7 +80,7 @@ const rebuilt = [
 ];
 // The Projet 2030: only what it adds. id: the place of today it stands on.
 const project = [
-  { id: 'abords', title: 'L’entrée, au sud', link: 'entree', on: [[-9, -24, 1.5, -13.6, -2.6]], view: [-7.5, -31, -0.7, 72, 8] },
+  { id: 'abords', title: 'L’entrée, à l’ouest', link: 'entree', on: [[-41, -5, -21.7, 0, -2.6, 2]], view: [-38.5, -2.45, -0.2, 0, 2] },
   { id: 'grand_refectoire', title: 'Le réfectoire : l’accueil et la boutique', link: 'accueil', on: [[-11.6, -13.6, 3.4, -4.1, -2.4, 0.95]], view: [1, -9.6, -0.5, 172, -2] },
   { id: 'grand_refectoire', title: 'Le réfectoire : la salle de l’étage', link: 'etage', on: [[-11.6, -13.6, 3.4, -4.1, 0.95, 6.5]], view: [1.2, -5.4, 2.6, 205, 2] },
   { id: 'cloitre', title: 'La galerie sud', link: 'galerie-sud', on: [[-15.8, -4, 11.8, 0.4, -2.4, 2]], view: [9, -1.9, -0.4, 180, 0] },

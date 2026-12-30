@@ -12,7 +12,7 @@ sys.path[:0] = [str(HERE), str(HERE.parent / 'whole'), str(HERE.parent / 'walls'
 from shape import *
 from tools import bx, box, poly, quad, save, segment, smooth, turn
 
-COPPER, OAK, CLAD, GRANITE, GLASS, SLABS, STEEL, BOARDS, PLASTER, CLOTH, KERB, PAPER, SCREEN, LAMP, SAND, BRASS, SEAM, MODEL = range(1, 19)
+COPPER, OAK, CLAD, GRANITE, GLASS, SLABS, STEEL, BOARDS, PLASTER, CLOTH, KERB, PAPER, SCREEN, LAMP, SAND, BRASS, SEAM, MODEL, RUBBLE = range(1, 20)
 
 raw = np.frombuffer(open(sys.argv[1], 'rb').read()[:500 * 475 * 9], 'u1').reshape(475, 500, 9)
 HEIGHTS = raw[..., :2].copy().view('<u2')[..., 0] / 65535 * 16 - 8
@@ -352,78 +352,75 @@ def refectory():
     for v in (-13.4, -11.9, -10.3, -8.95, -8.55, -7.2, -5.6, -4.05):
         beam([u0, v, float(roof(0, v)) - .16], [u1, v, float(roof(0, v)) - .16], .1, .17, OAK, 2.)
     # floors
-    room = Polygon([(R_IN_W - .1, -13.3), (R_IN_E + .1, -13.2), (R_IN_E + .1, -3.8), (R_IN_W - .1, -4.35)])
-    door = rect(GATE[0], -14.3, GATE[1], -13.0)
-    poly(room.union(door), R_FLOOR, SLABS, .6)
+    room = Polygon([(R_IN_W - .1, -13.3), (R_IN_E + .45, -13.3), (R_IN_E + .45, -3.8), (R_IN_W - .1, -4.35)])
+    poly(room, R_FLOOR, SLABS, .6)
     # its sill towards the gallery
-    quad([[R_IN_W, -4.35, G_FLOOR], [R_IN_W, -4.6, R_FLOOR + .002], [R_IN_E, -4.05, R_FLOOR + .002], [R_IN_E, -3.75, G_FLOOR]], SLABS, 1.)
-    well = rect(1.95, -12.75, R_IN_E + .2, -7.95)
+    quad([[R_IN_W, -4.35, G_FLOOR], [R_IN_W, -4.6, R_FLOOR + .002], [R_IN_E + .45, -4.03, R_FLOOR + .002], [R_IN_E + .45, -3.73, G_FLOOR]], SLABS, 1.)
+    foot, n, go = STAIR, 17, .27
+    south, north = foot - .05, foot + (n - 1) * go + .25
+    well = rect(1.95, south, R_IN_E + .2, north)
     up = Polygon([(R_IN_W - .05, -13.3), (R_IN_E + .1, -13.2), (R_IN_E + .1, -3.9), (R_IN_W - .05, -4.35)]).difference(well)
     poly(up, R_UP, BOARDS, .6)
     poly(up, R_UP - R_SLAB + .12, BOARDS, .6, down=True)
     for v in np.arange(-12.9, -4.3, .72):
-        beam([R_IN_W, v, R_UP - .1], [1.95 if -12.8 < v < -7.9 else R_IN_E, v, R_UP - .1], .1, .26, OAK, 1.5)
+        beam([R_IN_W, v, R_UP - .1], [1.95 if south - .05 < v < north + .05 else R_IN_E, v, R_UP - .1], .1, .26, OAK, 1.5)
     for u in (-6.35, -.95):                      # what carries it
         beam([u, -13.1, R_UP - .34], [u, -4.35, R_UP - .34], .2, .3, OAK, 1.)
         for v in (-10.2, -7.2):
             post((u, v), .2, .2, R_FLOOR, R_UP - .6, OAK, 0)
-    ring = np.array(well.exterior.coords)
-    quad([[1.95, -7.95, R_UP], [1.95, -12.75, R_UP], [1.95, -12.75, R_UP - R_SLAB], [1.95, -7.95, R_UP - R_SLAB]][::-1], OAK, .8)
-    # the stair, against the east building
-    n = 17
-    rise, go = (R_UP - R_FLOOR) / n, .27
+    quad([[1.95, north, R_UP], [1.95, south, R_UP], [1.95, south, R_UP - R_SLAB], [1.95, north, R_UP - R_SLAB]][::-1], OAK, .8)
+    for v, s in ((south, 1), (north, -1)):
+        q = [[1.95, v, R_UP], [R_IN_E, v, R_UP], [R_IN_E, v, R_UP - R_SLAB], [1.95, v, R_UP - R_SLAB]]
+        quad(q[::-1] if s < 0 else q, OAK, .8)
+    # the stair, against the east building, with two metres free before it and after it
+    rise = (R_UP - R_FLOOR) / n
     for i in range(n):
-        v = -12.6 + i * go
+        v = foot + i * go
         bx(2.72, v + go / 2, R_FLOOR + rise * (i + 1) - .05, 1.3, go + .02, .05, OAK, 0, 1.5)
-    a, b = np.array([0, -12.6, R_FLOOR]), np.array([0, -12.6 + n * go, R_UP])
+    a, b = np.array([0, foot, R_FLOOR]), np.array([0, foot + n * go, R_UP])
     for u in (2.05, 3.38):
         beam(a + [u, 0, .02], b + [u, 0, .02], .06, .3, STEEL, 1.)
     rod(a + [2.02, 0, .95], b + [2.02, 0, .95], .022)
     for t in np.linspace(0, 1, 6):
         rod(a + (b - a) * t + [2.02, 0, 0], a + (b - a) * t + [2.02, 0, .95], .012)
-    pane((1.95, -12.75), (1.95, -7.95), R_UP, R_UP + 1.0), rod([1.95, -12.75, R_UP + 1.02], [1.95, -7.95, R_UP + 1.02], .02)
-    pane((1.95, -12.75), (R_IN_E, -12.75), R_UP, R_UP + 1.0), rod([1.95, -12.75, R_UP + 1.02], [R_IN_E, -12.75, R_UP + 1.02], .02)
-    # a lift
-    bx(2.75, -5.6, R_FLOOR, 1.55, 1.6, R_UP + 2.35 - R_FLOOR, CLAD, 0, .8)
+    for a, b in (((1.95, south), (1.95, north)), ((1.95, south), (R_IN_E, south))):
+        pane(a, b, R_UP, R_UP + 1.0), rod([*a, R_UP + 1.02], [*b, R_UP + 1.02], .02)
+    # a lift, in the other corner
+    bx(-10.95, -5.6, R_FLOOR, 1.5, 1.6, R_UP + 2.35 - R_FLOOR, CLAD, 0, .8)
     for y in (R_FLOOR, R_UP):
-        bx(1.96, -5.6, y + .02, .03, .95, 2.05, STEEL, 0, 1.)
-    # south : on the old wall, panels of wood between narrow windows, granite where the gate was
+        bx(-10.19, -5.6, y + .02, .03, .95, 2.05, STEEL, 0, 1.)
+    # south, as on the elevation of 2021 : no door. The gate is walled up, a buttress of granite stands in its middle, panels of wood and narrow
+    # windows close the front above the old wall.
     v = -13.62
     foot = .1
-    panels = [(-10.15, -8.35), (-7.75, -5.95), (-1.25, 1.85), (2.45, 3.45)]
-    bx(-11.35, v, 1.25, 1.9, 1.1, R_TOP + .55 - 1.25, GRANITE, 0, .5)    # raises the old buttress
-    for a, b in panels:
-        panel((a, v), (b, v), foot, R_TOP, .34)
-        panel((a + .06, v + .2), (b - .06, v + .2), foot + .06, R_TOP - .06, .07, PLASTER)
-    for a, b in ((-10.4, -10.15), (-8.35, -7.75), (-5.95, -5.35), (-1.95, -1.25), (1.85, 2.45)):
-        pane((a, v), (b, v), foot, R_TOP)
-        for x in (a, b):
+    a, b = BUTTRESS
+    for u0_, u1_ in ((GATE[0] - .45, a), (b, GATE[1] + .5)):
+        bx((u0_ + u1_) / 2, -13.55, -3.1, u1_ - u0_, 1.28 if u1_ == a else .98, foot + 3.1, RUBBLE, 0, .5)
+    for x0, x1, z0, z1 in ((-7.0, -6.1, -1.62, -.98), (-9.05, -8.6, -1.2, -.55)):          # and two holes of the survey
+        bx((x0 + x1) / 2, -13.6, z0, x1 - x0, 1.18, z1 - z0, RUBBLE, 0, .5)
+    bx(-12.1, -4.52, -3.1, 1.3, .7, 3.1 + R_UP, RUBBLE, 0, .5)                       # the old wall of the gallery ends in rags: joined to the new front
+    lay((a, b), (-14.4, -13.3), -3.1, R_TOP + .1)
+    lay((-13.05, -11.15), (-14.15, -13.1), 1.25, R_TOP + .55)                       # raises the old one, to the west
+    for x0, x1, front in ((R_IN_W - .1, -11.0, -13.25), (-11.0, R_IN_E, -13.7)):                  # the old wall made good, inside and in its holes
+        bx((x0 + x1) / 2, (front - 12.87) / 2, -2.6, x1 - x0, -12.87 - front, foot + 2.59, RUBBLE, 0, .5)
+    panels = [(-11.1, -10.6), (-10.07, -8.1), (-7.47, -5.42), (-4.9, a), (b, -1.9), (-1.37, 1.9), (2.57, 3.5)]
+    for x0, x1 in panels:
+        panel((x0, v), (x1, v), foot, R_TOP, .34)
+        panel((x0 + .06, v + .2), (x1 - .06, v + .2), foot + .06, R_TOP - .06, .07, PLASTER)
+    panel((a - .05, -13.24), (b + .05, -13.24), foot + .06, R_TOP - .06, .07, PLASTER)
+    for (_, x0), (x1, _) in zip(panels[:-1], panels[1:]):
+        if (x0, x1) == (a, b):
+            continue
+        pane((x0, v), (x1, v), foot, R_TOP)
+        for x in (x0, x1):
             post((x, v), .07, .3, foot, R_TOP, STEEL, 0)
-    bx(-3.65, v, foot - .02, 14.2, .5, .04, STEEL, 0, 1.2) if False else None
-    for a, b in ((-10.4, GATE[0]), (GATE[1], 3.45)):
-        bx((a + b) / 2, v, foot - .03, b - a, .62, .07, KERB, 0, .8)
+    for x0, x1 in ((-11.1, a), (b, 3.5)):
+        bx((x0 + x1) / 2, v - .16, foot - .03, x1 - x0, .94, .07, KERB, 0, .8)          # covers the uneven top of the old wall
+    bx((a + b) / 2, -13.12, foot - .03, b - a + .1, .3, .07, KERB, 0, .8)
     beam([-12.2, v, R_TOP + .16], [3.6, v, R_TOP + .16], .3, .18, OAK, 1.)
     for u in np.arange(-11.9, 3.6, 1.72):
         post((u, v), .1, .14, R_TOP + .1, float(roof(0, v)) - .3, OAK, 0)
     pane((-12.2, v), (3.55, v), R_TOP + .16, float(roof(0, v)) - .28)
-    # the way in, a frame of granite as high as the wall
-    for a, b in ((GATE[0], GATE[0] + .62), (GATE[1] - .62, GATE[1])):
-        bx((a + b) / 2, -13.75, -2.75, b - a, 1.5, R_TOP + .15 + 2.75, GRANITE, 0, .5)
-    a, b = GATE[0] + .62, GATE[1] - .62
-    bx((a + b) / 2, -13.75, .42, b - a, 1.5, .4, GRANITE, 0, .5)
-    pane((a, -13.5), (b, -13.5), .82, R_TOP), pane((a, -13.3), ((a + b) / 2, -13.3), R_FLOOR, .42), pane((b - .04, -13.28), (b - .16, -12.3), R_FLOOR + .01, .40)    # one leaf open
-    for x in (a + .03, (a + b) / 2, b - .03):
-        post((x, -13.3), .06, .08, R_FLOOR, .42, STEEL, 0), post((x, -13.5), .06, .08, .82, R_TOP, STEEL, 0)
-    post((b - .16, -12.3), .05, .05, R_FLOOR + .01, .40, STEEL, 0)
-    for x, y in (((a + b) / 2 - .12, -13.42), (b - .22, -12.42)):
-        rod([x, y, R_FLOOR + .7], [x, y, R_FLOOR + 1.7], .018, BRASS)
-    # its ramp
-    r0, r1 = (-14.3, R_FLOOR), (-20.2, -2.72)
-    quad([[GATE[0], r1[0], r1[1]], [GATE[1], r1[0], r1[1]], [GATE[1], r0[0], r0[1]], [GATE[0], r0[0], r0[1]]], SLABS, .7)
-    for x, s in ((GATE[0], -1), (GATE[1], 1)):
-        q = [[x, r1[0], -3.2], [x, r1[0], r1[1]], [x, r0[0], r0[1]], [x, r0[0], -3.2]]
-        quad(q if s > 0 else q[::-1], KERB, .7)
-        beam([x, r1[0], r1[1] + .1], [x, r0[0], r0[1] + .1], .16, .2, KERB, 1.)
     # north : posts and glass on the gallery, under the panels that its roof hides
     N = lambda u: -3.95 + (u - 3.5) * np.tan(TURN)
     g = lambda u: (u, N(u))
@@ -433,17 +430,15 @@ def refectory():
         thick = .5 if x in (-6.8, -.35) else .14
         post(g(x), thick, .4 if thick > .4 else .26, G_FLOOR, R_TOP, GRANITE if thick > .4 else OAK)
     for a, b in zip(cols[:-1], cols[1:]):
-        way = (a, b) == (-4.7, -3.0)               # to the cloister, one leaf open
-        pane(g(a), g((a + b) / 2) if way else g(b), .33 if way else G_FLOOR, R_UP - R_SLAB)
+        way = (a, b) == (-4.7, -3.0)               # to the cloister
+        pane(g(a), g(b), .33 if way else G_FLOOR, R_UP - R_SLAB)
         panel(g(a), g(b), R_UP - R_SLAB, R_UP + .02, .2, OAK)
         if way:
-            m = (a + b) / 2
-            pane(g(m), g(b), G_FLOOR, R_UP - R_SLAB), pane((a + .05, N(a) - .05), (a + .14, N(a) - .84), R_FLOOR + .02, .24)
-            post((a + .14, N(a) - .84), .05, .05, R_FLOOR + .02, .24, STEEL)
-            post(g(m), .06, .08, G_FLOOR, .25, STEEL)
             panel(g(a), g(b), .25, .33, .12, STEEL)
-            for x, y in ((m + .12, N(m) + .1), (a + .2, N(a) - .74)):
-                rod([x, y, G_FLOOR + .7], [x, y, G_FLOOR + 1.7], .018, BRASS)
+            for x, k in ((a + .1, 1), (b - .1, -1)):                   # its two leaves
+                pane((x, N(x) - .1), (x + k * .06, N(x) - .92), R_FLOOR + .02, .24)
+                post((x + k * .06, N(x) - .92), .05, .05, R_FLOOR + .02, .24, STEEL)
+                rod([x + k * .11, N(x) - .84, G_FLOOR + .7], [x + k * .11, N(x) - .84, G_FLOOR + 1.7], .018, BRASS)
         panel(g(a), g(b), R_UP, R_TOP, .22, CLAD)
         panel((a, N(a) - .15), (b, N(b) - .15), R_UP + .05, R_TOP, .05, PLASTER)
     beam([-12.2, N(-12.2), R_TOP + .16], [3.6, N(3.6), R_TOP + .16], .3, .18, OAK, 1.)
@@ -453,6 +448,42 @@ def refectory():
     furnish_refectory()
 
 
+def lay(us, vs, z0, z1, course=.52):
+    """Dressed granite, laid in courses with thin open joints."""
+    n = int(round((z1 - z0) / course))
+    h = (z1 - z0) / n
+    bx(sum(us) / 2, sum(vs) / 2, z0, us[1] - us[0] - .05, vs[1] - vs[0] - .05, z1 - z0 - .02, STEEL, 0, 1.)
+    for k in range(n):
+        cut = us[0] + (us[1] - us[0]) * (.36 if k % 2 else .64)
+        for a, b in ((us[0], cut), (cut, us[1])):
+            bx((a + b) / 2, sum(vs) / 2, z0 + k * h, b - a - .005, vs[1] - vs[0], h - .005, GRANITE, 0, .5)
+
+
+def west_way():
+    """The way in, as in the study of 2021 : a footbridge of wood to the old door of the west wall, and a portico before it."""
+    (u0, u1), v, w = BRIDGE, DOOR_V, 3.1
+    ramp = lambda u, v_=0: G_FLOOR + .1 - .14 * np.clip((u0 + 3 - np.asarray(u, 'f8')) / 3, 0, 1)
+    a, b, m = v - w / 2, v + w / 2, u0 + 3
+    for x0, x1 in ((u0, m), (m, u1)):
+        poly(rect(x0, a, x1, b), ramp, BOARDS, .6)
+        for y, s in ((a, 1), (b, -1)):
+            beam([x0, y, float(ramp(x0)) - .06], [x1, y, float(ramp(x1)) - .06], .12, .2, OAK, 1.2)
+            q = [[x0, y, -2.7], [x1, y, -2.7], [x1, y, float(ramp(x1)) - .1], [x0, y, float(ramp(x0)) - .1]]
+            quad(q if s > 0 else q[::-1], STEEL, 1.)
+    quad([[u0, b, -2.7], [u0, a, -2.7], [u0, a, float(ramp(u0))], [u0, b, float(ramp(u0))]], OAK, 1.)
+    for y in (a + .2, b - .2):
+        post((-31.2, y), .22, .22, G_FLOOR, G_FLOOR + 1.1, OAK, 0)
+    bx(WEST_S, -2.05, -2.3, .5, 4.1, .31, KERB, TURN, .6)                                  # the step into the new gallery
+    # the portico : two cheeks and a lintel of wood
+    p0, p1, half, top = -24.7, -22.0, 1.82, 2.15
+    for s in (-1, 1):
+        y = v + s * (half - .15)
+        bx((p0 + p1) / 2, y, -2.7, p1 - p0, .3, top + 2.7, CLAD, 0, .6)
+        bx(p0 - .03, y, -2.7, .1, .36, top + 2.7, OAK, 0, .8)
+    bx((p0 + p1) / 2, v, top - .32, p1 - p0, 2 * half - .6, .3, CLAD, 0, .6)
+    bx(p0 - .03, v, top - .36, .1, 2 * half - .66, .36, OAK, 0, .8)
+
+
 def furnish_refectory():
     z = R_FLOOR
     # who welcomes, by the door
@@ -460,10 +491,10 @@ def furnish_refectory():
         bx(u, v, z, l, w, 1.0, CLAD, a, .6), bx(u, v, z + 1.0, l + .06, w + .08, .06, KERB, a, .8)
     bx(-7.55, -11.2, z + 1.06, .05, .5, .34, STEEL, 0), bx(-8.5, -9.55, z + 1.06, .3, .22, .02, PAPER, 0)
     # the shop
-    shelf((-11.45, -12.6), (-11.45, -5.6), z, 2.2, .36, (1, 0), 3)
-    shelf((-10.6, -12.95), (-7.0, -12.95), z, 2.0, .34, (0, 1), 4)
+    shelf((-11.45, -12.4), (-11.45, -6.7), z, 2.2, .36, (1, 0), 3)
+    shelf((-10.6, -12.66), (-7.0, -12.66), z, 2.0, .34, (0, 1), 4)
     rng = np.random.default_rng(6)
-    for u, v in ((-9.6, -6.4), (-9.8, -8.0)):
+    for u, v in ((-9.3, -7.7), (-7.7, -6.0)):
         table(u, v, z, 1.7, .85)
         for _ in range(16):
             bx(u + rng.uniform(-.7, .7), v + rng.uniform(-.3, .3), z + .74, rng.uniform(.1, .22), rng.uniform(.08, .16), rng.uniform(.03, .2), rng.choice([PAPER, CLOTH, BRASS, KERB]), rng.uniform(0, .3), 9)
@@ -737,7 +768,7 @@ def choir():
         pane((a, v) if a < T_AXIS else (T_AXIS + 1.1, v), (T_AXIS - 1.1, v) if a < T_AXIS else (b, v), N_FLOOR, 3.2)
     bx(T_AXIS, v, 3.05, 2.6, .8, .16, OAK, 0)
     for s in (-1, 1):
-        bx(T_AXIS + s * 1.2, v, N_FLOOR, .16, .8, 3.4, OAK, 0), bx(T_AXIS + s * .55, v, N_FLOOR, 1.06, .07, 3.3, CLAD, 0, .6)
+        bx(T_AXIS + s * 1.2, v, N_FLOOR, .16, .8, 3.4, OAK, 0), bx(T_AXIS + s * 1.08, v + .56, N_FLOOR, .07, 1.06, 3.3, CLAD, 0, .6)    # its leaves stand open
     for u in np.arange(lo + .5, 20.9, .46):
         bx(u, T_S + .1, 7.6, .13, .4, g(u) - 7.6, OAK, 0, .9)
     for a, b in ((lo, T_AXIS), (T_AXIS, T_E + .3)):
@@ -774,6 +805,6 @@ def choir():
 
 
 if __name__ == '__main__':
-    galleries(), refectory(), nave(), save('base')
+    galleries(), refectory(), west_way(), nave(), save('base')
     front(), save('front')
     choir(), save('choir')

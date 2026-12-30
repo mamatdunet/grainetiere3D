@@ -9,18 +9,19 @@ export const PROJECT_TEXT = {
   title: 'Le Projet 2030',
   short: 'Fondée en 1130, l’abbaye aura neuf cents ans en 2030. Un projet propose de rendre un toit et des murs à trois parties disparues : les galeries du cloître, le réfectoire et la nef de l’église.',
   detail: [
+    'Ce que vous voyez ici est une interprétation, faite pour ce site d’après les esquisses. Le cabinet ARCHI TRAV ne l’a pas validée.',
     'Rien d’ancien n’est démoli. Le neuf reprend les volumes d’autrefois sans les imiter : toits de cuivre rouge-brun, charpentes et arcs de bois, piliers de granit, grands vitrages. On distingue toujours le neuf de l’ancien.',
     'Le chantier se ferait en trois étapes : les galeries est et nord, puis la galerie sud et le réfectoire, enfin la nef.',
     'C’est une étude, pas un chantier : en janvier 2025, l’avis des services de l’État était encore attendu.',
-    'Ce que vous voyez ici est une mise en volume faite pour ce site d’après les esquisses. Les volumes et les matériaux les suivent. Le mobilier, l’escalier, les lampes et les détails de l’intérieur sont supposés. Ce n’est pas un document des architectes.',
+    'Les volumes et les matériaux suivent les esquisses. Le mobilier, l’escalier, l’ascenseur, les lampes et les détails de l’intérieur sont supposés.',
   ],
   links: [{ text: 'Voir la vidéo du projet (Vimeo)', url: VIDEO }],
 };
 export const PROJECT_PLACES = {
   entree: {
     title: 'L’entrée',
-    short: 'On entrerait par le sud, face au parking, dans le nouveau bâtiment du réfectoire.',
-    detail: ['L’étude de 2021 plaçait l’entrée à l’ouest. Le programme de 2025 préfère le sud : c’est ce choix qui est montré. Le dessin de la porte et de la rampe est supposé.'],
+    short: 'On entrerait par l’ouest, là où se trouvait l’entrée autrefois : une passerelle de bois mène à la vieille porte, sous un portique.',
+    detail: ['C’est le dessin de l’étude de 2021. Le programme de 2025 préférerait garder l’entrée au sud, mais il ne la dessine pas. La hauteur de la passerelle, ses poteaux et le détail du portique sont supposés.'],
   },
   accueil: {
     title: 'Le réfectoire, rez-de-chaussée',
@@ -30,7 +31,7 @@ export const PROJECT_PLACES = {
   etage: {
     title: 'Le réfectoire, étage',
     short: 'Une salle pour des réunions, des conférences et des séminaires, sous la charpente de bois.',
-    detail: ['La charpente tendue par des câbles et les panneaux de bois suivent les esquisses. Les chaises, l’écran et les lampes sont supposés.'],
+    detail: ['La charpente tendue par des câbles et les panneaux de bois suivent les esquisses. L’escalier, l’ascenseur, les chaises, l’écran et les lampes sont supposés.'],
   },
   'galerie-sud': {
     title: 'La galerie sud',
@@ -71,5 +72,5 @@ export const PROJECT_PLACES = {
 export const PROJECT_WIDE_TEXT = {
   title: 'Le transept et le chœur, autre version',
   short: 'L’étude de 2021 propose aussi de couvrir le transept et le chœur, jusqu’à l’abside. Le programme de 2025 préfère la nef seule.',
-  detail: ['Le toit plus haut, l’abside ronde et les toits plats des chapelles suivent les esquisses. La charpente et les vitrages sont simplifiés.'],
+  detail: ['Le toit plus haut, l’abside ronde et les toits plats des chapelles suivent les esquisses. La charpente et les vitrages sont simplifiés, et la porte du nord, l’autel et le sol sont supposés.', 'C’est une interprétation, que le cabinet ARCHI TRAV n’a pas validée.'],
 };

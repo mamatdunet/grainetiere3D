@@ -43,15 +43,15 @@ bool preau(vec2 q){return restit>4.5&&q.x>-15.6&&q.x<8.4&&q.y>.2&&q.y<26.3;}
 vec3 recule(vec3 p){vec2 q=enUV(p.xy);if(preau(q)&&(length(q-vec2(-10.8,10.5))<4.8||length(q-vec2(-.8,15.8))<2.))return p-vec3(0.,0.,90.);if(restit>4.5&&((q.x>-25.&&q.x<6.&&q.y<-20.&&q.y>-50.&&p.z>1.)||(q.x>25.4&&q.x<30.&&q.y>-1.2&&q.y<3.2&&p.z<1.)))return p-vec3(0.,0.,90.);return restit>3.5&&q.x<(p.z>2.?-25.5:-27.2)&&q.x>-58.&&q.y>(q.x<-39.?-22.:q.x<-36.5?-13.:-7.)&&q.y<37.?p+vec3(-35.93,12.37,0.):p;}
 // Where the Projet 2030 has its floors: neither today's ground nor what grows there. The same in pipeline/projet/foot.py.
 bool projet(vec2 q){vec2 c=vec2(dot(q-vec2(7.2,.4),vec2(.99933,.03664)),dot(q-vec2(7.2,.4),vec2(-.03664,.99933)));
- return (q.x>-23.9&&q.x<13.&&q.y>31.&&q.y<41.4)||(q.x>-15.8&&c.x<4.82&&c.y>-4.12&&q.y<29.4&&(c.y<0.||c.x>0.||(c.y>23.8&&q.x>-14.32)))||(q.x>-11.75&&q.x<3.55&&q.y>-13.2&&q.y<-3.8)||(q.x>-5.35&&q.x<-1.95&&q.y>-20.2&&q.y<-13.)
+ return (q.x>-23.9&&q.x<13.&&q.y>31.&&q.y<41.4)||(q.x>-15.8&&c.x<4.82&&c.y>-4.12&&q.y<29.4&&(c.y<0.||c.x>0.||(c.y>23.8&&q.x>-14.32)))||(q.x>-11.75&&q.x<3.9&&q.y>-13.2&&q.y<-3.8)||(q.x>-40.2&&q.x<-21.7&&q.y>-3.95&&q.y<-.95)
  ||(restit<-1.5&&((q.x>12.95&&q.x<21.4&&q.y>20.9&&q.y<49.3)||(q.x>20.&&q.x<28.6&&q.y>31.2&&q.y<40.1)||length(q-vec2(28.6,35.6))<5.55));}
 // The rubble it clears away. m: what it is made of (see SURFACE_VERTEX).
-bool ote(vec3 p,int m){if(restit>-.5)return false;vec2 q=enUV(p.xy);return ((m==5||m==6)&&p.z<9.&&projet(q))||(q.x>-11.75&&q.x<3.45&&q.y>-13.&&q.y<-3.9&&p.z<1.)||(q.x>-15.6&&q.x<11.&&q.y>-4.1&&q.y<.1&&p.z<-.6);}
+bool ote(vec3 p,int m){if(restit>-.5)return false;vec2 q=enUV(p.xy);return ((m==5||m==6)&&p.z<9.&&projet(q))||(q.x>-11.75&&q.x<(q.y>-5.5?2.8:3.45)&&q.y>-12.87&&q.y<-3.9&&p.z<1.)||(q.x>-15.6&&q.x<11.&&q.y-.03667*q.x>-3.414&&q.y<.1&&p.z<-.6)||(q.x>-10.6&&q.x<3.45&&q.y>-14.4&&q.y<-12.8&&p.z>.1&&p.z<1.2);}
 float baisse(vec3 p){if(restit>-.5)return 1.;vec3 t=(vec3(enUV(p.xy),p.z)-vec3(-26.,-21.,-3.5))/vec3(56.,72.,17.),b=min(t,1.-t);float d=min(b.x,min(b.y,b.z));if(d<=0.)return 1.;float s=textureLod(ombrage,t,0.).r;return mix(1.,s*s*1.25,smoothstep(0.,.03,d));}
 float masq(vec3 p){return masq2(p).r;}
 bool debris(vec3 p){vec2 q=enUV(p.xy);return (restit==3.||restit>4.5)&&p.z>1.5&&q.x>-21.4&&q.x<4.3&&q.y>-20.&&q.y<-15.;}
 bool vide(vec3 p){if(restit>4.5)return false;for(int i=0;i<creuxN;i++){vec4 q=creux[i]*vec4(p,1.);if(abs(q.z)<1.&&(q.w>.5?dot(q.xy,q.xy)<1.:max(abs(q.x),abs(q.y))<1.))return true;}return false;}
-bool cache(vec3 p){if(restit<-.5)return p.z<9.&&projet(enUV(p.xy));vec2 m=masq2(p);return m.r>.24||(m.g>.5&&p.z<1.6);}
+bool cache(vec3 p){if(restit<-.5){vec2 q=enUV(p.xy);return p.z<9.&&(projet(q)||(q.x>-41.5&&q.x<-21.&&q.y>-5.4&&q.y<.5));}vec2 m=masq2(p);return m.r>.24||(m.g>.5&&p.z<1.6);}
 float sousToit(vec3 p){if(restit!=2.||p.z>4.3)return 1.;vec2 q=enUV(p.xy);if(q.x<-15.3||q.y<-4.3||q.y>30.2||q.x>12.7)return 1.;float e=11.3-.0396*(q.y-24.)-q.x,n=29.4-q.y,s=q.y+4.,d=min(max(e,-.3),min(max(n,-.3),max(s,-.3)));if(d>4.4||p.z>4.25-.56*max(d,0.))return 1.;return mix(.30,.75,smoothstep(1.5,4.4,d));}
 vec3 brume(vec3 c,vec3 p){vec3 d=p-cam;float l=length(d);d/=l;float h=1.-exp(-max(l-45.,0.)*.00095),s=clamp(dot(d,L),0.,1.);return mix(c,(vec3(.62,.70,.80)+vec3(.55,.36,.12)*s*s*s)*.85,h);}
 vec3 ton(vec3 c){c*=expo;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);c=pow(clamp(c,0.,1.),vec3(1./2.2));float g=dot(c,vec3(.333));c=mix(vec3(g),c,.9);return mix(c,c*c*(3.-2.*c),.22);}
@@ -358,6 +358,7 @@ ${RELIEF}${STONES}void main(){vec3 n=normalize(N);if(dot(n,cam-P)<0.)n=-n;vec2 n
  else if(M==12)a=mix(vec3(.62,.59,.52),mix(vec3(.24,.30,.36),vec3(.45,.20,.12),step(.5,h1(ivec3(floor(q*6.))))),step(.55,h1(ivec3(floor(q*7.)+3.)))*.8);
  else if(M==13){vec2 u=(q.yz-vec2(-10.9,1.7))/vec2(4.2,2.35);float g=.5+.5*vn(vec3(u*3.,2.));a=vec3(.05);o=vec4(ton((mix(vec3(.10,.16,.24),vec3(.34,.42,.48),u.y)*g+.03)*.9),1.);return;}
  else if(M==15){a=vec3(.40,.345,.25)*(.86+.28*vn(q*2.))*(1.+.4*fin*(vn(q*70.)-.5));H=fin*.003*vn(q*60.);}
+ else if(M==19){vec3 pente;moellon(q,w,fp,net,fin,a,H,pente);n=normalize(n-pente+dot(pente,n0)*n0);}
  else if(M==16){a=vec3(.42,.29,.10);poli=1.;}
  else a=vec3(.60,.575,.52);
  n=relief(n,H);float nl=dot(n,L),nn=dot(n0,L),d=max(nl,0.)*smoothstep(-.02,.06,nn),e=d>0.?d*ombreA(P+L*.05+n0*.03):0.,air=smoothstep(.12,.42,B.g);

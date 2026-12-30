@@ -714,3 +714,20 @@ La correction et les films de secours sont en ligne depuis le 30 décembre 2026.
 > A confirmer. Possible ?
 
 Quatre documents joints : l'étude d'ARCHI TRAV en trois parties et le programme de janvier 2025. Pas encore en ligne.
+
+### 93
+
+> Est-ce que je peux déjà voir ce que ça donne avant qu'on mette en ligne ?
+
+> Sur le projet 2030, j'ai absolument besoin que :
+> 1 - dès le menu, tu indiques que c'est une interprétation, y compris qui n'a pas été avalisé par Architrav ... Et que tu rappelles cela dans la visite guidée ?
+> 2 - J'ai besoin que tu me dises ici quelles sont les libertés que tu as prises vis-à-vis de cette modélisation 3D, c'est-à-dire ceux qui n'étaient pas dans les esquisses ou dans les feuilles du projet.
+> 3 - J'aimerais que la visite soit aussi enregistrée via Eleven Labs en audio.
+> 4 - Corrige les glitchs du genre : : * le mur qui est moitié ouvert quand on descend l'escalier sur le réfectoire reconstruit (cf capture) * L'escalier du refectoire reconstruit qui me semble être beaucoup trop près du mur côté accès.
+> 5 - Sur le mur sud extérieur de l'abbaye (du réfectoire), tu as mis une porte d'entrée, alors que j'ai l'impression qu'il n'y en a pas, sur les esquisses, et qu'il s'agit uniquement d'un contrefort sur les esquisses.
+> 6 - Le mur de la salle Saint Benoit côté cloitre est tronqué sur sa moitié basse étrangement cf capture
+> 7 - Je trouve qu'il manque une vue intérieure quand tu montres la version plus grande avec le transept et le cœur. On aimerait bien voir à quoi ça ressemble vu de dedans.
+
+Deux captures jointes. Voir la liste de ce qui est supposé dans [`pipeline/projet/README.md`](../pipeline/projet/README.md).
+
+- Pour la voix : « Pour Eleven Labs, honnêtement, installe le MCP, ce sera plus simple. »
