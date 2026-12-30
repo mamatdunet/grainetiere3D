@@ -25,7 +25,7 @@ Le site est mis en ligne à la main, après accord : une modification du dépôt
 | Teinte verte près du porche du cloître reconstruit | Elle vient du modèle, et se voit quelques secondes dans le film à 360°, vers 2 min 37 s. Film gardé tel quel, à la demande du responsable du projet |
 | Peau d'un moine et nouveaux films (en ligne depuis le 29 décembre 2026) dans un vrai Quest 2 | Pas encore essayés. La peau d'un moine l'a été dans un casque simulé. L'affichage du film par le casque lui-même (WebXR Layers) n'a pu être essayé qu'avec un faux |
 | Abbaye reconstruite entière dans un vrai Quest 2 | Essayée dans un casque simulé. Elle dessine jusqu'à 600 000 triangles par vue, plus qu'avant |
-| Vidéo du Projet 2030 (Vimeo) | Non vue : l'adresse n'était pas joignable depuis la machine de travail. La maquette suit les planches seules |
+| Vidéo du Projet 2030 (Vimeo) | Film non vu : Vimeo le réserve aux visiteurs humains. Seule son image de couverture a été comparée : elle montre la version avec transept et chœur, et ses volumes concordent avec la maquette, qui suit les planches |
 | Projet 2030 | Vu dans un navigateur sans carte graphique, avec un nuage de points vide. Ni la fluidité ni un vrai téléphone n'ont été essayés |
 
 ## Droits et publication
