@@ -674,6 +674,13 @@ Les deux films sont en ligne depuis le 29 décembre 2026, sans redéployer le si
 
 - Feu vert, pour la correction et le film de secours : « Mettre les deux en ligne »
 
+La correction et les films de secours sont en ligne depuis le 30 décembre 2026. Toutes les images se décodent, et les fichiers relus en ligne sont identiques aux originaux. À essayer dans le Quest 2.
+
+| Film de secours | Octets | sha256 |
+| --- | --- | --- |
+| `abbaye/vols/aujourdhui-2.webm` | 281 202 967 | `5602fdf933d2ece97e89d2be220d3a9ea5bd77dadcc3186f49a38529375d9bd9` |
+| `abbaye/vols/reconstruite-2.webm` | 629 418 697 | `5ac7e92d05ceb27ce345f6afe11f0763a3c6a67b42661b1e50088716984c506a` |
+
 ### 91
 
 > J'aimerais faire un petit post sur LinkedIn qui résume un peu cette expérience faite avec toi.
