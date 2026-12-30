@@ -130,6 +130,8 @@ body:not(.projet) .version, .touring .version, .flying .version { display: none;
 .menu .abbey.of-rebuilt h3 { color: var(--rebuilt); }
 .menu .abbey.of-project h3 { color: var(--project); }
 .menu .abbey .caution { grid-column: 1 / -1; margin: 0; font-size: 12.5px; line-height: 1.35; }
+.visits .about { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.visits .about button { text-align: center; }
 .visits button { display: grid; align-content: center; gap: 1px; min-width: 0; padding: 7px 10px; text-align: left; line-height: 1.25; }
 .visits strong { font: 400 16px/1.2 var(--display); }
 .visits span { font-size: 12px; color: var(--muted); }
@@ -306,6 +308,13 @@ body:is(:not(.whole), .projet) #people { display: none; }
 .credits-dialog dt:first-child { margin-top: 0; }
 .credits-dialog dd { margin: 0; }
 .credits-dialog a { color: inherit; }
+#project-invented { width: min(560px, calc(100vw - 32px)); }
+.credits-dialog p { margin: 0; color: var(--muted); }
+.credits-dialog > .close { position: sticky; bottom: 0; background: var(--panel-solid); box-shadow: 0 10px 0 10px var(--panel-solid); }
+.project-links { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.project-links li { display: grid; padding: 8px 12px; border-left: 3px solid var(--project); }
+.project-links a { padding: 4px 0; font-size: 15px; line-height: 1.35; color: var(--ink); }
+.project-links span { font-size: 12.5px; color: var(--muted); }
 .credits-link { justify-self: center; min-height: 32px; padding: 4px 8px; font-size: 13px; color: var(--muted); background: none; border: 0; text-decoration: underline; }
 .credits-link:is(a) { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; }
 .welcome {
@@ -364,6 +373,10 @@ body:has(.ending.low:not([hidden])) .cockpit-bar { visibility: hidden; }
 .ending h2 { margin: 0 40px 4px 0; font: 400 23px/1.2 var(--display); }
 .ending p { margin: 0 0 14px; color: var(--muted); font-size: 15px; }
 .ending .icon { position: absolute; top: 8px; right: 8px; width: 44px; min-height: 44px; font-size: 24px; border: 0; }
+.ending-more { display: grid; gap: 8px; margin: 0 0 14px; }
+.ending-more[hidden] { display: none; }
+.ending-more h3 { margin: 0; font: 400 16px/1.2 var(--display); color: var(--project); }
+.ending-more button { min-height: 44px; }
 .ending-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .ending-choices > :first-child { grid-column: 1 / -1; color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
 .ending-choices > .of-rebuilt:first-child { color: #14202b; background: var(--rebuilt); border-color: var(--rebuilt); }
@@ -377,6 +390,8 @@ body:has(.ending.low:not([hidden])) .cockpit-bar { visibility: hidden; }
   .ending.low .ending-choices > :first-child { grid-column: auto; }
   .ending.low :is(h2, p) { display: inline; margin: 0 10px 0 0; }
   .ending.low h2 { font-size: 19px; }
+  .ending.low .ending-more { margin: 12px 0 0; }
+  .ending.low .project-links { grid-template-columns: repeat(3, 1fr); }
   .ending.low .ending-choices { margin-top: 10px; }
 }
 /* Nothing to press behind the first screen. */

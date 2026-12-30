@@ -1,6 +1,24 @@
-// What is told of the Projet 2030. Volumes, materials and uses come from the study of ARCHI TRAV (July 2021) and from the programme of the
+// What is told of the Projet 2030. Volumes, materials and uses come from the study of ARCHI TRAV (July 2021) and from the file of the
 // owners' association (January 2025); what this site adds to them is said each time.
-export const VIDEO = 'https://vimeo.com/1016750549';
+export const PROJECT_LINKS = [
+  { text: 'Reconstruction de l’abbaye de la Grainetière : le projet est encore réalisable d’ici 2030', from: 'Article d’Ouest-France, 7 mai 2024', url: 'https://www.ouest-france.fr/pays-de-la-loire/les-herbiers-85500/reconstruction-de-labbaye-de-la-grainetiere-le-projet-est-encore-realisable-dici-2030-f5b37334-03dd-11ef-b06d-1aa5699c630f' },
+  { text: 'Le projet 2030 en 3D', from: 'Vidéo, sur Vimeo', url: 'https://vimeo.com/1016750549' },
+  { text: 'Un court podcast à propos du projet 2030', from: 'À écouter sur YouTube', url: 'https://www.youtube.com/watch?v=Mk92sez9vHE' },
+];
+// What is not in the sketches nor in the files of the project. The same list, for who builds the model, is in pipeline/projet/README.md.
+export const PROJECT_INVENTED = [
+  ['Mobilier', 'Tout est inventé : comptoir, étagères, tables, bancs, chaises, écran, maquette, autel et pupitre.'],
+  ['Équipements', 'L’escalier du réfectoire et sa place, l’ascenseur, les lampes, les garde-corps et les battants des portes.'],
+  ['Entrée ouest', 'La hauteur de la passerelle, ses poteaux et les détails du portique. Son tracé suit l’étude de 2021.'],
+  ['Façade sud', 'L’appareil des pierres du contrefort et les reprises de maçonnerie, dont deux bouchent des trous du relevé laser.'],
+  ['Intérieurs', 'Les enduits, les doublages et les sols.'],
+  ['Charpentes', 'Les assemblages, les câbles et l’espacement des chevrons. Leur forme suit les esquisses.'],
+  ['Extérieurs', 'Les marches devant la nef et le détail des chemins du jardin. La végétation et les gravats sont retirés sous les nouveaux toits.'],
+  ['Transept et chœur', 'La charpente, les vitrages et les toits plats sont simplifiés. La porte nord et le sol sont supposés.'],
+  ['Mesures et couleurs', 'Les hauteurs sont lues sur des dessins à l’échelle. Les teintes sont interprétées.'],
+  ['Toit du réfectoire', 'Environ 14 mètres de long ici, alors qu’une élévation en suggère 17 : les planches ne concordent pas entre elles.'],
+  ['Choix entre les variantes', 'Les galeries à arcs et la nef seule, que préfère le dossier soumis pour étude à la direction régionale des affaires culturelles début 2025. Ce dossier souhaite une entrée au sud, mais ne la dessine pas : l’entrée est donc à l’ouest, comme en 2021.'],
+];
 export const isProject = (part) => part === 'projet' || part === 'projet2';
 
 const CREDIT = 'D’après l’étude d’ARCHI TRAV (François Jeanneau) et de l’Agence 6.K Architecture, juillet 2021, et le dossier du projet (Association Immobilière de La Grainetière), soumis pour étude à la direction régionale des affaires culturelles début 2025.';
@@ -15,7 +33,7 @@ export const PROJECT_TEXT = {
     'C’est une étude, pas un chantier : en janvier 2025, l’avis des services de l’État était encore attendu.',
     'Les volumes et les matériaux suivent les esquisses. Le mobilier, l’escalier, l’ascenseur, les lampes et les détails de l’intérieur sont supposés.',
   ],
-  links: [{ text: 'Voir la vidéo du projet (Vimeo)', url: VIDEO }],
+  links: PROJECT_LINKS,
 };
 export const PROJECT_PLACES = {
   entree: {

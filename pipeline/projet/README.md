@@ -5,7 +5,7 @@ Bâtit ce que le Projet 2030 ajoute à l'abbaye d'aujourd'hui : galeries sud, es
 ## Sources
 
 - Étude de faisabilité d'ARCHI TRAV (François Jeanneau, architecte en chef des monuments historiques) et de l'Agence 6.K Architecture, juillet 2021 : plans, coupes, élévations, perspectives.
-- Programme de l'Association Immobilière de La Grainetière, 15 janvier 2025 : nef seule, galeries à arcs de bois (proposition B), entrée au sud souhaitée, mais sans dessin.
+- Dossier du projet, de l'Association Immobilière de La Grainetière (15 janvier 2025), soumis pour étude à la direction régionale des affaires culturelles début 2025 : nef seule, galeries à arcs de bois (proposition B), entrée au sud souhaitée, mais sans dessin.
 
 Ces documents ne sont pas dans le dépôt.
 

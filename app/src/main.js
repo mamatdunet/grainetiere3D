@@ -11,7 +11,7 @@ import mapTodayUrl from './minimap-today.webp?url';
 import mapRebuiltUrl from './minimap-rebuilt.webp?url';
 import mapProjectUrl from './minimap-projet.webp?url';
 import { drawPlaces, fromAxes, linkOf, MAP_PLACES, onMap, placeIn } from './map-places.js';
-import { isProject, PROJECT_PLACES, PROJECT_TEXT, PROJECT_WIDE_TEXT } from './projet-textes.js';
+import { isProject, PROJECT_INVENTED, PROJECT_LINKS, PROJECT_PLACES, PROJECT_TEXT, PROJECT_WIDE_TEXT } from './projet-textes.js';
 
 const DEFAULT_DATA = 'https://earmm4k9vwqulmnw.public.blob.vercel-storage.com/abbaye';
 const baseUrl = new URLSearchParams(location.search).get('data') || DEFAULT_DATA;
@@ -1102,6 +1102,10 @@ function showMenu(open) {
 for (const button of menuButtons) button.addEventListener('click', () => showMenu(menu.hidden));
 document.getElementById('menu-close').addEventListener('click', () => showMenu(false));
 canvas.addEventListener('pointerdown', () => showMenu(false));
+// Escape closes a window opened over the page, and only it: the browser does it by itself.
+addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && document.querySelector('dialog[open]')) event.stopImmediatePropagation();
+}, { capture: true });
 // Before the drone and the monk, who also leave with Escape.
 addEventListener('keydown', (event) => {
   if (event.key !== 'Escape' || menu.hidden) return;
@@ -1131,8 +1135,9 @@ const NEXT = {
 };
 const again = (go) => ({ title: 'Revoir', note: 'Depuis le début', go });
 
-function showEnding(title, text, choices) {
+function showEnding(title, text, choices, { more = false } = {}) {
   showMenu(false);
+  document.getElementById('ending-more').hidden = !more;
   document.getElementById('ending-title').textContent = title;
   document.getElementById('ending-text').textContent = text;
   // Without the colours there is no other abbey to show.
@@ -1172,7 +1177,7 @@ function endFlight() {
     const walked = LAPS_HERE[drone.lap].walk;
     const other = walked ? NEXT.projectFlight : NEXT.projectGuided;
     showEnding(walked ? 'La visite du Projet 2030 est terminée' : 'Fin du vol', 'C’était une interprétation d’un projet à l’étude, non validée par ses architectes. Voulez-vous revoir l’abbaye telle qu’elle est ?', [
-      { ...stay, ofProject: true }, { ...other, note: walked ? 'Le même projet, vu du ciel' : 'Le même projet, expliqué' }, { ...NEXT.droneToday, title: 'Survoler l’abbaye d’aujourd’hui', note: 'Les vestiges, sans le projet' }, again(() => chooseLap(drone.lap))]);
+      { ...stay, ofProject: true }, { ...other, note: walked ? 'Le même projet, vu du ciel' : 'Le même projet, expliqué' }, { ...NEXT.droneToday, title: 'Survoler l’abbaye d’aujourd’hui', note: 'Les vestiges, sans le projet' }, again(() => chooseLap(drone.lap))], { more: walked });
     return;
   }
   if (drone.lap === 'today') {
@@ -1903,6 +1908,8 @@ function cueVoice() {
 const tourPace = () => (tour?.free ? tour.pace : speed);
 
 function followVoice() {
+  // The visit of the project leads the voice itself (followGuide): two masters would stop and start it at every picture, which crackles.
+  if (LAPS_HERE[drone?.lap]?.walk) return;
   voice.follow(tour?.phase === 'walking' && !tour.situate && tour.target === undefined && !tour.held && !tour.reading, tourPace() / TOUR_SPEED);
 }
 
@@ -2768,6 +2775,31 @@ function setupCredits() {
   for (const id of ['credits-open', 'welcome-credits']) document.getElementById(id).addEventListener('click', () => credits.showModal());
   document.getElementById('credits-close').addEventListener('click', () => credits.close());
   credits.addEventListener('click', (event) => { if (event.target === credits) credits.close(); });
+}
+
+// What there is to read, see and hear on the project, in the menu and at the end of its visit; and what this site made up.
+function setupProjectWindows() {
+  for (const list of document.querySelectorAll('.project-links')) {
+    list.replaceChildren(...PROJECT_LINKS.map(({ text, from, url }) => {
+      const [item, link, source] = ['li', 'a', 'span'].map((tag) => document.createElement(tag));
+      Object.assign(link, { textContent: text, href: url, target: '_blank', rel: 'noopener noreferrer' });
+      source.textContent = from;
+      item.append(link, source);
+      return item;
+    }));
+  }
+  document.getElementById('project-invented-list').replaceChildren(...PROJECT_INVENTED.flatMap(([name, what]) => {
+    const [dt, dd] = [document.createElement('dt'), document.createElement('dd')];
+    dt.textContent = name;
+    dd.textContent = what;
+    return [dt, dd];
+  }));
+  for (const name of ['project-more', 'project-invented']) {
+    const box = document.getElementById(name);
+    for (const button of document.querySelectorAll(`[data-opens="${name}"]`)) button.addEventListener('click', () => { box.showModal(); box.scrollTop = 0; });
+    box.querySelector('.close').addEventListener('click', () => box.close());
+    box.addEventListener('click', (event) => { if (event.target === box) box.close(); });
+  }
 }
 
 // The visit in colour, when the visitor asks for it: another model takes the place of the points around the
@@ -3984,7 +4016,7 @@ setupMusic();
 setupVoice();
 setupCaptions();
 setupColor();
-setupCredits();
+setupCredits();setupProjectWindows();
 setupStory();
 setupMap();
 setupSky();

@@ -114,6 +114,10 @@
           <button id="projet-visite" hidden><strong>Visite guidée</strong><span>Un peu moins de cinq minutes, commentée</span></button>
           <button id="drone-projet" hidden><strong>Vol en drone</strong></button>
           <button id="visit-projet"><strong>Exploration libre</strong></button>
+          <div class="about">
+            <button data-opens="project-more" aria-haspopup="dialog">Pour en savoir plus</button>
+            <button data-opens="project-invented" aria-haspopup="dialog">Ce qui est inventé</button>
+          </div>
         </section>
       </div>
       <button class="every-choice" hidden></button>
@@ -287,6 +291,11 @@
       <button id="ending-close" class="icon" aria-label="Fermer" title="Fermer">×</button>
       <h2 id="ending-title"></h2>
       <p id="ending-text"></p>
+      <div class="ending-more" id="ending-more" hidden>
+        <h3>Pour en savoir plus</h3>
+        <ul class="project-links"></ul>
+        <button data-opens="project-invented" aria-haspopup="dialog">Ce qui est inventé dans cette maquette</button>
+      </div>
       <div class="ending-choices" id="ending-choices"></div>
     </section>
 
@@ -300,6 +309,20 @@
     </aside>
 
     <dialog class="map-dialog" id="map-dialog" aria-label="Plan de l’abbaye"></dialog>
+
+    <dialog class="credits-dialog" id="project-more" aria-labelledby="project-more-title">
+      <h2 id="project-more-title">Le Projet 2030 : pour en savoir plus</h2>
+      <ul class="project-links"></ul>
+      <button data-opens="project-invented" aria-haspopup="dialog">Ce qui est inventé dans cette maquette</button>
+      <button class="close">Fermer</button>
+    </dialog>
+
+    <dialog class="credits-dialog" id="project-invented" aria-labelledby="project-invented-title">
+      <h2 id="project-invented-title">Ce qui est inventé ou choisi</h2>
+      <p>Cette maquette est une interprétation, que le cabinet ARCHI TRAV n’a pas validée. Les volumes et les matériaux suivent ses esquisses. Le reste, le voici.</p>
+      <dl id="project-invented-list"></dl>
+      <button class="close">Fermer</button>
+    </dialog>
 
     <dialog class="credits-dialog" id="credits-dialog" aria-labelledby="credits-title">
       <h2 id="credits-title">Crédits</h2>

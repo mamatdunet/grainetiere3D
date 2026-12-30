@@ -731,3 +731,21 @@ Quatre documents joints : l'étude d'ARCHI TRAV en trois parties et le programme
 Deux captures jointes. Voir la liste de ce qui est supposé dans [`pipeline/projet/README.md`](../pipeline/projet/README.md).
 
 - Pour la voix : « Pour Eleven Labs, honnêtement, installe le MCP, ce sera plus simple. »
+
+### 94
+
+> Étrangement la voix générée par Eleven Labs est métallique / grésilllante. Je ne sais pas si c'est la voix directement via le fichier audio ou un bug technique en sus.
+>
+> Sur la visite guidée, accélère le moment de l'entrée depuis la galerie ouest, je trouve que ça met trop de temps à arriver.
+>
+> Quand tu évoques le programme 2025, évoque plutôt "Le dossier du projet, soumis pour étude à la direction régionale des affaires culturelles début 2025"
+>
+> Dans le menu et à la fin de la visite guidée, affiche une fenêtre avec des liens pour en savoir plus :
+>
+> * Article Ouest-France du 7 mai 2024 : https://www.ouest-france.fr/pays-de-la-loire/les-herbiers-85500/reconstruction-de-labbaye-de-la-grainetiere-le-projet-est-encore-realisable-dici-2030-f5b37334-03dd-11ef-b06d-1aa5699c630f
+> * Vidéo du projet 2030 en 3D : https://vimeo.com/1016750549
+> * Un court podcast à propos du projet 2030 : https://www.youtube.com/watch?v=Mk92sez9vHE
+> * Indique une fenêtre modale qui décrits tous les éléments inventés/choisis que tu précites
+
+- « Attends, donne-moi juste accès au MP3 de la voix off de la visite guidée pour que je te dise s'il me semble net ou pas. »
+- « La voie 1 ne grésille pas en fait. Je pense qu'il y a un problème de code au niveau ailleurs qui fait que ça grésille sur la version finale, mais le MP3 est très bien. »
