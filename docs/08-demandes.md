@@ -10,7 +10,7 @@ Toutes les consignes écrites par le responsable du projet, dans l’ordre et mo
 
 Aucun mot de passe ni aucune clé ne figurait dans ces messages. Le recueil commence le 22 décembre 2026 : les demandes précédentes ont été faites dans d’autres conversations et n’y sont pas.
 
-Il y a 90 demandes et 55 feux verts. L’IA ne met rien en ligne sans feu vert.
+Il y a 90 demandes et 56 feux verts. L’IA ne met rien en ligne sans feu vert.
 
 ## 22 décembre 2026
 
@@ -671,3 +671,5 @@ Les deux films sont en ligne depuis le 29 décembre 2026, sans redéployer le si
 ### 90
 
 > Sur mon Oculus Quest 2, j'ai l'impression de voir toujours l'ancienne version de la vidéo Malgré le fait d'avoir rafraîchi la page,
+
+- Feu vert, pour la correction et le film de secours : « Mettre les deux en ligne »
