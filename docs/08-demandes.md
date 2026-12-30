@@ -10,7 +10,7 @@ Toutes les consignes écrites par le responsable du projet, dans l’ordre et mo
 
 Aucun mot de passe ni aucune clé ne figurait dans ces messages. Le recueil commence le 22 décembre 2026 : les demandes précédentes ont été faites dans d’autres conversations et n’y sont pas.
 
-Il y a 90 demandes et 56 feux verts. L’IA ne met rien en ligne sans feu vert.
+Il y a 91 demandes et 56 feux verts. L’IA ne met rien en ligne sans feu vert.
 
 ## 22 décembre 2026
 
@@ -673,3 +673,19 @@ Les deux films sont en ligne depuis le 29 décembre 2026, sans redéployer le si
 > Sur mon Oculus Quest 2, j'ai l'impression de voir toujours l'ancienne version de la vidéo Malgré le fait d'avoir rafraîchi la page,
 
 - Feu vert, pour la correction et le film de secours : « Mettre les deux en ligne »
+
+### 91
+
+> J'aimerais faire un petit post sur LinkedIn qui résume un peu cette expérience faite avec toi.
+>
+> * Combien de prompts successifs j'ai pu taper sur mes différentes sessions pour parvenir à mes fins ?
+> * Combien de comits ça représente ?
+> * Quel techno utilisées ? Combien d'espace disque nécessaire ?
+> * Combien de tokens utilisés ?
+> * Quelles sont les grandes étapes par lesquelles je suis passé dans la création?
+> * Quelles sont les données sources que j'ai utilisées ?
+>
+>
+> Ajouter un lien vers le site et un lien vers la page de documentation et un lien vers la page GitHub.
+>
+> Prépare le post et prépare un petit carousel d'images ou une vidéo point d'annonce avec les différentes grandes fonctionnalités explicitées (Exploration en 3D couleur de l'abbaye actuelle, vue en 3D par drone, reconstruction complète (interprétée) de l'abbaye telle qu'elle était autour du XIIIe siècle et visite par drone et exploration dans la peau d'un moine, visite guidée de l'abbaye à travers les siècles Avec chiffres et photos, exploration via casque VR - Oculus Meta Quest 2). Si j'ai oublié des trucs, ajoute-les.
