@@ -698,3 +698,19 @@ La correction et les films de secours sont en ligne depuis le 30 décembre 2026.
 > Prépare le post et prépare un petit carousel d'images ou une vidéo point d'annonce avec les différentes grandes fonctionnalités explicitées (Exploration en 3D couleur de l'abbaye actuelle, vue en 3D par drone, reconstruction complète (interprétée) de l'abbaye telle qu'elle était autour du XIIIe siècle et visite par drone et exploration dans la peau d'un moine, visite guidée de l'abbaye à travers les siècles Avec chiffres et photos, exploration via casque VR - Oculus Meta Quest 2). Si j'ai oublié des trucs, ajoute-les.
 
 - Feu vert, pour la page Historique et `main` : « Mettre en ligne et main »
+
+### 92
+
+> Concernant l'abbaye de la Grainetière, il y a un projet qui a été travaillé par le cabinet ArchiTrav qui visait à proposer une reconstruction de l'abbaye pour un projet appelé "Projet 2030". Il a fait l'objet de la création d'esquisses, d'un dossier de faisabilité, d'un dossier envoyé à la DRAC, d'une vidéo ici : https://vimeo.com/1016750549?fl=pl&fe=ti
+>
+> J'aimerais qu'on ait une troisième section sur le site web appelée "Projet 2030" qui explique le projet en quelques mots et montre justement cette abbaye reconstruite avec ces éléments présents sur les esquisses.
+>
+> Dans l'idéal, il faudrait qu'on puisse explorer librement, voir un vol par drone et avoir une visite guidée de ce nouveau projet.
+>
+> Et je pense que ce qui serait inédit, ce serait de pouvoir avoir une modélisation à l'intérieur des bâtiments. Pour moi c'est essentiellement le réfectoire, l'abbatiale en une ou deux parties de mémoire, et les galeries nord, est et sud du cloître de mémoire qu'il faudrait modéliser.
+>
+> Je ne sais pas quel est le moyen le plus simple de faire, il faut sans doute partir de l'abbaye aujourd'hui et y adjoindre ces éléments.
+>
+> A confirmer. Possible ?
+
+Quatre documents joints : l'étude d'ARCHI TRAV en trois parties et le programme de janvier 2025. Pas encore en ligne.

@@ -10,6 +10,7 @@ import {
 } from './color-shaders.js';
 import { Church } from './church.js';
 import { Lens } from './lens.js';
+import { isProject, Project } from './projet.js';
 import { COLOR_ROOMS, FILES } from './color-files.js';
 import { forgetPlaces, sendIndex, sendPicture, sendVertices, UNIT_SPHERE, unpackIndex, unpackVertices } from './gpu.js';
 
@@ -113,6 +114,8 @@ export class ColorScene {
     // Those that take their place in the rest.
     this.openRooms = new Map();
     this.church = null;
+    // What the Projet 2030 adds to today's abbey (see projet.js), once someone wants to see it.
+    this.project = null;
     this.standing = null;
     // The people of the rebuilt abbey: whether they are wanted, whether they stay still, whether one in sight moves.
     this.peopled = !frugal;
@@ -250,9 +253,12 @@ export class ColorScene {
     };
     const noMask = new THREE.DataTexture(new Uint8Array(4), 1, 1);
     noMask.needsUpdate = true;
+    const noShade = new THREE.Data3DTexture(new Uint8Array(4), 1, 1, 1);
+    noShade.needsUpdate = true;
     this.uniforms = {
       masque: { value: noMask },
       emprise: { value: noMask },
+      ombrage: { value: noShade },
       restit: { value: 0 },
       perte: { value: 0 },
       coup: { value: new THREE.Vector2() },
@@ -368,7 +374,7 @@ export class ColorScene {
     this.uniforms.emprise.value = this.church.foot;
     this.church.choose('all');
     await this.renderer.compileAsync(this.church.drawn, this.camera, this.scene);
-    this.church.choose(this.standing ?? 'church');
+    this.church.choose(this.standing && !isProject(this.standing) ? this.standing : 'church');
     this.onChange();
   }
 
@@ -381,10 +387,34 @@ export class ColorScene {
     if (!this.light) await this.loadWhole();
     this.uniforms.masque.value = church.mask;
     this.uniforms.granit.value = church.granite;
-    this.lens = new Lens(this.renderer, this.uniforms, !this.light);
-    this.lens.compile();
+    this.grindLens();
     this.onChange();
     if (!this.light) this.loadPeople().catch((error) => console.error('habitants', error));
+  }
+
+  grindLens() {
+    if (this.lens) return;
+    this.lens = new Lens(this.renderer, this.uniforms, !this.light);
+    this.lens.compile();
+  }
+
+  // Loaded the first time it is asked for, on a computer as on a phone.
+  wantProject() {
+    if (!this.ready || !FILES['./color/projet.json']) return;
+    this.projectLoading ??= this.loadProject().catch((error) => {
+      console.error('projet 2030', error);
+      setTimeout(() => { this.projectLoading = null; }, RETRY);
+    });
+  }
+
+  async loadProject() {
+    const [project, granite] = await Promise.all([Project.load({ ...this.churchParts, renderer: this.renderer }), this.church?.granite ?? this.picture('eglise-granit.jpg')]);
+    if (!this.church) this.uniforms.granit.value = granite;
+    project.choose('projet2');
+    await this.renderer.compileAsync(project.drawn, this.camera, this.scene);
+    this.grindLens();
+    this.project = project;
+    this.onChange();
   }
 
   // Who lives in the rebuilt abbey: without them, it is only empty.
@@ -402,13 +432,20 @@ export class ColorScene {
   // Raises one of the rebuilt parts over its ruins, by its name, or gives the ruins back with null. The shadows are cast
   // again: these are big buildings.
   raiseChurch(standing) {
-    if (standing === this.standing || !this.holds(standing)) return;
+    if (standing === this.standing || (standing && !this.holds(standing))) return;
     this.standing = standing;
     this.sun.copy(this.suns[Number(standing === 'all')]);
-    this.uniforms.restit.value = standing ? this.church.choose(standing) : 0;
-    for (const [scene, mesh] of [[this.scene, this.church.drawn], [this.shadows, this.church.caster]]) {
-      if (standing) scene.add(mesh);
-      else scene.remove(mesh);
+    const project = isProject(standing);
+    for (const model of [this.church, this.project]) if (model) { this.scene.remove(model.drawn); this.shadows.remove(model.caster); }
+    if (project) {
+      const { restit, shade } = this.project.choose(standing);
+      this.uniforms.restit.value = restit;
+      this.uniforms.ombrage.value = shade;
+    } else this.uniforms.restit.value = standing ? this.church.choose(standing) : 0;
+    if (standing) {
+      const model = project ? this.project : this.church;
+      this.scene.add(model.drawn);
+      this.shadows.add(model.caster);
     }
     this.clearWalls();
     this.dig();
@@ -418,6 +455,7 @@ export class ColorScene {
 
   // Whether what is asked for is loaded.
   holds(standing) {
+    if (isProject(standing)) return Boolean(this.lens && this.project);
     return Boolean(this.lens && this.church) && (standing !== 'all' || Boolean(this.church.foot));
   }
 
@@ -833,8 +871,11 @@ export class ColorScene {
 
   // As the eye does, the exposure follows the light of the place: brighter under a roof than in the garth.
   wantedExposure({ x, y, z }) {
+    const project = isProject(this.standing);
+    const under = project && this.project.exposureAt({ x, y, z });
+    if (under) return under;
     // Under the vaults, darker and darker away from the windows of the choir.
-    const room = this.standing ? this.church.roomAt({ x, y, z }) : null;
+    const room = this.standing && !project ? this.church.roomAt({ x, y, z }) : null;
     if (room?.expo) return room.expo;
     if (room?.name === 'church') return CHURCH_EXPOSURE.choir + CHURCH_EXPOSURE.nave * THREE.MathUtils.clamp((13 - room.u) / 12, 0, 1);
     if (room) return CHURCH_EXPOSURE[room.name];
@@ -843,7 +884,8 @@ export class ColorScene {
     if (dim) return this.openRooms.get(dim.name)?.expo ?? dim.exposure;
     if (z - this.onGround(this.heights, 1, 0, x, y) > ABOVE_GROUND) return EXPOSURE_ABOVE;
     const light = 2 * (this.onGround(this.tint, 4, 1, x, y) / 255) ** 2;
-    return THREE.MathUtils.clamp(0.57 * (0.75 / Math.max(light, 0.03)) ** 0.42, 0.52, 1.5);
+    // The pale stone of the project would dazzle an eye opened for the shade of a hedge.
+    return THREE.MathUtils.clamp(0.57 * (0.75 / Math.max(light, 0.03)) ** 0.42, 0.52, project ? 0.85 : 1.5);
   }
 
   // Draws the view into the page: one room if its place is given, otherwise everything around the buildings.

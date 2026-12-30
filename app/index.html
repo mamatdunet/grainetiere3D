@@ -71,6 +71,11 @@
         <div class="segmented epoch" id="epoch" role="group" aria-label="Quelle abbaye voir" hidden>
           <button id="whole-off" aria-pressed="true" title="L’abbaye telle qu’elle est">Aujourd’hui</button>
           <button id="whole" aria-pressed="false" title="L’abbaye telle qu’elle a pu être : une interprétation">Reconstruite</button>
+          <button id="whole-projet" aria-pressed="false" title="L’abbaye telle qu’elle pourrait devenir : une étude">Projet 2030</button>
+        </div>
+        <div class="segmented version" id="project-version" role="group" aria-label="Quelle version du projet voir">
+          <button data-version="projet" aria-pressed="false" title="La nef seule, avec le réfectoire et les galeries">Nef seule</button>
+          <button data-version="projet2" aria-pressed="false" title="L’étude couvre aussi le transept et le chœur">Avec le chœur</button>
         </div>
         <button id="color-direct" class="switch" aria-pressed="false" hidden>En couleurs</button>
         <div class="goto" id="goto"><label for="zone">Se rendre à</label><select id="zone"></select><button id="map-open">Plan</button></div>
@@ -102,6 +107,12 @@
           <button id="vr-drone-rebuilt" class="worn" data-abbey="rebuilt" data-led="drone" hidden><strong>Vol en drone</strong><span>Dans le casque</span></button>
           <button id="vr-monk" class="worn" data-abbey="rebuilt" data-led="monk" hidden><strong>Dans la peau d’un moine</strong><span>Dans le casque</span></button>
           <button id="vr-rebuilt" class="worn" data-abbey="rebuilt" hidden><strong>Exploration libre</strong><span>Dans le casque</span></button>
+        </section>
+        <section class="abbey of-project" id="visits-projet" hidden>
+          <h3>Le Projet 2030</h3>
+          <button id="projet-visite" hidden><strong>Visite guidée</strong><span>Quatre minutes, sous-titrée</span></button>
+          <button id="drone-projet" hidden><strong>Vol en drone</strong></button>
+          <button id="visit-projet"><strong>Exploration libre</strong></button>
         </section>
       </div>
       <button class="every-choice" hidden></button>
@@ -193,9 +204,11 @@
     <div class="side">
     <figure class="panel minimap" id="minimap" aria-label="Plan de l'abbaye">
       <div class="map-head">
-        <label class="map-switch" id="map-switch" title="Montrer le plan de l’abbaye d’aujourd’hui ou reconstruite" hidden>
-          <span>Aujourd’hui</span><input id="map-rebuilt" type="checkbox" role="switch" aria-label="Plan de l’abbaye reconstruite" /><span class="map-switch-rebuilt">Reconstruite</span>
-        </label>
+        <div class="segmented three map-switch" id="map-switch" role="group" aria-label="Quelle abbaye montrer sur le plan" hidden>
+          <button data-state="today" aria-pressed="true">Aujourd’hui</button>
+          <button data-state="rebuilt" aria-pressed="false">Reconstruite</button>
+          <button data-state="projet" aria-pressed="false">Projet 2030</button>
+        </div>
         <button id="map-larger" class="icon" aria-label="Agrandir le plan" title="Agrandir le plan"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path class="larger" d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" /><path class="smaller" d="M5 5l14 14M19 5L5 19" /></svg></button>
       </div>
       <div class="map-view">
@@ -221,6 +234,7 @@
     <!-- The simulated drone: what a pilot sees in the goggles, and the few buttons of the flight (see drone.js). -->
     <section class="cockpit" id="cockpit" aria-label="Vol en drone, simulation" hidden>
       <p class="cockpit-wait" id="cockpit-wait" role="status"></p>
+      <p class="cockpit-said" id="drone-said" aria-live="polite" hidden><span></span></p>
       <div class="panel cockpit-bar">
         <p class="cockpit-place" id="drone-place" role="status"></p>
         <div class="cockpit-time">
@@ -295,6 +309,8 @@
         <dt>Version en couleurs</dt>
         <dd>Modèle reconstruit d'après le relevé laser d'Art Graphique &amp; Patrimoine. Couleurs, végétation et une partie des toitures interprétées. Salle Saint-Benoît, boutique et salle capitulaire habillées avec des photos de l'abbaye, celles de la salle capitulaire de Georges Vrignaud et du projet (vues à 360° de 2019, aussi pour la boutique) ; ce qu'elles ne montrent pas est reconstitué. Tour de l'abbé : formes relevées ; les deux étages habillés avec des vues à 360° de 2019, matières et couleurs interprétées au rez-de-chaussée. Réfectoire des moines d’aujourd’hui : murs et place des meubles relevés au laser, matières d’après des photos de 2009, le reste interprété. Mobilier de la salle capitulaire et des deux étages replacé tel qu'en 2019, formes simplifiées et faces cachées supposées. L'église, les galeries du cloître et le grand réfectoire relevés pendant la visite sont des interprétations, pas les vrais bâtiments : le plan suit les murs mesurés au laser, les hauteurs de l'église viennent de gravures anciennes et les arcades sont imaginées d'après la galerie ouest ; voûtes, toits, façade, vitraux et mobilier sont supposés. La basse-cour est imaginée : les textes nomment ses bâtiments, rien ne dit où ils étaient.</dd>
         </div>
+        <dt>Projet 2030</dt>
+        <dd>Étude de faisabilité d’ARCHI TRAV (François Jeanneau, architecte en chef des monuments historiques) et de l’Agence 6.K Architecture, juillet 2021 ; programme de l’Association Immobilière de La Grainetière, janvier 2025. La maquette a été faite pour ce site d’après leurs esquisses ; ce n’est pas un document des architectes. Mobilier, escalier, éclairage et détails intérieurs supposés.</dd>
         <dt>Habitants de l'abbaye reconstruite</dt>
         <dd>Personnages inventés. Visages, mains et peaux tirés de <a href="https://static.makehumancommunity.org" target="_blank" rel="noopener">MakeHuman</a>, licence CC0.</dd>
         <dt>Arbres et haies</dt>
@@ -333,7 +349,7 @@
       <div class="card" role="dialog" aria-labelledby="welcome-title">
         <h2 id="welcome-title">Bienvenue à l'abbaye de la Grainetière</h2>
         <div class="welcome-step">
-          <p>Deux abbayes à découvrir : celle qui est debout, et celle d'autrefois. Le bouton Menu mène de l'une à l'autre.</p>
+          <p>Trois abbayes à découvrir : celle d’aujourd’hui, celle d’autrefois, et celle qui pourrait renaître pour ses 900 ans. Le bouton Menu mène de l’une à l’autre.</p>
           <div class="prepare" id="prepare" hidden>
             <p id="prepare-text"></p>
             <div class="tour-track" id="prepare-track" hidden><div id="prepare-fill"></div></div>
@@ -361,6 +377,13 @@
               <button id="enter-vr-drone-rebuilt" class="choice worn" data-abbey="rebuilt" data-led="drone" hidden><strong>Vol en drone</strong><span>Dans le casque, tout autour de vous.</span></button>
               <button id="enter-vr-monk" class="choice worn" data-abbey="rebuilt" data-led="monk" hidden><strong>Dans la peau d’un moine</strong><span>Dans le casque : marchez et parlez avec les habitants.</span></button>
               <button id="enter-vr-rebuilt" class="choice worn" data-abbey="rebuilt" hidden><strong>Exploration libre</strong><span>Dans le casque, à pied ou en vol.</span></button>
+            </section>
+            <section class="abbey of-project" id="enter-projet" aria-labelledby="enter-projet-title" hidden>
+              <h3 id="enter-projet-title">Le Projet 2030</h3>
+              <p>Ce qu’elle pourrait devenir : une étude.</p>
+              <button id="enter-projet-visite" class="choice"><strong>Visite guidée</strong><span>Quatre minutes, sous-titrée.</span></button>
+              <button id="enter-drone-projet" class="choice"><strong>Vol en drone</strong><span>Une minute et demie de vol.</span></button>
+              <button id="enter-projet-libre" class="choice"><strong>Exploration libre</strong><span>À votre rythme.</span></button>
             </section>
           </div>
           <button class="every-choice" hidden></button>

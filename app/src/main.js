@@ -9,7 +9,9 @@ import placeTexts from './places.json';
 import mapProjection from './minimap.json';
 import mapTodayUrl from './minimap-today.webp?url';
 import mapRebuiltUrl from './minimap-rebuilt.webp?url';
-import { drawPlaces, fromAxes, linkOf, MAP_PLACES, onMap, rebuiltAt } from './map-places.js';
+import mapProjectUrl from './minimap-projet.webp?url';
+import { drawPlaces, fromAxes, linkOf, MAP_PLACES, onMap, placeIn } from './map-places.js';
+import { isProject, PROJECT_PLACES, PROJECT_TEXT, PROJECT_WIDE_TEXT } from './projet-textes.js';
 
 const DEFAULT_DATA = 'https://earmm4k9vwqulmnw.public.blob.vercel-storage.com/abbaye';
 const baseUrl = new URLSearchParams(location.search).get('data') || DEFAULT_DATA;
@@ -697,8 +699,15 @@ const REBUILT = [
   { id: 'entree', label: 'L’aile ouest : l’entrée', part: 'west', place: 'mur_ouest', from: [-28.7, 6.8, -0.5], to: [-19.8, 4.1, -0.5] },
   { id: 'cuisine-interieur', label: 'L’aile ouest : l’ancienne cuisine', part: 'west', place: 'mur_ouest', from: [-23.5, 1.1, -0.6], to: [-30.1, -1.3, -1] },
   { id: 'cuisine', label: 'L’ancienne cuisine, vue du passe-plat', part: 'west', place: 'mur_ouest', from: [-27.4, -21.2, 0.6], to: [-28.9, -5.4, 1.6] },
+  { id: 'projet-2030', label: 'Le Projet 2030, vu du ciel', part: 'projet', place: 'abords', from: [-50, -24, 22], to: [4, 14, 1] },
+  { id: 'projet-2030-choeur', label: 'Le Projet 2030, avec le transept et le chœur', part: 'projet2', place: 'abords', from: [44, 62, 23], to: [15, 33, 4] },
 ];
 const WHOLE = REBUILT.find(({ part }) => part === 'all');
+const PROJECT = REBUILT.find(({ part }) => part === 'projet');
+const PROJECT_WIDE = REBUILT.find(({ part }) => part === 'projet2');
+// Three abbeys one can be in: that of today, the rebuilt one, the one of the project. A single rebuilt part belongs to today's.
+const stateOf = (choice) => (isProject(choice?.part) ? 'projet' : choice?.part === 'all' ? 'rebuilt' : 'today');
+const WHOLES = { rebuilt: WHOLE, projet: PROJECT };
 // The one chosen, outside the tour.
 let rebuilt = null;
 // The sky over the abbey at a given moment: the sun's real course, and colours chosen by its height above the
@@ -806,9 +815,10 @@ function listPlaces() {
     made.append(...options);
     return made;
   };
-  if (rebuilt?.part === 'all') {
-    select.replaceChildren(new Option('Vue d’ensemble', `${REBUILT_PREFIX}${WHOLE.id}`), group('Dans l’abbaye reconstruite',
-      MAP_PLACES.rebuilt.map((place) => new Option(nameOnMap(place), `${REBUILT_PLACE_PREFIX}${linkOf(place)}`))));
+  const state = stateOf(rebuilt);
+  if (state !== 'today') {
+    select.replaceChildren(new Option('Vue d’ensemble', `${REBUILT_PREFIX}${WHOLES[state].id}`), group(state === 'projet' ? 'Dans le Projet 2030' : 'Dans l’abbaye reconstruite',
+      MAP_PLACES[state].map((place) => new Option(nameOnMap(place), `${REBUILT_PLACE_PREFIX}${linkOf(place)}`))));
     return;
   }
   select.replaceChildren(new Option('Vue d’ensemble', ''),
@@ -849,11 +859,11 @@ function buildUi(abbey, startZone, overview) {
   select.addEventListener('change', () => {
     const { value } = select;
     if (value.startsWith(REBUILT_PLACE_PREFIX)) {
-      goToOnMap(MAP_PLACES.rebuilt.find((place) => `${REBUILT_PLACE_PREFIX}${linkOf(place)}` === value), true);
+      goToOnMap(MAP_PLACES[stateOf(rebuilt)].find((place) => `${REBUILT_PLACE_PREFIX}${linkOf(place)}` === value), stateOf(rebuilt));
       return;
     }
     if (value.startsWith(REBUILT_PREFIX)) {
-      visitRebuilt(WHOLE);
+      visitRebuilt(REBUILT.find(({ id }) => `${REBUILT_PREFIX}${id}` === value));
       return;
     }
     stopTour();
@@ -877,10 +887,10 @@ function buildUi(abbey, startZone, overview) {
     }
   });
   // From the map: a place of today, as in the list, or one of the rebuilt abbey, which then stands whole.
-  goToOnMap = (chosen, inWhole) => {
+  goToOnMap = (chosen, state) => {
     const { id, title, view } = chosen;
     const stand = ([u, v, z, bearing, tilt]) => goTo([...fromAxes(u, v), z], 1.6, { yaw: THREE.MathUtils.degToRad(bearing) + mapProjection.axis, pitch: THREE.MathUtils.degToRad(tilt) });
-    if (!inWhole) {
+    if (state === 'today') {
       // The list only names the places of the abbey one is in.
       chooseRebuilt(null);
       select.value = `${PLACE_PREFIX}${id}`;
@@ -891,7 +901,8 @@ function buildUi(abbey, startZone, overview) {
     }
     stopTour();
     forgetTour();
-    chooseRebuilt(WHOLE);
+    // The version of the project one is in stays.
+    if (stateOf(rebuilt) !== state) chooseRebuilt(WHOLES[state]);
     select.value = `${REBUILT_PLACE_PREFIX}${linkOf(chosen)}`;
     standIn(chosen);
     showZone(null, true);
@@ -904,7 +915,7 @@ function buildUi(abbey, startZone, overview) {
     }
     setCurrentPlace(id);
     showStory();
-    showPlaceTitle({ title: title ?? placeTexts.places[id].title, role: 'Dans l’abbaye reconstruite : une interprétation' });
+    showPlaceTitle({ title: title ?? placeTexts.places[id].title, role: state === 'projet' ? 'Dans le Projet 2030 : une étude mise en volume' : 'Dans l’abbaye reconstruite : une interprétation' });
     if (!colorWanted) setColor(true);
   };
   showZone(startZone);
@@ -1073,7 +1084,7 @@ const visitButtons = [...document.querySelectorAll('#visits button')];
 function showMenu(open) {
   if (menu.hidden === !open) return;
   if (open) {
-    const present = drone ? (drone.lap === 'rebuilt' ? 'drone-rebuilt' : 'drone') : monk ? 'monk-open' : tour ? 'tour' : rebuilt?.part === 'all' ? 'visit-whole' : 'free-open';
+    const present = drone ? LAPS_HERE[drone.lap].button : monk ? 'monk-open' : tour ? 'tour' : { today: 'free-open', rebuilt: 'visit-whole', projet: 'visit-projet' }[stateOf(rebuilt)];
     for (const button of visitButtons) button.setAttribute('aria-current', String(button.id === present));
     const left = !tour && tourLeftAt && tourStops()[tourLeftAt.index];
     document.getElementById('tour-note').textContent = left ? `Reprendre : ${placeTexts.places[left.id].title}` : `${tourMinutes} minutes, commentée`;
@@ -1115,6 +1126,8 @@ const NEXT = {
   droneToday: { title: 'Vol en drone', note: 'Le même trajet de pilote, aujourd’hui', go: () => startDrone('today') },
   droneRebuilt: { title: 'Vol en drone', note: 'Dans l’abbaye reconstruite', ofRebuilt: true, go: () => startDrone('rebuilt') },
   monk: { title: 'Dans la peau d’un moine', note: 'Dans l’abbaye reconstruite', ofRebuilt: true, go: () => startMonk() },
+  projectGuided: { title: 'Visite du Projet 2030', note: 'Ce que l’abbaye pourrait devenir', ofProject: true, go: () => startDrone('projet-visite') },
+  projectFlight: { title: 'Vol en drone', note: 'Dans le Projet 2030', ofProject: true, go: () => startDrone('projet') },
 };
 const again = (go) => ({ title: 'Revoir', note: 'Depuis le début', go });
 
@@ -1123,9 +1136,9 @@ function showEnding(title, text, choices) {
   document.getElementById('ending-title').textContent = title;
   document.getElementById('ending-text').textContent = text;
   // Without the colours there is no other abbey to show.
-  endingChoices.replaceChildren(...choices.filter(({ ofRebuilt }) => !ofRebuilt || !document.getElementById('monk-open').hidden).map(({ title: name, note, ofRebuilt, go }) => {
+  endingChoices.replaceChildren(...choices.filter(({ ofRebuilt, ofProject }) => !(ofRebuilt || ofProject) || !document.getElementById('monk-open').hidden).map(({ title: name, note, ofRebuilt, ofProject, go }) => {
     const button = document.createElement('button');
-    button.className = ofRebuilt ? 'choice of-rebuilt' : 'choice';
+    button.className = ofProject ? 'choice of-project' : ofRebuilt ? 'choice of-rebuilt' : 'choice';
     const [strong, span] = [document.createElement('strong'), document.createElement('span')];
     strong.textContent = name;
     span.textContent = note;
@@ -1150,11 +1163,18 @@ function closeEnding() {
 
 function endTour() {
   showEnding('La visite guidée est terminée', 'Envie de voir l’abbaye telle qu’elle a pu être, avant sa ruine ?', [
-    NEXT.monk, NEXT.droneRebuilt, again(NEXT.guided.go), { title: 'Me promener ici', note: 'Exploration libre, aujourd’hui', go: goFree }]);
+    NEXT.monk, NEXT.droneRebuilt, NEXT.projectGuided, again(NEXT.guided.go), { title: 'Me promener ici', note: 'Exploration libre, aujourd’hui', go: goFree }]);
 }
 
 function endFlight() {
-  const stay = { title: 'Me promener ici', note: drone.lap === 'today' ? 'Exploration libre, aujourd’hui' : 'Exploration libre, abbaye reconstruite', go: leaveDrone };
+  const stay = { title: 'Me promener ici', note: `Exploration libre, ${{ today: 'aujourd’hui', rebuilt: 'abbaye reconstruite', projet: 'Projet 2030' }[LAPS_HERE[drone.lap].state]}`, go: leaveDrone };
+  if (LAPS_HERE[drone.lap].state === 'projet') {
+    const walked = LAPS_HERE[drone.lap].walk;
+    const other = walked ? NEXT.projectFlight : NEXT.projectGuided;
+    showEnding(walked ? 'La visite du Projet 2030 est terminée' : 'Fin du vol', 'C’était un projet à l’étude. Voulez-vous revoir l’abbaye telle qu’elle est ?', [
+      { ...stay, ofProject: true }, { ...other, note: walked ? 'Le même projet, vu du ciel' : 'Le même projet, expliqué' }, { ...NEXT.droneToday, title: 'Survoler l’abbaye d’aujourd’hui', note: 'Les vestiges, sans le projet' }, again(() => chooseLap(drone.lap))]);
+    return;
+  }
   if (drone.lap === 'today') {
     showEnding('Fin du vol', 'C’était l’abbaye d’aujourd’hui. Voulez-vous la survoler telle qu’elle a pu être ?', [
       { ...NEXT.droneRebuilt, title: 'Survoler l’abbaye reconstruite', note: 'L’église, les galeries et le réfectoire disparus' }, { ...NEXT.guided, note: 'Pour en savoir plus' }, again(() => chooseLap('today')), stay]);
@@ -1197,11 +1217,19 @@ function setupVisits() {
     closeEnding();
     leaveDrone();
     leaveMonk();
-    showWhole();
+    showWhole(WHOLE);
   });
   choose('drone', () => startDrone('today'));
   choose('drone-rebuilt', () => startDrone('rebuilt'));
   choose('monk-open', startMonk);
+  choose('projet-visite', () => startDrone('projet-visite'));
+  choose('drone-projet', () => startDrone('projet'));
+  choose('visit-projet', () => {
+    closeEnding();
+    leaveDrone();
+    leaveMonk();
+    showWhole(PROJECT);
+  });
 }
 
 // The browser's own bars can cover the bottom of the page: only the visual viewport is visible.
@@ -1228,7 +1256,8 @@ function noteTour(now) {
 // welcome screen otherwise, for the voice of the guided visit needs a click.
 const linkedRebuilt = REBUILT.find(({ id }) => id === options.get('reconstitution'));
 const linkedPlace = linkedRebuilt?.place ?? tourPlan.places.find(({ id }) => id === options.get('lieu'))?.id;
-const linkedInWhole = linkedRebuilt?.part === 'all' ? MAP_PLACES.rebuilt.find((place) => linkOf(place) === options.get('lieu')) : null;
+const linkedState = stateOf(linkedRebuilt);
+const linkedInWhole = linkedState !== 'today' ? MAP_PLACES[linkedState].find((place) => linkOf(place) === options.get('lieu')) : null;
 const straightThere = !options.has('nettoyage') && Boolean(linkedRebuilt ? colorAvailable : linkedPlace && options.get('visite') === 'libre');
 const startAt = cutShort ?? (linkedPlace && { place: linkedPlace, seconds: 0 });
 
@@ -2012,7 +2041,7 @@ function watchPlace(now) {
   if (drone || monk || (tour && !tour.free) || flight || now - placeCheckAt < PLACE_CHECK_EVERY || !document.getElementById('welcome').hidden) return;
   placeCheckAt = now;
   if (inRebuilt()) {
-    if (rebuilt.part === 'all') followInWhole();
+    if (stateOf(rebuilt) !== 'today') followInWhole();
     return;
   }
   const here = placeAt(camera.position);
@@ -2035,7 +2064,7 @@ function standIn(place) {
 function followInWhole() {
   arrivedAt ??= camera.position.clone();
   if (camera.position.distanceTo(arrivedAt) < STAYING) return;
-  const here = rebuiltAt(camera.position) ?? (camera.position.z > OVERVIEW_HEIGHT ? null : placeInWhole);
+  const here = placeIn(stateOf(rebuilt), camera.position) ?? (camera.position.z > OVERVIEW_HEIGHT ? null : placeInWhole);
   if (here === placeInWhole) return;
   placeInWhole = here;
   showStory();
@@ -2073,7 +2102,7 @@ function showPlaceInAddress(id) {
   if (cleanup) return;
   const address = new URL(location.href);
   for (const name of ['drone', 'moine', 'lieu', 'reconstitution', 'visite', 'zone', 'station', 'yaw', 'pitch', 'vue']) address.searchParams.delete(name);
-  if (drone) address.searchParams.set('drone', drone.lap === 'rebuilt' ? 'reconstruite' : '1');
+  if (drone) address.searchParams.set(...LAPS_HERE[drone.lap].address);
   if (monk) address.searchParams.set('moine', '1');
   else if (rebuilt) {
     address.searchParams.set('reconstitution', rebuilt.id);
@@ -2090,34 +2119,43 @@ function showPlaceInAddress(id) {
 // the view starts from the sky.
 const wholeButton = document.getElementById('whole');
 const todayButton = document.getElementById('whole-off');
-function showWhole() {
-  if (rebuilt?.part === 'all') return;
+const projectButton = document.getElementById('whole-projet');
+function showWhole(choice) {
+  if (stateOf(rebuilt) === stateOf(choice)) return;
   if (colorShown === 'outside' && !flight) {
     stopTour();
     forgetTour();
     showZone(null, true);
-    chooseRebuilt(WHOLE);
+    chooseRebuilt(choice);
   } else {
-    visitRebuilt(WHOLE);
+    visitRebuilt(choice);
   }
 }
+
+// The nave alone, or with the transept and the choir: without moving.
+const versionButtons = [...document.querySelectorAll('#project-version button')];
 
 function chooseRebuilt(choice) {
   const zone = document.getElementById('zone');
   zone.classList.toggle('rebuilt', Boolean(choice));
   if (choice === rebuilt) return;
-  const otherList = (choice?.part === 'all') !== (rebuilt?.part === 'all');
+  const state = stateOf(choice);
+  const otherList = state !== stateOf(rebuilt);
   rebuilt = choice;
   if (otherList) {
+    placeInWhole = null;
     listPlaces();
-    showStory();
   }
-  placeInWhole = null;
+  if (otherList || state === 'projet') showStory();
+  if (state !== 'projet') placeInWhole = null;
   arrivedAt = null;
-  wholeButton.setAttribute('aria-pressed', String(choice?.part === 'all'));
+  wholeButton.setAttribute('aria-pressed', String(state === 'rebuilt'));
+  projectButton.setAttribute('aria-pressed', String(state === 'projet'));
   todayButton.setAttribute('aria-pressed', String(!choice));
-  document.body.classList.toggle('whole', choice?.part === 'all');
-  showMapOf(choice?.part === 'all' ? 'rebuilt' : 'today');
+  for (const button of versionButtons) button.setAttribute('aria-pressed', String(button.dataset.version === choice?.part));
+  document.body.classList.toggle('whole', state !== 'today');
+  document.body.classList.toggle('projet', state === 'projet');
+  showMapOf(state);
   dirty = true;
   showPlaceInAddress(currentPlace);
 }
@@ -2241,10 +2279,13 @@ const THEN = {
 };
 
 function showStory() {
-  const then = rebuilt?.part === 'all' ? THEN[placeInWhole ? linkOf(placeInWhole) : currentPlace] : null;
+  const state = stateOf(rebuilt);
+  const spot = placeInWhole ? linkOf(placeInWhole) : currentPlace;
+  const project = state === 'projet' && (rebuilt === PROJECT_WIDE && (!placeInWhole || spot === 'choeur') ? PROJECT_WIDE_TEXT : placeInWhole && PROJECT_PLACES[spot] || PROJECT_TEXT);
+  const then = project || (state === 'rebuilt' ? THEN[spot] : null);
   const text = then ?? placeTexts.places[currentPlace ?? 'abords'];
-  document.getElementById('story-credit').textContent = then ? 'Texte écrit pour l’abbaye reconstruite.' : placeTexts.credit;
-  storyTitle.textContent = currentPlace ? text.title : "L'abbaye de la Grainetière";
+  document.getElementById('story-credit').textContent = project ? PROJECT_TEXT.credit : then ? 'Texte écrit pour l’abbaye reconstruite.' : placeTexts.credit;
+  storyTitle.textContent = project || currentPlace ? text.title : "L'abbaye de la Grainetière";
   storyShort.textContent = text.short;
   storyDetail.replaceChildren(...text.detail.map((paragraph) => {
     const p = document.createElement('p');
@@ -2293,7 +2334,7 @@ const MAP_EVERY = 100;
 const MAP_LOOK_REACH = 7;
 const MAP_LOOK_SPREAD = 0.6;
 const ROUTE_KEY_STEP = 4;
-const MAP_PICTURES = { today: mapTodayUrl, rebuilt: mapRebuiltUrl };
+const MAP_PICTURES = { today: mapTodayUrl, rebuilt: mapRebuiltUrl, projet: mapProjectUrl };
 const map = document.getElementById('minimap');
 const mapPlaces = document.getElementById('map-places');
 const mapRoute = document.getElementById('map-route');
@@ -2303,7 +2344,7 @@ const mapLook = document.getElementById('map-look');
 const mapTag = document.getElementById('map-tag');
 const mapGo = document.getElementById('map-go');
 const mapConfirm = document.getElementById('map-confirm');
-const mapSwitch = document.getElementById('map-rebuilt');
+const mapSwitches = [...document.querySelectorAll('#map-switch button')];
 const mapDialog = document.getElementById('map-dialog');
 let mapDrawnAt = 0;
 let mapState = null;
@@ -2315,8 +2356,9 @@ let mapReady = null;
 function showMapOf(state) {
   if (state === mapState) return;
   mapState = state;
-  mapSwitch.checked = state === 'rebuilt';
+  for (const button of mapSwitches) button.setAttribute('aria-pressed', String(button.dataset.state === state));
   map.classList.toggle('map-shows-rebuilt', state === 'rebuilt');
+  map.classList.toggle('map-shows-project', state === 'projet');
   document.getElementById('map-image').src = MAP_PICTURES[state];
   mapDrawings = drawPlaces(MAP_PLACES[state]);
   mapPlaces.replaceChildren(...mapDrawings.map((drawing) => {
@@ -2362,7 +2404,7 @@ function goToChosen() {
   chooseOnMap(null);
   if (mapDialog.open) mapDialog.close();
   canvas.focus();
-  goToOnMap(place, mapState === 'rebuilt');
+  goToOnMap(place, mapState);
 }
 
 function setupMap() {
@@ -2375,9 +2417,9 @@ function setupMap() {
     line.setAttribute('points', keys.filter((_, i) => i % ROUTE_KEY_STEP === 0).map(([x, y, z]) => onMap(x, y, z).map((n) => n.toFixed(1)).join(',')).join(' '));
     mapRoute.append(line);
   }
-  showMapOf(rebuilt?.part === 'all' ? 'rebuilt' : 'today');
+  showMapOf(stateOf(rebuilt));
   document.getElementById('map-switch').hidden = !colorAvailable || options.has('nettoyage');
-  mapSwitch.addEventListener('change', () => showMapOf(mapSwitch.checked ? 'rebuilt' : 'today'));
+  for (const button of mapSwitches) button.addEventListener('click', () => showMapOf(button.dataset.state));
 
   const under = (event) => (mapReady ? mapDrawings.find(({ element }) => element === event.target) ?? null : null);
   // Safari does not say what a click was made with: the press before it does.
@@ -2414,7 +2456,7 @@ function setupMap() {
   };
   mapDialog.addEventListener('close', () => {
     chooseOnMap(null);
-    showMapOf(rebuilt?.part === 'all' ? 'rebuilt' : 'today');
+    showMapOf(stateOf(rebuilt));
     home.after(map);
     map.classList.remove('large');
     larger.title = 'Agrandir le plan';
@@ -2741,6 +2783,8 @@ const REBUILT_NOTES = {
   galleries: ['Galeries reconstruites : interprétation', 'Ce ne sont pas les vraies galeries. Elles sont imaginées d’après celle de l’ouest.'],
   west: ['Aile ouest reconstruite : interprétation', 'Ce n’est pas la vraie aile ouest. Les pièces suivent le plan des parties détruites ; hauteurs, toit et meubles sont supposés.'],
   all: ['Abbaye reconstruite : interprétation', 'Ce n’est pas la vraie abbaye. Elle est redessinée en entier d’après les mesures du bâtiment actuel ; ce qui a disparu, les étages, les toits et l’usage des salles sont supposés. Meubles et habitants sont inventés.'],
+  projet: ['Projet 2030 : une étude', 'L’abbaye n’est pas ainsi. Volumes et matériaux d’après les esquisses d’ARCHI TRAV ; mobilier et détails supposés.'],
+  projet2: ['Projet 2030 : l’autre version', 'L’abbaye n’est pas ainsi. Ici, l’étude couvre aussi le transept et le chœur ; le programme de 2025 préfère la nef seule.'],
   refectory: ['Réfectoire reconstruit : interprétation', 'Ce n’est pas le vrai réfectoire. Voûtes, toit, vitraux et mobilier sont supposés.'],
 };
 const COLOR_NOTE_TIME = 7000;
@@ -2757,6 +2801,8 @@ const COLOR_NOTES = {
   room: 'Cette salle n’est pas prête en couleurs : la voici dans le relevé laser.',
   churchColour: 'L’abbaye reconstruite ne se voit que dans la visite en couleurs.',
   churchLate: 'L’abbaye reconstruite est encore en chargement.',
+  projectColour: 'Le Projet 2030 ne se voit que dans la visite en couleurs.',
+  projectLate: 'Le Projet 2030 est encore en chargement.',
   tooSlow: 'La qualité haute est trop lourde pour cet appareil : retour au réglage automatique.',
   failed: 'La version en couleurs n’a pas pu être chargée. La visite continue dans le relevé laser.',
 };
@@ -2839,10 +2885,12 @@ function watchColor(now) {
 function watchChurch(now, here) {
   // No place yet while the tour is about to start.
   const stop = tour?.phase === 'loading' ? undefined : tour?.stops[tour.index];
-  const told = drone ? drone.lap === 'rebuilt' && 'all' : tour ? stop && viewAt(stop, tour.time)?.church : rebuilt?.part;
-  if (here && (told || rebuiltSoon())) colorScene.wantChurch(told === 'all');
+  const told = drone ? drone.partAt(drone.lap, drone.time) : tour ? stop && viewAt(stop, tour.time)?.church : rebuilt?.part;
+  const project = isProject(told);
+  if (here && project) colorScene.wantProject();
+  else if (here && (told || rebuiltSoon())) colorScene.wantChurch(told === 'all');
   const standing = told && here === 'outside' && colorScene.holds(told) ? told : null;
-  if (told && !standing && !drone && !headsetOn()) tellColor(colorWanted ? 'churchLate' : 'churchColour');
+  if (told && !standing && !drone && !headsetOn()) tellColor(project ? (colorWanted ? 'projectLate' : 'projectColour') : colorWanted ? 'churchLate' : 'churchColour');
   if (standing) {
     const [title, text] = REBUILT_NOTES[standing];
     setText(document.getElementById('church-note-title'), title);
@@ -2857,6 +2905,7 @@ function watchChurch(now, here) {
   }
   colorScene.raiseChurch(standing);
   churchNote.hidden = !standing;
+  churchNote.classList.toggle('of-project', isProject(standing));
   document.body.classList.toggle('church-standing', Boolean(standing));
   if (standing) colorNote.hidden = true;
   dirty = true;
@@ -2940,7 +2989,7 @@ function showToday() {
 
 // Whether the tour or the drone comes to the rebuilt parts before long: time enough to load them.
 function rebuiltSoon() {
-  if (drone) return drone.time > drone.lengthOf(drone.lap) / 2;
+  if (drone) return LAPS_HERE[drone.lap].state !== 'projet' && drone.time > drone.lengthOf(drone.lap) / 2;
   return Boolean(tour) && [0, 1].some((ahead) => tour.stops[(tour.target ?? tour.index) + ahead]?.views?.some(({ church }) => church));
 }
 
@@ -3009,8 +3058,10 @@ function setupColor() {
   document.getElementById('color-credit').hidden = false;
   setupDrone();
   setupMonk();
-  for (const id of ['epoch', 'visit-whole']) document.getElementById(id).hidden = false;
-  wholeButton.addEventListener('click', showWhole);
+  for (const id of ['epoch', 'visit-whole', 'visits-projet']) document.getElementById(id).hidden = false;
+  wholeButton.addEventListener('click', () => showWhole(WHOLE));
+  projectButton.addEventListener('click', () => showWhole(PROJECT));
+  for (const button of versionButtons) button.addEventListener('click', () => chooseRebuilt(button.dataset.version === 'projet2' ? PROJECT_WIDE : PROJECT));
   todayButton.addEventListener('click', () => chooseRebuilt(null));
   for (const button of colorButtons) {
     button.addEventListener('click', () => {
@@ -3023,11 +3074,18 @@ function setupColor() {
 
 // The simulated flight of a racing drone, in colour: through the abbey as it stands, or through the rebuilt one, each on its
 // own. Both begin and end at the same spot, facing the abbey (see drone.js and pipeline/fly_drone.py).
-const LAP_NAMES = { today: 'Aujourd’hui', rebuilt: 'Reconstruite' };
+// The project has a flight too, and a guided visit led the same way, at the pace of a walk, with its text at the foot of the picture.
+// address: what names it in a link.
+const LAPS_HERE = {
+  today: { state: 'today', button: 'drone', name: 'Aujourd’hui', title: 'Vol dans l’abbaye d’aujourd’hui', address: ['drone', '1'] },
+  rebuilt: { state: 'rebuilt', button: 'drone-rebuilt', name: 'Reconstruite', title: 'Vol dans l’abbaye reconstruite', address: ['drone', 'reconstruite'] },
+  projet: { state: 'projet', button: 'drone-projet', name: 'Projet 2030', title: 'Vol dans le Projet 2030', address: ['drone', 'projet'] },
+  'projet-visite': { state: 'projet', button: 'projet-visite', name: 'Projet 2030', title: 'Visite guidée du Projet 2030', address: ['visite', 'projet'], walk: true },
+};
 // Seconds left to the whole abbey before the choices come.
 const LOOK_AROUND = 3;
 const DRONE_FOV = { wide: 82, tall: 98 };
-const droneFov = () => (camera.aspect < 1 ? DRONE_FOV.tall : DRONE_FOV.wide);
+const droneFov = () => (LAPS_HERE[drone?.lap]?.walk ? monkFov() : camera.aspect < 1 ? DRONE_FOV.tall : DRONE_FOV.wide);
 const cockpit = document.getElementById('cockpit');
 // The lean is the first thing to make one queasy.
 const steady = matchMedia('(prefers-reduced-motion: reduce)');
@@ -3037,13 +3095,16 @@ const DRONE_JUMP = 5;
 
 async function startDrone(lap = 'today') {
   closeEnding();
-  if (drone) {
+  const { walk = false } = LAPS_HERE[lap];
+  if (drone && walk === Boolean(LAPS_HERE[drone.lap].walk)) {
     chooseLap(lap);
     return;
   }
+  // Led on foot, without motors nor their music.
+  leaveDrone();
   leaveMonk();
   // From the click itself, or browsers would refuse the sound.
-  const { LAPS, CLIMB, lengthOf, poseAt, climbAt, roomAt, nameAt, bellAt, Motors, Score } = droneTools ?? await import('./drone.js');
+  const { LAPS, CLIMB, lengthOf, poseAt, climbAt, roomAt, nameAt, bellAt, partAt, saidAt, Motors, Score } = droneTools ?? await import('./drone.js');
   if (drone || headsetOn()) return;
   stopTour();
   forgetTour();
@@ -3052,14 +3113,16 @@ async function startDrone(lap = 'today') {
   keys.clear();
   pointers.clear();
   velocity.set(0, 0, 0);
-  drone = { LAPS, CLIMB, lengthOf, poseAt, climbAt, roomAt, nameAt, bellAt, motors: null, lap, time: 0, climb: 0, held: false, ended: false, wasColour: colorWanted, seen: '' };
-  try {
-    drone.motors = new Motors();
-    drone.score = new Score(drone.motors.ctx, music.volume);
-  } catch (error) { console.error('son du vol', error); }
-  // The flight has a music of its own.
-  drone.musicWas = music.playing;
-  if (music.playing) music.pause();
+  drone = { LAPS, CLIMB, lengthOf, poseAt, climbAt, roomAt, nameAt, bellAt, partAt, saidAt, motors: null, lap, time: 0, climb: 0, held: false, ended: false, wasColour: colorWanted, seen: '' };
+  if (!walk) {
+    try {
+      drone.motors = new Motors();
+      drone.score = new Score(drone.motors.ctx, music.volume);
+    } catch (error) { console.error('son du vol', error); }
+    // The flight has a music of its own.
+    drone.musicWas = music.playing;
+    if (music.playing) music.pause();
+  }
   document.getElementById('zone').value = '';
   showZone(null);
   setCurrentPlace(null);
@@ -3097,7 +3160,8 @@ function leaveDrone() {
   applyLook();
   setSpeed(FREE_SPEED);
   // One stays in the abbey one flew through.
-  if (lap === 'rebuilt') chooseRebuilt(WHOLE);
+  const { state } = LAPS_HERE[lap];
+  if (state !== 'today') chooseRebuilt(WHOLES[state]);
   else if (!wasColour) setColor(false);
   showPlaceInAddress(null);
   canvas.focus();
@@ -3140,16 +3204,20 @@ function pilotKey(event) {
 }
 
 function showDroneButtons() {
-  document.getElementById('drone-pause').textContent = drone.ended ? 'Revoir le vol' : drone.held ? 'Reprendre' : 'Pause';
-  cockpit.classList.toggle('of-rebuilt', drone.lap === 'rebuilt');
-  document.getElementById('drone-lap').textContent = drone.lap === 'rebuilt' ? 'Vol dans l’abbaye reconstruite' : 'Vol dans l’abbaye d’aujourd’hui';
+  const { state, title, walk } = LAPS_HERE[drone.lap];
+  document.getElementById('drone-pause').textContent = drone.ended ? (walk ? 'Revoir la visite' : 'Revoir le vol') : drone.held ? 'Reprendre' : 'Pause';
+  cockpit.classList.toggle('of-rebuilt', state === 'rebuilt');
+  cockpit.classList.toggle('of-project', state === 'projet');
+  document.getElementById('drone-lap').textContent = title;
+  document.getElementById('drone-sound').hidden = Boolean(walk);
+  document.body.classList.toggle('led', Boolean(walk));
   document.getElementById('drone-seek').max = String(drone.lengthOf(drone.lap));
   document.getElementById('drone-sound').setAttribute('aria-pressed', String(droneSound));
 }
 
 function stepDrone(dt) {
   const { lap, lengthOf, poseAt } = drone;
-  const flying = colorShown && !drone.held && !drone.ended && !drone.seeking && (lap === 'today' || colorScene.standing === 'all');
+  const flying = colorShown && !drone.held && !drone.ended && !drone.seeking && (colorScene.standing ?? null) === drone.partAt(lap, drone.time);
   if (flying) drone.time += dt;
   // The lap over, it climbs above the abbey and hovers there, while the visitor looks, then chooses what comes next.
   const beyond = drone.time - lengthOf(lap);
@@ -3196,22 +3264,27 @@ function ringBell(x, y, z, flying) {
   drone.strokes = strokes;
 }
 
+const droneSaid = document.getElementById('drone-said');
 function showCockpit() {
   const { lap, time, lengthOf } = drone;
   const waiting = !colorScene?.ready ? `Chargement des couleurs : ${Math.floor((colorScene?.progress ?? 0) * 99)} %`
-    : !colorScene.church && lap === 'rebuilt' ? 'Chargement de l’abbaye reconstruite…' : '';
+    : !colorScene.church && lap === 'rebuilt' ? 'Chargement de l’abbaye reconstruite…'
+      : !colorScene.project && LAPS_HERE[lap].state === 'projet' ? 'Chargement du Projet 2030…' : '';
   setText(document.getElementById('cockpit-wait'), waiting);
   const seek = document.getElementById('drone-seek');
   if (!drone.seeking) seek.value = String(time);
   setText(document.getElementById('drone-clock'), `${formatClock(time)} / ${formatClock(lengthOf(lap))}`);
   const place = waiting ? '' : drone.nameAt(lap, time) ?? '';
   setText(document.getElementById('drone-place'), place);
-  seek.setAttribute('aria-valuetext', `${place || LAP_NAMES[lap]}, ${formatClock(time)}`);
+  const said = waiting || drone.climb > 0 ? '' : drone.saidAt(lap, time) ?? '';
+  setText(droneSaid.firstElementChild, said);
+  droneSaid.hidden = !said;
+  seek.setAttribute('aria-valuetext', `${place || LAPS_HERE[lap].name}, ${formatClock(time)}`);
 }
 
 let droneTools = null;
 function setupDrone() {
-  for (const id of ['drone', 'drone-rebuilt']) document.getElementById(id).hidden = false;
+  for (const id of ['drone', 'drone-rebuilt', 'drone-projet', 'projet-visite']) document.getElementById(id).hidden = false;
   import('./drone.js').then((tools) => { droneTools = tools; }).catch(() => { /* tried again on the click */ });
   document.getElementById('drone-pause').addEventListener('click', holdDrone);
   const seek = document.getElementById('drone-seek');
@@ -3508,8 +3581,11 @@ function setupMusic() {
   const coloured = colorAvailable && !options.has('nettoyage');
   flying.hidden = !coloured;
   document.getElementById('enter-rebuilt').hidden = !coloured;
+  document.getElementById('enter-projet').hidden = !coloured;
+  const projectGuided = document.getElementById('enter-projet-visite');
+  const projectFlight = document.getElementById('enter-drone-projet');
   // The address of one of these leads to its button.
-  const shared = coloured && ((options.has('moine') && walking) || (options.has('drone') && (options.get('drone') === 'reconstruite' ? flyingRebuilt : flying)));
+  const shared = coloured && ((options.has('moine') && walking) || (options.has('drone') && ({ reconstruite: flyingRebuilt, projet: projectFlight }[options.get('drone')] ?? flying)) || (options.get('visite') === 'projet' && projectGuided));
   if (shared) {
     document.getElementById('enter-guided').classList.remove('primary');
     shared.classList.add('primary');
@@ -3535,7 +3611,7 @@ function setupMusic() {
   };
   document.getElementById('menu-open').addEventListener('click', () => openWelcome());
   // worn: what to see in the headset, as { abbey, led }.
-  const enter = ({ guided, fromBeginning = false, inDrone = null, inWhole = false, asMonk = false, worn = null }) => {
+  const enter = ({ guided, fromBeginning = false, inDrone = null, inWhole = null, asMonk = false, worn = null }) => {
     welcome.hidden = true;
     // Kept back until now: on a phone it would sit half under the welcome card.
     document.getElementById('help').hidden = guided || inDrone || asMonk;
@@ -3556,11 +3632,12 @@ function setupMusic() {
     if (guided) openTour(colours);
     if (inDrone) startDrone(inDrone);
     else if (asMonk) startMonk();
-    else if (inWhole) ready.then(showWhole);
+    else if (inWhole) ready.then(() => showWhole(inWhole));
     else if (!guided && linkedPlace && !returned) {
       ready.then(() => {
         if (linkedInWhole) {
-          goToOnMap(linkedInWhole, true);
+          chooseRebuilt(linkedRebuilt);
+          goToOnMap(linkedInWhole, linkedState);
           return;
         }
         if (linkedRebuilt) {
@@ -3578,7 +3655,10 @@ function setupMusic() {
   for (const button of document.querySelectorAll('#welcome .worn')) button.addEventListener('click', () => enter({ guided: false, worn: button.dataset }));
   flying.addEventListener('click', () => enter({ guided: false, inDrone: 'today' }));
   flyingRebuilt.addEventListener('click', () => enter({ guided: false, inDrone: 'rebuilt' }));
-  whole.addEventListener('click', () => enter({ guided: false, inWhole: true }));
+  whole.addEventListener('click', () => enter({ guided: false, inWhole: WHOLE }));
+  projectGuided.addEventListener('click', () => enter({ guided: false, inDrone: 'projet-visite' }));
+  projectFlight.addEventListener('click', () => enter({ guided: false, inDrone: 'projet' }));
+  document.getElementById('enter-projet-libre').addEventListener('click', () => enter({ guided: false, inWhole: PROJECT }));
   walking.addEventListener('click', () => enter({ guided: false, asMonk: true }));
   document.getElementById('enter-free').addEventListener('click', () => enter({ guided: false }));
   (shared || document.getElementById('enter-guided')).focus();
@@ -3592,10 +3672,10 @@ const GUIDE_STEPS = [
     : 'Glissez dans l’image pour regarder autour de vous. Les touches Z, Q, S, D ou les flèches font avancer, A et E font monter et descendre, Maj accélère.' },
   { target: '#tour-progress', title: 'La visite guidée', text: `Le bouton rond la met en pause${isTouch ? '' : ', comme la barre d’espace'}. Glissez le curseur pour réécouter un passage ; les flèches mènent au lieu précédent ou suivant. Si vous bougez dans l’image, la voix continue, et un bouton vous ramène au guide.` },
   { target: '#tour-resume', title: 'Reprendre la visite', text: 'Vous ramène là où en est le guide.' },
-  { target: '#epoch', title: 'Aujourd’hui ou reconstruite', text: 'Montre, sans bouger, l’autre abbaye : celle d’aujourd’hui ou celle d’autrefois, une interprétation. La liste des lieux et le plan suivent.' },
+  { target: '#epoch', title: 'Quelle abbaye voir', text: 'Montre, sans bouger, celle d’aujourd’hui, celle d’autrefois (une interprétation) ou celle du Projet 2030 (une étude). La liste des lieux et le plan suivent.' },
   { target: '#goto', title: 'Se rendre à', text: 'Vous emmène directement dans un lieu de l’abbaye affichée.' },
   { target: '.minimap', title: 'Le plan', text: 'Le point orange indique où vous êtes, le triangle où vous regardez. En visite libre, cliquez sur un lieu pour y aller. Le bouton du coin agrandit le plan.' },
-  { target: '#menu-toggle', title: 'Le menu', text: 'Tout le reste est ici : les visites de l’abbaye d’aujourd’hui et de l’abbaye reconstruite, la voix, les sous-titres, la musique, les explications, l’image et la vitesse.' },
+  { target: '#menu-toggle', title: 'Le menu', text: 'Tout le reste est ici : les visites de l’abbaye d’aujourd’hui, de l’abbaye reconstruite et du Projet 2030, la voix, les sous-titres, la musique, les explications, l’image et la vitesse.' },
 ];
 const GUIDE_MARGIN = 8;
 function setupGuide() {
@@ -3815,7 +3895,7 @@ function leftWalk(abbey, spot) {
     look.yaw = spot.yaw;
     look.pitch = 0;
     applyLook();
-  } else if (abbey === 'rebuilt') showWhole();
+  } else if (abbey === 'rebuilt') showWhole(WHOLE);
   setSpeed(FREE_SPEED);
   resize();
   stale = dirty = true;

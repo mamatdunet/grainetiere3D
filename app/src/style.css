@@ -10,6 +10,7 @@
   --accent-soft: #c4ad8b;
   /* What has been rebuilt, and only that. */
   --rebuilt: #8fc6ee;
+  --project: #e29878;
   --on-accent: #1d1a17;
   --display: "Marcellus", Georgia, serif;
   --body: "Lato", "Helvetica Neue", sans-serif;
@@ -72,11 +73,17 @@ html, body {
 .touring :is(.epoch, .goto) { display: none; }
 #color-direct { width: auto; flex: none; }
 #color-direct[hidden], .whole #color-direct { display: none; }
-.epoch { grid-template-columns: auto auto; }
+.epoch.segmented { width: auto; grid-template-columns: auto auto auto; }
 .epoch[hidden] { display: none; }
 .epoch button { padding: 0 14px; }
 .epoch #whole { color: var(--rebuilt); border-color: var(--rebuilt); }
 .epoch #whole[aria-pressed="true"] { color: #14202b; background: var(--rebuilt); }
+.epoch #whole-projet { color: var(--project); border-color: var(--project); }
+.epoch #whole-projet[aria-pressed="true"], .version button[aria-pressed="true"] { color: #2a1710; background: var(--project); border-color: var(--project); }
+/* The nave alone or with the choir: only in the project. */
+.version.segmented { width: auto; grid-template-columns: auto auto; }
+.version button { padding: 0 12px; color: var(--project); border-color: var(--project); }
+body:not(.projet) .version, .touring .version, .flying .version { display: none; }
 .goto { min-width: 0; display: flex; align-items: center; gap: 8px; }
 .goto label { flex: none; padding-left: 8px; font-size: 13px; color: var(--muted); }
 .goto select { flex: 1; width: 250px; min-width: 0; padding: 0 8px; }
@@ -110,24 +117,29 @@ html, body {
 .menu-group { display: grid; gap: 8px; }
 .menu h3 { margin: 0; font: 400 13px/1.3 var(--body); color: var(--muted); }
 .menu button { min-height: 44px; font-size: 14px; }
-/* Two abbeys, side by side: that of today in gold, the rebuilt one in blue. */
+/* Two abbeys, side by side: that of today in gold, the rebuilt one in blue. Below, the project, in the red of its copper. */
 .visits { grid-template-columns: 1fr 1fr; }
 .visits:not(:has(#visits-rebuilt:not([hidden]))) { grid-template-columns: 1fr; }
 .abbey { display: grid; align-content: start; gap: 6px; min-width: 0; padding-top: 8px; border-top: 3px solid var(--accent); }
 .abbey.of-rebuilt { border-color: var(--rebuilt); }
+.abbey.of-project { border-color: var(--project); }
+.visits .of-project { grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.visits .of-project h3 { grid-column: 1 / -1; }
 .abbey[hidden] { display: none; }
 .menu .abbey h3 { font: 400 16px/1.2 var(--display); color: var(--accent-soft); }
 .menu .abbey.of-rebuilt h3 { color: var(--rebuilt); }
+.menu .abbey.of-project h3 { color: var(--project); }
 .visits button { display: grid; align-content: center; gap: 1px; min-width: 0; padding: 7px 10px; text-align: left; line-height: 1.25; }
 .visits strong { font: 400 16px/1.2 var(--display); }
 .visits span { font-size: 12px; color: var(--muted); }
 /* The first of each, of the same height. */
 #tour, #monk-open { min-height: 62px; }
 .visits [aria-current="true"] { border-color: var(--accent); background: rgba(166, 137, 96, 0.24); box-shadow: inset 3px 0 0 var(--accent); }
+.visits .of-project [aria-current="true"] { border-color: var(--project); background: rgba(226, 152, 120, 0.16); box-shadow: inset 3px 0 0 var(--project); }
 .visits .of-rebuilt [aria-current="true"] { border-color: var(--rebuilt); background: rgba(143, 198, 238, 0.14); box-shadow: inset 3px 0 0 var(--rebuilt); }
 .switches { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .switches:not(:has(> :not([hidden]))) { display: none; }
-body:not(.whole) #people { display: none; }
+body:is(:not(.whole), .projet) #people { display: none; }
 /* On or off, seen at a glance: the label never changes. */
 .switch, .switch[aria-pressed="true"] { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 0 10px; color: var(--ink); background: transparent; border-color: var(--line); text-align: left; font-variant-numeric: tabular-nums; }
 .switch::after {
@@ -320,13 +332,15 @@ body:not(.whole) #people { display: none; }
 .card h2 { margin: 0; font: 400 25px/1.15 var(--display); }
 .welcome-step { display: grid; gap: 10px; }
 .choice { display: grid; align-content: center; gap: 2px; padding: 10px 12px; text-align: left; }
-.abbeys { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.abbeys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
 .abbeys:has(#enter-rebuilt[hidden]) { grid-template-columns: 1fr; }
 .card .abbey { gap: 8px; }
 .card .abbey h3 { margin: 0; font: 400 20px/1.2 var(--display); color: var(--accent-soft); }
 .card .abbey.of-rebuilt h3 { color: var(--rebuilt); }
+.card .abbey.of-project h3 { color: var(--project); }
 .card .abbey p { margin: 0 0 2px; font-size: 13px; }
-#enter-guided, #enter-monk { min-height: 78px; }
+#enter-guided, #enter-monk, #enter-projet-visite { min-height: 78px; }
+#enter-projet-visite { color: #2a1710; background: var(--project); border-color: var(--project); }
 #enter-monk { color: #14202b; background: var(--rebuilt); border-color: var(--rebuilt); }
 
 /* What to see next, at the end of a visit. */
@@ -353,6 +367,8 @@ body:has(.ending.low:not([hidden])) .cockpit-bar { visibility: hidden; }
 .ending-choices > :first-child { grid-column: 1 / -1; color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
 .ending-choices > .of-rebuilt:first-child { color: #14202b; background: var(--rebuilt); border-color: var(--rebuilt); }
 .ending-choices > .of-rebuilt:not(:first-child) strong { color: var(--rebuilt); }
+.ending-choices > .of-project:first-child { color: #2a1710; background: var(--project); border-color: var(--project); }
+.ending-choices > .of-project:not(:first-child) strong { color: var(--project); }
 .ending-choices button { min-height: 52px; }
 .ending.low .ending-choices span { display: none; }
 @media (min-width: 721px) {
@@ -387,6 +403,7 @@ select {
 }
 select.rebuilt, select .rebuilt { color: var(--rebuilt); }
 select.rebuilt { border-color: var(--rebuilt); }
+.projet select.rebuilt, .projet select .rebuilt { color: var(--project); border-color: var(--project); }
 select option:not(.rebuilt), select optgroup:not(.rebuilt) { color: var(--ink); }
 .side {
   position: fixed;
@@ -407,22 +424,7 @@ select option:not(.rebuilt), select optgroup:not(.rebuilt) { color: var(--ink); 
 .map-head .icon { background: var(--panel); }
 .map-head .smaller, .map-dialog .map-head .larger { display: none; }
 .map-dialog .map-head .smaller { display: inline; }
-.map-switch { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink); cursor: pointer; }
 .map-switch[hidden] { display: none; }
-.map-switch:has(:checked) > span:first-child, .map-switch:not(:has(:checked)) > .map-switch-rebuilt { color: var(--muted); }
-.map-switch-rebuilt { color: var(--rebuilt); }
-.map-switch input {
-  appearance: none;
-  flex: none;
-  width: 34px;
-  height: 18px;
-  margin: 0;
-  border: 1px solid var(--accent);
-  border-radius: 9px;
-  background: radial-gradient(circle at 8px 50%, var(--accent-soft) 5.5px, transparent 6px);
-  cursor: pointer;
-}
-.map-switch input:checked { border-color: var(--rebuilt); background: radial-gradient(circle at 24px 50%, var(--rebuilt) 5.5px, transparent 6px); }
 .map-view { position: relative; line-height: 0; }
 .map-view img, .map-view svg { width: 100%; height: auto; display: block; }
 .map-view svg { position: absolute; inset: 0; height: 100%; overflow: hidden; }
@@ -430,6 +432,7 @@ select option:not(.rebuilt), select optgroup:not(.rebuilt) { color: var(--ink); 
 .map-ready #map-places path { cursor: pointer; }
 #map-places path.chosen { fill: var(--accent-soft); fill-opacity: 0.6; stroke: #fff; stroke-width: 2; }
 .map-shows-rebuilt #map-places path.chosen { fill: var(--rebuilt); }
+.map-shows-project #map-places path.chosen { fill: var(--project); }
 #map-route, #map-here, #map-look, #map-marker { pointer-events: none; }
 .map-tag {
   position: absolute;
@@ -454,7 +457,7 @@ select option:not(.rebuilt), select optgroup:not(.rebuilt) { color: var(--ink); 
 .map-dialog::backdrop { background: rgba(20, 17, 14, 0.6); }
 .map-dialog .minimap { position: static; width: min(1100px, calc(100vw - 32px), calc((100dvh - 150px) * 1.375)); padding: 12px; background: none; border: 0; }
 .map-dialog .map-head .icon { width: 40px; min-height: 40px; }
-.map-dialog .map-switch { font-size: 15px; min-height: 40px; }
+.map-dialog .map-switch button { padding: 0 12px; font-size: 14px; min-height: 40px; }
 .map-dialog .map-caption { min-height: 44px; font-size: 14px; }
 .map-dialog .map-caption strong { font-size: 16px; }
 .map-dialog .map-confirm button { min-height: 44px; padding: 0 16px; }
@@ -872,6 +875,8 @@ button[aria-pressed="true"] {
 }
 .church-note { border-color: var(--rebuilt); }
 .church-note strong { display: block; font: 400 19px/1.3 var(--display); color: var(--rebuilt); }
+.church-note.of-project { border-color: var(--project); }
+.church-note.of-project strong { color: var(--project); }
 .church-note[hidden], .color-note[hidden], #color-credit[hidden] { display: none; }
 /* The simulated drone: nothing on screen but what its pilot would see. */
 .cockpit[hidden], .choice[hidden] { display: none; }
@@ -924,12 +929,31 @@ button[aria-pressed="true"] {
 .cockpit-time { flex: 1 0 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; }
 .cockpit-lap { grid-column: 1 / -1; font: 400 15px/1.3 var(--display); color: var(--accent-soft); }
 .cockpit.of-rebuilt .cockpit-lap { color: var(--rebuilt); }
+.cockpit.of-project .cockpit-lap { color: var(--project); }
+/* What the visit of the project tells, above its buttons and the name of the place. */
+.cockpit-said {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: calc(max(16px, env(safe-area-inset-bottom)) + 178px);
+  max-width: 36em;
+  margin: 0 auto;
+  text-align: center;
+  text-wrap: balance;
+  color: #fff;
+  font-size: 20px;
+  line-height: 1.6;
+  pointer-events: none;
+}
+.cockpit-said[hidden] { display: none; }
+.cockpit-said span { padding: 3px 10px; background: rgba(20, 18, 16, 0.82); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 #drone-seek { grid-column: 1; min-height: 32px; margin: 0; cursor: pointer; }
 #drone-clock { grid-column: 2; min-width: 92px; text-align: right; font-variant-numeric: tabular-nums; }
 @media (max-width: 720px) {
   .cockpit-bar { left: 12px; right: 12px; width: auto; max-width: none; transform: none; }
   .cockpit-bar > button { flex: 1 1 28%; padding: 0 6px; }
   .flying .church-note { top: 48px; }
+  .cockpit-said { left: 8px; right: 8px; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 200px); font-size: 16px; }
 }
 /* In a monk's shoes: whom one may talk to, what is said, and a stick to walk with on a phone. */
 .monk[hidden], .monk [hidden] { display: none; }
@@ -1126,10 +1150,10 @@ kbd {
   .abbeys { grid-template-columns: 1fr; gap: 14px; }
   .card { padding: 14px; }
   .card .abbey { grid-template-columns: 1fr 1fr; gap: 6px 8px; }
-  .card .abbey > :is(h3, p, #enter-guided, #enter-monk, #enter-beginning) { grid-column: 1 / -1; }
+  .card .abbey > :is(h3, p, #enter-guided, #enter-monk, #enter-beginning, #enter-projet-visite) { grid-column: 1 / -1; }
   .card .abbey p { margin: -4px 0 0; }
-  #enter-guided, #enter-monk { min-height: 56px; }
-  :is(#enter-drone, #enter-free, #enter-drone-rebuilt, #enter-whole) span { display: none; }
+  #enter-guided, #enter-monk, #enter-projet-visite { min-height: 56px; }
+  :is(#enter-drone, #enter-free, #enter-drone-rebuilt, #enter-whole, #enter-drone-projet, #enter-projet-libre) span { display: none; }
   .welcome-step { gap: 8px; }
   .tour-hint { bottom: calc(var(--foot, 130px) + 12px); font-size: 16px; }
 }
@@ -1149,8 +1173,9 @@ kbd {
   #tour-previous { order: 1; }
   .tour-pause { order: 2; width: 72px; }
   #tour-next { order: 3; }
-  .epoch { flex: 1 1 200px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .epoch button { padding: 0 6px; }
+  .epoch.segmented { flex: 1 1 200px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .epoch button, .version button { padding: 0 4px; font-size: 13px; line-height: 1.15; }
+  .version.segmented { flex: 1 0 100%; grid-template-columns: 1fr 1fr; }
 }
 
 @media (max-width: 374px) {

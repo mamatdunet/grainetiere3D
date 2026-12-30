@@ -30,6 +30,7 @@ Vue d'ensemble :
 | `split_church.mjs` | Range l'abbaye reconstituée par bâtiment et ajoute un muret entre le sol des galeries et le terrain actuel, une fois à chaque nouvel export | Local | `color/eglise.bin`, `eglise.json` |
 | `add_rebuilt.mjs` | Ajoute à l'abbaye reconstituée ce que bâtit `walls/` : aile ouest, angle des galeries, toit de Saint-Benoît, chambre des cloches, aménagement ancien des deux salles ; après `split_church.mjs` | Local | `color/eglise.bin`, `eglise.json` |
 | `whole/`, `add_whole.mjs` | Bâtit l'abbaye reconstruite entière. Voir [plus bas](#labbaye-reconstruite-entière--whole) et [`whole/README.md`](../pipeline/whole/README.md) | Local, Node | `color/abbaye.bin`, `abbaye.json`, places de `gens.bin`, `marche.bin` |
+| `projet/`, `add_projet.mjs` | Bâtit le Projet 2030, sa lumière, son vol et sa visite. Voir [`projet/README.md`](../pipeline/projet/README.md) | Local, Node | `color/projet.bin`, `projet.json`, deux trajets de `drone.json` |
 | `life/` | Fabrique les habitants de l'abbaye reconstituée. Voir [`life/README.md`](../pipeline/life/README.md) | Local | `color/gens.bin`, `gens.json`, `peaux.webp` |
 | `make_dialogues.py` | Enregistre les réponses des habitants (Eleven v4). Sans `--record`, compte seulement les caractères | Local | `dialogues/*.mp3` |
 | `make_bell.py` | Tire le coup de cloche d'un enregistrement libre, en plus grave | Local, ffmpeg | `cloche.mp3` |
@@ -41,8 +42,8 @@ Vue d'ensemble :
 | `make_captions.py` | Date les sous-titres, les chiffres, les photos et les cartes sur la voix. `maps` seul : les cartes, sans les enregistrements bruts | Local | `captions.json` |
 | `trees/` | Remplace les arbres et les haies de feuilles isolées par de vrais arbres ; voir [`trees/README.md`](../pipeline/trees/README.md) | Local | `color/arbres*`, `feuilles.webp`, `ecorce.jpg`, `scene.bin`, `scene.json` |
 | `clean_color.py` | Nettoie le modèle en couleurs | Local | `color/scene.bin`, `color/scene.json` |
-| `minimap_color.mjs` | Dessine les deux plans isométriques à partir du modèle en couleurs du site | Local | Images de travail |
-| `minimap_cut.py` | Découpe ces images au bord du terrain | Local | `minimap-today.webp`, `minimap-rebuilt.webp`, `minimap.json` |
+| `minimap_color.mjs` | Dessine les trois plans isométriques à partir du modèle en couleurs du site | Local | Images de travail |
+| `minimap_cut.py` | Découpe ces images au bord du terrain | Local | `minimap-today.webp`, `minimap-rebuilt.webp`, `minimap-projet.webp`, `minimap.json` |
 | `people_mask.py` | Masque de l'équipe de relevé et des trépieds | Local | `people-mask.bin` |
 
 ## 1. Inventaire : `inventory_e57.py`
@@ -358,7 +359,7 @@ node pipeline/minimap_color.mjs http://localhost:4181 plan
 python pipeline/minimap_cut.py plan app/src
 ```
 
-Le premier dessine, avec le modèle en couleurs du site construit, une vue isométrique depuis le sud-ouest, alignée sur l'axe des bâtiments (−19°) : l'abbaye d'aujourd'hui, puis reconstituée. Les arbres sont retirés, sinon ils cacheraient les bâtiments. Le second découpe l'image au bord du terrain (`SITE`, tracé à la main), garde ce qui dépasse des bâtiments et ajoute la tranche du sol.
+Le premier dessine, avec le modèle en couleurs du site construit, une vue isométrique depuis le sud-ouest, alignée sur l'axe des bâtiments (−19°) : l'abbaye d'aujourd'hui, reconstituée, puis avec le Projet 2030. Les arbres sont retirés, sinon ils cacheraient les bâtiments. Le second découpe l'image au bord du terrain (`SITE`, tracé à la main), garde ce qui dépasse des bâtiments et ajoute la tranche du sol.
 
 Ce qui dépasse du terrain sans être l'abbaye (ferme, route) est coupé d'après `ABBEY`. À refaire quand le modèle en couleurs change. Les lieux cliquables sont dans [`map-places.js`](../app/src/map-places.js).
 

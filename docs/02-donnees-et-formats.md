@@ -42,6 +42,7 @@ Dans `app/src/color/`, livré avec le site. Il vient du projet « Visite libre d
 | `ground.bin` | 2,3 Mo | Hauteur et nature du sol |
 | `eglise.bin`, `eglise.json` | 9,7 Mo | L'église et sa chambre des cloches, trois galeries du cloître, le grand réfectoire, l'aile ouest et ses pièces, l’aménagement ancien de deux salles (`rooms`) reconstitués : surfaces rangées par bâtiment (`parts` : début, longueur, longueur sans les vitraux), puis la hauteur du sol et le masque des ruines qu'ils recouvrent |
 | `abbaye.bin`, `abbaye.json` | 6,2 Mo | L'abbaye reconstruite quand tout est debout : aile ouest, tour de l'abbé, galeries, aile est et toits, bâtis par `pipeline/whole/`. Même format qu'`eglise.bin`, plus une tuile par ligne (place, pente, teinte), le plan au sol (`foot`), les pièces et leur exposition (`rooms`), et les morceaux d'`eglise.bin` qu'elle remplace (`gone`) |
+| `projet.bin`, `projet.json` | 2,6 Mo | Le Projet 2030, bâti par `pipeline/projet/` : surfaces rangées par version (`parts` : début, longueur, longueur sans les vitres), puis, tous les 50 cm, la part de lumière que garde l'abbaye d'aujourd'hui sous les nouveaux toits (`shade`, une grille par version). `expo` : l'exposition de chaque pièce |
 | `peaux.webp` | 0,1 Mo | Peau de 12 visages inventés et des mains, tirée de MakeHuman (CC0). Écrite en part de la teinte moyenne, pour prendre n'importe quel teint |
 | `gens.bin`, `gens.json` | 3,1 Mo | Les habitants inventés de l'abbaye reconstituée : corps, têtes et cheveux en deux finesses, puis la place, le chemin, la lumière et les couleurs de chacun. `mouth` : place des lèvres de chaque tête |
 | `marche.bin`, `marche.json` | 540 Ko, quatre niveaux de sol | Où un moine peut marcher dans l’abbaye reconstituée : hauteur du sol tous les 10 cm, 0 où l’on ne passe pas ; puis, dans une deuxième carte, ce qu’il a sous les pieds et combien le lieu résonne (1 + matière + 8 × résonance) ; et d’où l’on voit chacun. Chargés seulement avec ce mode |
@@ -178,7 +179,7 @@ Fichier de 4,8 Mo chargé seulement par l'outil de nettoyage (`?nettoyage=1`), s
 
 ### `drone.json`
 
-Le vol en drone. `rate` : positions par seconde. `today` et `rebuilt` : les deux tours, une ligne par position, `[x, y, z, lacet, tangage, roulis]`, en mètres et en radians. Le roulis est positif vers la gauche. `rooms`, `names` et `bell` : pour chaque tour, les salles à modèle propre, les noms à afficher, et quand le drone est près de la cloche, `[nom, début, fin]` en secondes.
+Les vols en drone et la visite guidée du Projet 2030. `rate` : positions par seconde. `today`, `rebuilt`, `projet` et `projet-visite` : les quatre trajets, une ligne par position, `[x, y, z, lacet, tangage, roulis]`, en mètres et en radians. Le roulis est positif vers la gauche. `rooms`, `names` et `bell` : pour chaque tour, les salles à modèle propre, les noms à afficher, et quand le drone est près de la cloche, `[nom, début, fin]` en secondes. `said` et `part`, pour le projet : le texte affiché, et quand l'autre version se montre.
 
 ### `captions.json` et `photos.json`
 
@@ -212,9 +213,9 @@ Ce que la page affiche pendant que la voix parle, écrit par `make_captions.py`.
 
 Le fichier compte 27 entrées : les 24 lieux de `tour.json`, plus `sacristie`, `chambres` et `buanderie`, pièces hors parcours qui gardent un texte pendant la visite libre. Chaque `id` de `tour.json` doit y figurer.
 
-### `minimap-today.webp`, `minimap-rebuilt.webp` et `minimap.json`
+### `minimap-today.webp`, `minimap-rebuilt.webp`, `minimap-projet.webp` et `minimap.json`
 
-Les deux images isométriques du plan, l'abbaye d'aujourd'hui et reconstituée, au double de la taille du plan, et les paramètres pour y placer un point :
+Les trois images isométriques du plan (abbaye d'aujourd'hui, reconstituée, Projet 2030), au double de la taille du plan, et les paramètres pour y placer un point :
 
 ```json
 { "width": 880, "height": 640, "scale": 6.9152, "left": -72.865, "high": -55.4, "pad": 18, "axis": -0.3316 }

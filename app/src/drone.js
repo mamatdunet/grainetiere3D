@@ -5,7 +5,7 @@ import bellSound from './steps/cloche.mp3?url';
 import musicSound from './flight/music.mp3?url';
 
 const { rate } = laps;
-export const LAPS = ['today', 'rebuilt'];
+export const LAPS = ['today', 'rebuilt', 'projet', 'projet-visite'];
 export const lengthOf = (lap) => (laps[lap].length - 1) / rate;
 
 // At a second of a lap: the room it is in, when that room has a model of its own.
@@ -13,6 +13,11 @@ const during = (spans, seconds) => spans.find(([, from, to]) => seconds >= from 
 export const roomAt = (lap, seconds) => during(laps.rooms[lap], seconds);
 // What to call the place it goes through; nothing outside.
 export const nameAt = (lap, seconds) => during(laps.names[lap], seconds);
+
+// What stands at that moment (see REBUILT_NOTES in main.js); and what is told, in the guided visit of the project (pipeline/projet/fly.py).
+const PARTS = { today: null, rebuilt: 'all', projet: 'projet', 'projet-visite': 'projet' };
+export const partAt = (lap, seconds) => during(laps.part?.[lap] ?? [], seconds) ?? PARTS[lap];
+export const saidAt = (lap, seconds) => during(laps.said?.[lap] ?? [], seconds);
 
 // The lap over, the drone climbs to where the whole abbey is seen at once, and stays there. Along the abbey's axes, as in
 // pipeline/fly_drone.py: where, and what it faces.

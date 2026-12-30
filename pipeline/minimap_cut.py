@@ -20,7 +20,9 @@ def main(folder, out):
     folder, out = Path(folder), Path(out)
     plan = json.loads((folder / 'minimap.json').read_text())
     cos, sin = np.cos(plan['axis']), np.sin(plan['axis'])
-    for state in ('today', 'rebuilt'):
+    for state in ('today', 'rebuilt', 'projet'):
+        if not (folder / f'{state}-ground.png').exists():
+            continue
         picture = Image.open(folder / f'{state}-ground.png').convert('RGBA')
         sharp = picture.width / plan['width']
 
