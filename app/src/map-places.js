@@ -78,7 +78,20 @@ const rebuilt = [
   { id: 'mur_ouest', title: 'La chambre des hôtes', link: 'chambre-hotes', on: [[-30.6, 8.7, -21.8, 17, 1.6, 7.5]], view: [-25.4, 10, 3.4, 90, 0] },
   { id: 'mur_ouest', title: 'Le grenier', link: 'grenier', on: [[-30.6, 17, -21.8, 29.2, 1.6, 7.5]], view: [-25.4, 27.5, 3.4, -90, 2] },
 ];
-export const MAP_PLACES = { today, rebuilt };
+// The Projet 2030: only what it adds. id: the place of today it stands on.
+const project = [
+  { id: 'abords', title: 'L’entrée, à l’ouest', link: 'entree', on: [[-41, -5, -21.7, 0, -2.6, 2]], view: [-38.5, -2.45, -0.2, 0, 2] },
+  { id: 'grand_refectoire', title: 'Le réfectoire : l’accueil et la boutique', link: 'accueil', on: [[-11.6, -13.6, 3.4, -4.1, -2.4, 0.95]], view: [1, -9.6, -0.5, 172, -2] },
+  { id: 'grand_refectoire', title: 'Le réfectoire : la salle de l’étage', link: 'etage', on: [[-11.6, -13.6, 3.4, -4.1, 0.95, 6.5]], view: [1.2, -5.4, 2.6, 205, 2] },
+  { id: 'cloitre', title: 'La galerie sud', link: 'galerie-sud', on: [[-15.8, -4, 11.8, 0.4, -2.4, 2]], view: [9, -1.9, -0.4, 180, 0] },
+  { id: 'cloitre', title: 'La galerie est', link: 'galerie-est', on: [[7, 0.4, 11.8, 24, -2.4, 2]], view: [9.4, 1.5, -0.4, 91, 0] },
+  { id: 'cloitre', title: 'La galerie nord', link: 'galerie-nord', on: [[-14.4, 24, 11.8, 29.3, -2, 2.6]], view: [8, 26.6, 0.6, 180, 0] },
+  { id: 'cloitre', title: 'Le jardin du cloître', link: 'jardin', on: [[-14.4, 0.4, 7, 24, -1.8]], view: [-9.5, 4, -0.2, 52, 5] },
+  { id: 'nef', title: 'La nef', link: 'nef', on: [[-23.2, 31, 13, 41.4, -0.6, 7.5]], view: [-21, 35.5, 1.35, 0, 4] },
+  { id: 'nef', title: 'La façade de la nef', link: 'parvis', on: [[-34, 30, -23.4, 43, -1.4]], view: [-39, 44, 0.8, -28, 7] },
+  { id: 'croisee', title: 'Les ruines du chœur', link: 'choeur', on: [[13, 31.4, 32, 40.4, -0.5]], view: [27, 34.2, 1.3, 174, 6] },
+];
+export const MAP_PLACES = { today, rebuilt, projet: project };
 export const linkOf = ({ id, link }) => link ?? id;
 
 const { axis, left, high, scale, pad } = mapProjection;
@@ -97,7 +110,7 @@ export function placeAt(places, { x, y, z }) {
   })) ?? null;
 }
 
-export const rebuiltAt = (eye) => placeAt(rebuilt, eye);
+export const placeIn = (state, eye) => placeAt(MAP_PLACES[state], eye);
 
 // Seen from the south-west, along the axes of the buildings.
 const spot = (u, v, z) => [((u - v) * Math.cos(Math.PI / 6) - left) * scale + pad, (-(u + v) / 2 - z - high) * scale + pad];

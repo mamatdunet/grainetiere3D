@@ -1,12 +1,12 @@
-// Draws the two pictures of the interactive map from the coloured model of the site itself: the abbey today, and rebuilt.
-//   node minimap_color.mjs <address of the built site> <folder>
+// Draws the two pictures of the interactive map from the coloured model of the site itself: the abbey today, rebuilt, and with the Projet 2030.
+//   node minimap_color.mjs <address of the built site> <folder> [today rebuilt projet: only these]
 // Seen from the south-west, along the axes of the buildings; the projection is written next to the pictures for the
 // page. Without the trees, which would hide the buildings: only what grows low or on the walls. Then minimap_cut.py.
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
 const { chromium } = createRequire('/opt/node22/lib/node_modules/')('playwright');
-const [, , site, folder] = process.argv;
+const [, , site, folder, ...only] = process.argv;
 mkdirSync(folder, { recursive: true });
 const MAP = { width: 880, height: 640, scale: 6.9152, left: -72.865, high: -55.4, pad: 18, axis: -0.3316 };
 const SHARP = 2;
@@ -40,13 +40,15 @@ await page.goto(`${site}/?detail=1&drone=1`);
 await page.waitForFunction(() => window.__nuage?.cloud);
 await page.evaluate(() => document.getElementById('enter-drone').click());
 await page.waitForFunction(() => __nuage.color.scene?.church);
-for (const state of ['today', 'rebuilt']) {
+await page.evaluate(() => __nuage.color.scene.wantProject());
+await page.waitForFunction(() => __nuage.color.scene.project);
+for (const state of only.length ? only : ['today', 'rebuilt', 'projet']) {
   for (const ground of [true, false]) {
     const url = await page.evaluate(({ state, ground, MAP, SHARP }) => {
       const { renderer, drone, color: { scene: model } } = window.__nuage;
       drone.held = true;
       drone.lap = state;
-      model.raiseChurch(state === 'rebuilt' ? 'all' : null);
+      model.raiseChurch({ today: null, rebuilt: 'all', projet: 'projet' }[state]);
       model.castShadows();
       const [W, H] = [MAP.width * SHARP, MAP.height * SHARP];
       const target = new model.target.constructor(W, H, { samples: 4 });
@@ -61,7 +63,7 @@ for (const state of ['today', 'rebuilt']) {
         if (!near || (isGround && !ground)) { if (object.visible) { hidden.push(object); object.visible = false; } }
       });
       const shop = model.openRooms.get('boutique');
-      if (shop) shop.group.visible = state === 'today';
+      if (shop) shop.group.visible = state !== 'rebuilt';
       const eye = model.camera.clone();
       // Along the abbey's axes, the eye looks towards (1, 1, -1): a true isometric view.
       const DISTANCE = 500;

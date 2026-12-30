@@ -12,6 +12,7 @@ Le code tient dans ces fichiers :
 | [`app/src/color.js`](../app/src/color.js), `color-shaders.js`, `color-files.js` | 1 243 | Visite en couleurs |
 | [`app/src/lens.js`](../app/src/lens.js) | 206 | « Développement » de l'image de l'abbaye reconstruite |
 | [`app/src/church.js`](../app/src/church.js) | 126 | Église, galeries, réfectoire et aile ouest reconstitués |
+| [`app/src/projet.js`](../app/src/projet.js), `projet-textes.js` | 115 + 95 | Projet 2030 : modèle, versions, textes |
 | [`app/src/people.js`](../app/src/people.js), `people-shaders.js` | 419 | Habitants inventés de l'abbaye reconstituée |
 | [`app/src/monk.js`](../app/src/monk.js), `dialogues.json` | 708 | Marche d'un moine dans l'abbaye reconstituée, conversations avec les habitants |
 | [`app/src/drone.js`](../app/src/drone.js) | 184 | Vol simulé en drone : position à chaque instant, bruit des moteurs, cloche, musique |
@@ -262,7 +263,7 @@ Si le navigateur refuse son espace de stockage (navigation privée, cache abîm�
 
 ### Accueil
 
-Deux colonnes, une par abbaye : « L’abbaye d’aujourd’hui » (visite guidée, vol en drone, exploration libre) et, en bleu, « L’abbaye reconstruite » (dans la peau d’un moine, vol en drone, exploration libre). Un clic suffit. La visite guidée démarre en couleurs, avec la voix et sans musique. Le reste se règle ensuite dans le menu. Ce clic sert aussi à autoriser le son, ce que les navigateurs exigent. Avec un casque, chaque colonne a aussi ses boutons « Dans le casque » (voir plus bas).
+Trois colonnes, une par abbaye : « L’abbaye d’aujourd’hui » (visite guidée, vol en drone, exploration libre), en bleu « L’abbaye reconstruite » (dans la peau d’un moine, vol en drone, exploration libre) et, en rouge cuivre, « Le Projet 2030 » (visite guidée, vol en drone, exploration libre). Un clic suffit. La visite guidée démarre en couleurs, avec la voix et sans musique. Le reste se règle ensuite dans le menu. Ce clic sert aussi à autoriser le son, ce que les navigateurs exigent. Avec un casque, chaque colonne a aussi ses boutons « Dans le casque » (voir plus bas).
 
 La visite guidée attend les couleurs 10 s au plus (`COLOR_HEAD_START`), pour que le vol d'ouverture se fasse en couleurs. Un visiteur qui se déplace entre-temps n'est pas interrompu.
 
@@ -296,14 +297,15 @@ Les réglages en oui ou non sont des interrupteurs (`.switch`) : leur nom ne cha
 | --- | --- |
 | `#tour-pause`, `#tour-progress` | Pause et reprise, barre de recherche, lieux précédent et suivant |
 | `#tour-resume` | Revenir au guide après avoir pris la main ou quitté la visite |
-| `#whole-off`, `#whole` | L'abbaye d'aujourd'hui ou reconstruite, sans bouger si l'on est déjà en couleurs |
+| `#whole-off`, `#whole`, `#whole-projet` | L'abbaye d'aujourd'hui, reconstruite ou du Projet 2030, sans bouger si l'on est déjà en couleurs |
+| `#project-version` | Dans le Projet 2030 seulement : nef seule, ou avec le transept et le chœur |
 | `#goto` | Se rendre à : vue d'ensemble, lieu de visite, partie reconstruite ou zone du relevé |
 | `#map-open` | Plan en grand, quand le petit n'a pas la place d'être affiché |
 | `#stations` | Au-dessus de la barre : positions de scanner de la zone, nommées selon leur place (`viewpointsOf`) |
 
 | Dans le menu | Fonction |
 | --- | --- |
-| `#visits` | Aujourd’hui : visite guidée, drone, exploration libre, casque. Reconstruite (`#visits-rebuilt`) : moine, drone, exploration libre, casque |
+| `#visits` | Aujourd’hui : visite guidée, drone, exploration libre, casque. Reconstruite (`#visits-rebuilt`) : moine, drone, exploration libre, casque. Projet 2030 (`#visits-projet`) : visite guidée, drone, exploration libre |
 | `#voice`, `#subtitles-toggle` | Voix off et sous-titres |
 | `#mute`, `#music-tools` | Musique. Le morceau et le volume apparaissent quand elle joue, sauf sur un écran tactile |
 | `#story-toggle` | Explications : texte court, texte détaillé à la demande. Le texte détaillé suspend la visite |
@@ -361,7 +363,7 @@ Le lieu courant est celui du point de parcours le plus proche, ou de la station 
 
 - **Lieux :** `MAP_PLACES` donne, pour l'abbaye d'aujourd'hui et pour la reconstituée, l'emprise de chaque lieu dans l'axe des bâtiments, d'après le plan du laser. Son contour sur le plan est l'enveloppe de ce bloc (`drawPlaces`) ; les plus proches passent devant.
 - **Choisir :** au survol, le lieu s'éclaire et son nom s'affiche ; un clic y mène. Au doigt, un premier appui montre le nom et « Y aller » confirme. Pendant la visite guidée, le plan ne mène nulle part, pour qu'un clic égaré ne l'interrompe pas.
-- **Curseur Aujourd'hui / Reconstruite :** sur le plan en grand seulement. Il ne change que le plan ; le monde affiché change au clic sur un lieu. Le petit plan montre toujours l'abbaye affichée, que l'on change dans la barre.
+- **Aujourd'hui, Reconstruite, Projet 2030 :** trois boutons, sur le plan en grand seulement. Ils ne changent que le plan ; le monde affiché change au clic sur un lieu. Le petit plan montre toujours l'abbaye affichée, que l'on change dans la barre.
 - **Arrivée :** `view` quand il est donné, sinon le début de l'étape de la visite. Chaque pièce de l'abbaye reconstruite est un lieu (`THEN`), avec son texte dans `main.js`.
 - **En grand :** le même plan, déplacé dans une fenêtre (`#map-dialog`).
 
@@ -476,7 +478,7 @@ Dans la peau d'un moine, le stick gauche marche et la gâchette gauche presse le
 
 ### Le vol en drone : `drone.js`
 
-Deux vols simulés, vus par la caméra d'un drone de course : l’un dans l'abbaye d'aujourd'hui, l’autre dans l'abbaye reconstruite. Chacun se lance à part. Le trajet est calculé d'avance par [`fly_drone.py`](03-pipeline.md#le-vol-en-drone--fly_dronepy).
+Trois vols simulés, vus par la caméra d'un drone de course : dans l'abbaye d'aujourd'hui, dans l'abbaye reconstruite et dans le Projet 2030. Chacun se lance à part. Le trajet est calculé d'avance par [`fly_drone.py`](03-pipeline.md#le-vol-en-drone--fly_dronepy).
 
 - **`startDrone`, `leaveDrone`** : entrent en vol et en sortent. La visite guidée s'arrête, les panneaux s'effacent (classe `flying`), les couleurs sont activées. En quittant, on reste où est le drone, l'horizon à plat.
 - **`stepDrone`** : avance dans le tour en cours, place et penche la caméra. Le drone attend sur place tant que les couleurs ou les parties reconstituées ne sont pas chargées.
@@ -490,6 +492,22 @@ Deux vols simulés, vus par la caméra d'un drone de course : l’un dans l'abba
 - **`bellAt`, `ringBell`** : la cloche se balance (`cloche`, dans `CHURCH_VERTEX`) à l'heure du vol, et `cloche.mp3` part à chaque bout du balancement, plus fort de près. Pause et « Son » la font taire.
 - **`seekFlight`** : le curseur couvre le vol en cours. On peut le glisser en vol, en pause ou après la fin ; le vol attend tant que le doigt est posé.
 - **Clavier** : Espace met en pause, les flèches gauche et droite reculent et avancent de 5 secondes, Échap quitte. Si le système demande moins d'animations, le drone ne penche pas.
+
+### Le Projet 2030 : `projet.js`, `projet-textes.js`
+
+Une troisième abbaye : celle d'aujourd'hui, plus ce que ses architectes proposent d'y ajouter. Le modèle est bâti par [`pipeline/projet/`](../pipeline/projet/README.md).
+
+- **Trois états :** `stateOf`, dans `main.js`, dit dans quelle abbaye on est. Le projet est une entrée de `REBUILT`, avec deux versions : `projet` (nef seule, le choix du dossier du projet, soumis pour étude à la direction régionale des affaires culturelles début 2025) et `projet2` (transept et chœur aussi).
+- **Dans les shaders :** `restit` est négatif (−1, −2). Les murs d'aujourd'hui restent donc tels quels. `projet()` retire le sol et les plantes sous les nouveaux sols, `ote()` les gravats, `baisse()` assombrit l'ancien là où un toit le couvre (texture 3D `ombrage`).
+- **Chargement :** 2,6 Mo, à la première demande (`wantProject`), sur téléphone comme sur ordinateur.
+- **Exposition :** `exposureAt`, d'après la lumière calculée de chaque pièce (`expo` dans `projet.json`).
+- **Vol et visite guidée :** le moteur du drone, avec deux trajets de plus (`projet`, `projet-visite`, voir `LAPS_HERE`). La visite avance au pas, sans moteurs ni musique propre, avec son texte au bas de l'image (`saidAt`). Une seule piste, `voice/projet-visite.mp3`, est calée sur toute la visite : `followGuide` accorde les deux, et lui seul lance ou arrête cette voix. `followVoice`, qui mène l'autre visite, s'en écarte : quand les deux commandaient, le son était coupé et relancé à chaque image, et grésillait. Le bouton « Voix » la coupe. `partAt` montre l'autre version, visitée de l'intérieur puis vue du ciel.
+- **Variante du projet :** `#project-version`, une pastille claire et arrondie, à part des trois boutons d'époque : « Nef seule » ou « Avec le chœur ».
+- **Verre :** `PROJECT_GLASS` teinte un peu les vitres et y pose des reflets en biais. Sans cela, on ne les voyait pas devant le ciel, et le chœur semblait ouvert.
+- **D'une version à l'autre :** `Color.draw` dessine les deux pendant deux secondes, l'une sur l'autre (`leaving`, `blendAlpha`), chacune avec ses ombres et son exposition. Le vol continue pendant ce temps. Les ombres de la version qui part sont rendues à la mémoire juste après.
+- **Fenêtres :** « Pour en savoir plus » (`#project-more`, liens de `PROJECT_LINKS`) et « Ce qui est inventé ou choisi » (`#project-invented`, liste de `PROJECT_INVENTED`), dans `projet-textes.js`. On les ouvre du menu ; les liens et le bouton de la liste sont aussi dans le panneau de fin de la visite. Échap ferme la fenêtre, sans quitter la visite.
+- **Dit clairement :** la mention « Projet 2030 : une interprétation, non soumise à ARCHI TRAV » reste affichée. L'accueil, le menu, les crédits, le texte du projet et la visite guidée, au début et à la fin, le disent aussi, et les textes séparent ce qui vient des esquisses de ce qui est supposé.
+- **Pas dans le casque.**
 
 ### Sous-titres, chiffres, cartes et photos : `captions.js`
 
@@ -514,9 +532,10 @@ Un enregistrement par lieu, fait pour durer autant que l'étape : une seconde de
 | --- | --- |
 | `precharger=1` | Propose le préchargement. Budget porté à 16 M, curseur limité à 16. Ignoré sur écran tactile |
 | `lieu=<id>` | Ouvre l'accueil, puis la visite à ce lieu. L'adresse suit le lieu en cours (`showPlaceInAddress`) : il suffit de la copier pour le partager |
-| `drone=1` | Met le vol en drone en tête de l'accueil. Présent dans l'adresse pendant le vol |
+| `drone=1` | Met le vol en drone en tête de l'accueil (`drone=reconstruite`, `drone=projet` : les deux autres). Présent dans l'adresse pendant le vol |
+| `visite=projet` | Met la visite guidée du Projet 2030 en tête de l'accueil |
 | `moine=1` | Met « Dans la peau d'un moine » en tête de l'accueil. Présent dans l'adresse pendant la marche |
-| `reconstitution=<id>` | Ouvre une partie reconstituée : par exemple `eglise`, `clocher`, `galeries`, `cellier` ou `refectoire` (liste `REBUILT`). Mène droit au lieu, sans passer par l'accueil. Avec `tout`, `lieu` précise l'endroit : `reconstitution=tout&lieu=cellier` (noms : `linkOf` dans `map-places.js`) |
+| `reconstitution=<id>` | Ouvre une partie reconstituée : par exemple `eglise`, `clocher`, `galeries`, `cellier` ou `refectoire` (liste `REBUILT`). Mène droit au lieu, sans passer par l'accueil. Avec `tout`, `lieu` précise l'endroit : `reconstitution=tout&lieu=cellier` (noms : `linkOf` dans `map-places.js`). Le Projet 2030 : `projet-2030`, avec `lieu` aussi, et `projet-2030-choeur` |
 | `visite=libre` | Avec `lieu`, mène droit au lieu, en exploration libre. Ajouté à l'adresse quand on explore librement |
 | `detail=<millions>` | Fixe le budget de points, jusqu'à 40. Ignoré sur écran tactile. Désactive l'allègement |
 | `lieux=<id,id>` | Limite la visite à ces lieux |

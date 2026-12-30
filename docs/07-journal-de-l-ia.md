@@ -59,6 +59,7 @@ Le point décisif est l'étape des images. L'IA ne voit pas la page qu'elle écr
 | 29 décembre, ensuite | Abbaye reconstruite refaite en entier, aux mesures du laser mais sans le relevé : tuiles modélisées, escalier de la tour, étages, pièces privées d'autrefois, 125 habitants | voir `git log` | Une seule lumière et une seule pierre partout ; faire marcher quelqu'un sur quatre niveaux de sol |
 | 29 décembre, ensuite | Quatre passages rouverts à pied (bas de l'escalier de la tour, porche des galeries nord et ouest, porte d'entrée, salle commune) et deux fentes fermées dans les murs | voir `git log` | Le contrôle vérifiait que chaque pièce était atteinte, pas par quel chemin : la cuisine et le cabinet l'étaient tous deux, l'escalier entre eux était coupé. `check_walk.py` regarde désormais chaque passage |
 | 29 décembre, enfin | « Dans la peau d'un moine » dans le casque ; vols refaits avec le modèle de la page, 5760 points tout autour | voir `git log` | Filmer sans carte graphique : ne dessiner que les triangles qui se voient, et tenir dans la mémoire |
+| 30 décembre | Projet 2030 : une troisième abbaye, avec visite guidée, vol et exploration, intérieurs compris | voir `git log` | Lire des planches d'architecte et les caler sur le relevé ; faire de l'ombre sous un toit neuf sans recalculer les murs anciens |
 
 ## Les choix qui structurent le code
 

@@ -10,7 +10,7 @@ Toutes les consignes écrites par le responsable du projet, dans l’ordre et mo
 
 Aucun mot de passe ni aucune clé ne figurait dans ces messages. Le recueil commence le 22 décembre 2026 : les demandes précédentes ont été faites dans d’autres conversations et n’y sont pas.
 
-Il y a 91 demandes et 57 feux verts. L’IA ne met rien en ligne sans feu vert.
+Il y a 96 demandes et 58 feux verts. L’IA ne met rien en ligne sans feu vert.
 
 ## 22 décembre 2026
 
@@ -698,3 +698,91 @@ La correction et les films de secours sont en ligne depuis le 30 décembre 2026.
 > Prépare le post et prépare un petit carousel d'images ou une vidéo point d'annonce avec les différentes grandes fonctionnalités explicitées (Exploration en 3D couleur de l'abbaye actuelle, vue en 3D par drone, reconstruction complète (interprétée) de l'abbaye telle qu'elle était autour du XIIIe siècle et visite par drone et exploration dans la peau d'un moine, visite guidée de l'abbaye à travers les siècles Avec chiffres et photos, exploration via casque VR - Oculus Meta Quest 2). Si j'ai oublié des trucs, ajoute-les.
 
 - Feu vert, pour la page Historique et `main` : « Mettre en ligne et main »
+
+### 92
+
+> Concernant l'abbaye de la Grainetière, il y a un projet qui a été travaillé par le cabinet ArchiTrav qui visait à proposer une reconstruction de l'abbaye pour un projet appelé "Projet 2030". Il a fait l'objet de la création d'esquisses, d'un dossier de faisabilité, d'un dossier envoyé à la DRAC, d'une vidéo ici : https://vimeo.com/1016750549?fl=pl&fe=ti
+>
+> J'aimerais qu'on ait une troisième section sur le site web appelée "Projet 2030" qui explique le projet en quelques mots et montre justement cette abbaye reconstruite avec ces éléments présents sur les esquisses.
+>
+> Dans l'idéal, il faudrait qu'on puisse explorer librement, voir un vol par drone et avoir une visite guidée de ce nouveau projet.
+>
+> Et je pense que ce qui serait inédit, ce serait de pouvoir avoir une modélisation à l'intérieur des bâtiments. Pour moi c'est essentiellement le réfectoire, l'abbatiale en une ou deux parties de mémoire, et les galeries nord, est et sud du cloître de mémoire qu'il faudrait modéliser.
+>
+> Je ne sais pas quel est le moyen le plus simple de faire, il faut sans doute partir de l'abbaye aujourd'hui et y adjoindre ces éléments.
+>
+> A confirmer. Possible ?
+
+Quatre documents joints : l'étude d'ARCHI TRAV en trois parties et le programme de janvier 2025. Pas encore en ligne.
+
+### 93
+
+> Est-ce que je peux déjà voir ce que ça donne avant qu'on mette en ligne ?
+
+> Sur le projet 2030, j'ai absolument besoin que :
+> 1 - dès le menu, tu indiques que c'est une interprétation, y compris qui n'a pas été avalisé par Architrav ... Et que tu rappelles cela dans la visite guidée ?
+> 2 - J'ai besoin que tu me dises ici quelles sont les libertés que tu as prises vis-à-vis de cette modélisation 3D, c'est-à-dire ceux qui n'étaient pas dans les esquisses ou dans les feuilles du projet.
+> 3 - J'aimerais que la visite soit aussi enregistrée via Eleven Labs en audio.
+> 4 - Corrige les glitchs du genre : : * le mur qui est moitié ouvert quand on descend l'escalier sur le réfectoire reconstruit (cf capture) * L'escalier du refectoire reconstruit qui me semble être beaucoup trop près du mur côté accès.
+> 5 - Sur le mur sud extérieur de l'abbaye (du réfectoire), tu as mis une porte d'entrée, alors que j'ai l'impression qu'il n'y en a pas, sur les esquisses, et qu'il s'agit uniquement d'un contrefort sur les esquisses.
+> 6 - Le mur de la salle Saint Benoit côté cloitre est tronqué sur sa moitié basse étrangement cf capture
+> 7 - Je trouve qu'il manque une vue intérieure quand tu montres la version plus grande avec le transept et le cœur. On aimerait bien voir à quoi ça ressemble vu de dedans.
+
+Deux captures jointes. Voir la liste de ce qui est supposé dans [`pipeline/projet/README.md`](../pipeline/projet/README.md).
+
+- Pour la voix : « Pour Eleven Labs, honnêtement, installe le MCP, ce sera plus simple. »
+
+### 94
+
+> Étrangement la voix générée par Eleven Labs est métallique / grésilllante. Je ne sais pas si c'est la voix directement via le fichier audio ou un bug technique en sus.
+>
+> Sur la visite guidée, accélère le moment de l'entrée depuis la galerie ouest, je trouve que ça met trop de temps à arriver.
+>
+> Quand tu évoques le programme 2025, évoque plutôt "Le dossier du projet, soumis pour étude à la direction régionale des affaires culturelles début 2025"
+>
+> Dans le menu et à la fin de la visite guidée, affiche une fenêtre avec des liens pour en savoir plus :
+>
+> * Article Ouest-France du 7 mai 2024 : https://www.ouest-france.fr/pays-de-la-loire/les-herbiers-85500/reconstruction-de-labbaye-de-la-grainetiere-le-projet-est-encore-realisable-dici-2030-f5b37334-03dd-11ef-b06d-1aa5699c630f
+> * Vidéo du projet 2030 en 3D : https://vimeo.com/1016750549
+> * Un court podcast à propos du projet 2030 : https://www.youtube.com/watch?v=Mk92sez9vHE
+> * Indique une fenêtre modale qui décrits tous les éléments inventés/choisis que tu précites
+
+- « Attends, donne-moi juste accès au MP3 de la voix off de la visite guidée pour que je te dise s'il me semble net ou pas. »
+- « La voie 1 ne grésille pas en fait. Je pense qu'il y a un problème de code au niveau ailleurs qui fait que ça grésille sur la version finale, mais le MP3 est très bien. »
+
+### 95
+
+> La galerie nord a des marches : c'est normal ? c'est dans le dossier ?
+
+Oui, sur le plan de 2021. Réponse à la proposition de passer de quatre à cinq marches : « Laisser comme ça ».
+
+> J'ai l'impression que sur la version avec le transept et le coeur, il n'y a pas de verre qui séparent les lames de bois...? En tout cas, on ne le voit pas, ce qui fait qu'on a l'impression que c'est un peu ouvert aux quatre vents. cf captures
+>
+> De 3mn52 à 4mn09 : c'est trop long. Divise par3 au moins le temps pour sortir.
+> À 4:08 quand tu sors, retourne toi quasi immédiatement pour observer l'abbaye plutôt que de rester longtemps le regard à l'horizon sur rien.
+>
+> Plutôt que de dire : "En janvier 2025, l'avis des services de l'État était encore attendu.", dis "Un dossier a été déposé en janvier 2025 pour obtenir l'avis des services de l'État."
+>
+> Plutôt que de dire : "Les architectes ne l'ont pas validé.", dis "Cette interprétation en 3D n'a pas été soumise à validation au cabinet par l'auteur de ce site."
+>
+> Plutôt que de dire "mais il ne la dessine pas", dis "mais elle n'est pas illustrée ici"
+>
+> Je pense que le bouton "Nef Seule" et le bouton "Avec le choeur" devraient avoir une couleur et une forme différente que la couleur du bouton Projet 2030. Parce qu'actuelllement, on ne comprend pas trop en fait à quoi ils font référence cf capture. On a l'impression que c'est un quatrième et un cinquième choix au-delà des trois choix "Aujourd'hui" "Reconstruit", "Projet 2030".
+>
+> A 1mn13 sur le vol en drone et 4m02 sur la visite guidée, Je trouve qu'il vaudrait le détour de montrer l'absdiole reconstruite, tout à gauche de l'église.
+
+Trois captures jointes.
+
+### 96
+
+> 1 - Au niveau du chœur, cf captures je trouve qu'il manque du verre au niveau des parties détruites de l'abbaye. Ce qui fait que de l'air peut entrer. Ce serait pas mal au moins de combler les vides avec du verre, quitte à ce que, architecturalement parlant, ça ne soit pas forcément 100% cohérent.
+>
+> 2 - Le vol en drone ne va pas à l'étage du réfectoire reconstruit, je trouve ça dommage.
+>
+> 3 - Le fondu quand tu ajoutes le choeur puis que tu le supprime sur la vue du drone est un peu abrupte. Peut-être parce que ça demande du temps de calcul, mais en tout cas je pense qu'il faudrait le faire apparaître dans un fondu qui prend peut-être deux secondes plutôt que dans un mode assez immédiat avant-après.
+
+Trois captures jointes.
+
+Le sol des deux chapelles sud était resté en herbe. Réponse à la proposition de le remplacer par un dallage : « Daller les chapelles ».
+
+- Feu vert, pour le Projet 2030 (demandes 92 à 96) : « Le fondu est fluide, mets en ligne »

@@ -510,10 +510,17 @@ def main():
     again = sys.argv[2:] or list(ROUTES)
     with ProcessPoolExecutor(2) as pool:
         laps = list(pool.map(lap, *zip(*[(name, grid) for name, grid in Model(folder).solids().items() if name in again])))
-    kept = json.loads(out.read_text()) if len(again) < len(ROUTES) else {}
+    kept = json.loads(out.read_text())
     laps += [(name, kept[name], {mark: kept.get(mark, {}).get(name, []) for mark in ("rooms", "bell")}) for name in ROUTES if name not in again]
     laps.sort(key=lambda one: list(ROUTES).index(one[0]))
-    out.write_text(json.dumps({"rate": RATE, **{mark: {name: marks[mark] for name, _, marks in laps} for mark in ("rooms", "bell")}, "names": {name: named(name, keys) for name, keys, _ in laps}, **{name: keys for name, keys, _ in laps}}, separators=(",", ":")))
+    flown = {"rate": RATE, **{mark: {name: marks[mark] for name, _, marks in laps} for mark in ("rooms", "bell")}, "names": {name: named(name, keys) for name, keys, _ in laps}, **{name: keys for name, keys, _ in laps}}
+    # Those of the Projet 2030 come from projet/fly.py.
+    for key, value in kept.items():
+        if isinstance(value, dict):
+            flown[key] = {**{name: spans for name, spans in value.items() if name not in ROUTES}, **flown.get(key, {})}
+        else:
+            flown.setdefault(key, value)
+    out.write_text(json.dumps(flown, separators=(",", ":")))
 
 if __name__ == "__main__":
     main()
