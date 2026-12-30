@@ -10,7 +10,7 @@ Toutes les consignes écrites par le responsable du projet, dans l’ordre et mo
 
 Aucun mot de passe ni aucune clé ne figurait dans ces messages. Le recueil commence le 22 décembre 2026 : les demandes précédentes ont été faites dans d’autres conversations et n’y sont pas.
 
-Il y a 91 demandes et 57 feux verts. L’IA ne met rien en ligne sans feu vert.
+Il y a 96 demandes et 58 feux verts. L’IA ne met rien en ligne sans feu vert.
 
 ## 22 décembre 2026
 
@@ -784,3 +784,5 @@ Trois captures jointes.
 Trois captures jointes.
 
 Le sol des deux chapelles sud était resté en herbe. Réponse à la proposition de le remplacer par un dallage : « Daller les chapelles ».
+
+- Feu vert, pour le Projet 2030 (demandes 92 à 96) : « Le fondu est fluide, mets en ligne »
