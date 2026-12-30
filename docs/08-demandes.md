@@ -10,7 +10,7 @@ Toutes les consignes écrites par le responsable du projet, dans l’ordre et mo
 
 Aucun mot de passe ni aucune clé ne figurait dans ces messages. Le recueil commence le 22 décembre 2026 : les demandes précédentes ont été faites dans d’autres conversations et n’y sont pas.
 
-Il y a 91 demandes et 56 feux verts. L’IA ne met rien en ligne sans feu vert.
+Il y a 91 demandes et 57 feux verts. L’IA ne met rien en ligne sans feu vert.
 
 ## 22 décembre 2026
 
@@ -696,3 +696,5 @@ La correction et les films de secours sont en ligne depuis le 30 décembre 2026.
 > Ajouter un lien vers le site et un lien vers la page de documentation et un lien vers la page GitHub.
 >
 > Prépare le post et prépare un petit carousel d'images ou une vidéo point d'annonce avec les différentes grandes fonctionnalités explicitées (Exploration en 3D couleur de l'abbaye actuelle, vue en 3D par drone, reconstruction complète (interprétée) de l'abbaye telle qu'elle était autour du XIIIe siècle et visite par drone et exploration dans la peau d'un moine, visite guidée de l'abbaye à travers les siècles Avec chiffres et photos, exploration via casque VR - Oculus Meta Quest 2). Si j'ai oublié des trucs, ajoute-les.
+
+- Feu vert, pour la page Historique et `main` : « Mettre en ligne et main »
