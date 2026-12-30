@@ -2931,7 +2931,8 @@ function watchChurch(now, here) {
   if (!colorScene) return;
   if (colorScene.church && colorScene.lose(...lossAt(standing === 'all' ? stop : null))) dirty = true;
   if (standing === colorScene.standing) return;
-  if (here && here === colorShown) {
+  // From one version of the project to the other, the scene blends them itself, while the view goes on moving.
+  if (here && here === colorShown && !(isProject(standing) && isProject(colorScene.standing))) {
     holdLastPicture();
     colorDissolveAt = now;
   }

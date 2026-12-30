@@ -54,6 +54,7 @@ const ROOMS_NEAR = { reach: 9, leave: 14, closer: 2, most: 2 };
 const RETRY = 10_000;
 const SHADOWS_OF_LOSS = 200; // milliseconds between two shadows while a part of the abbey goes
 const JUMP = 3;
+const BLEND = 2; // seconds from one version of the project to the other
 // How far the tiles are drawn one by one, in metres.
 const TILES_REACH = { light: 26, usual: 62 };
 const NEAR = 0.12;
@@ -345,10 +346,20 @@ export class ColorScene {
     this.scene.children.at(-1).renderOrder = 9;
 
     await this.renderer.compileAsync(this.scene, this.camera);
+    // The shadows of the version that leaves are kept while it fades: a second picture, a heavy one, let go right after.
+    let [cast, spare] = [shadow, null];
+    this.keepShadows = () => {
+      spare ??= shadow.clone();
+      const kept = cast.depthTexture;
+      [cast, spare] = [spare, cast];
+      this.uniforms.ombre.value = cast.depthTexture;
+      return kept;
+    };
+    this.dropShadows = () => spare?.dispose();
     this.castShadows = () => {
       aimSun();
       const before = this.renderer.getRenderTarget();
-      this.renderer.setRenderTarget(shadow);
+      this.renderer.setRenderTarget(cast);
       this.renderer.clear();
       this.renderer.render(this.shadows, sunCamera);
       this.renderer.setRenderTarget(before);
@@ -433,15 +444,16 @@ export class ColorScene {
   // again: these are big buildings.
   raiseChurch(standing) {
     if (standing === this.standing || (standing && !this.holds(standing))) return;
+    const before = this.standing;
     this.standing = standing;
     this.sun.copy(this.suns[Number(standing === 'all')]);
     const project = isProject(standing);
+    // From one version of the project to the other, both are drawn for a while, one over the other (see draw).
+    this.leaving = project && isProject(before) ? { standing: before, exposure: this.exposure, shadows: this.keepShadows(), since: 0 } : null;
+    if (!this.leaving) this.dropShadows();
     for (const model of [this.church, this.project]) if (model) { this.scene.remove(model.drawn); this.shadows.remove(model.caster); }
-    if (project) {
-      const { restit, shade } = this.project.choose(standing);
-      this.uniforms.restit.value = restit;
-      this.uniforms.ombrage.value = shade;
-    } else this.uniforms.restit.value = standing ? this.church.choose(standing) : 0;
+    if (project) this.chooseVersion(standing);
+    else this.uniforms.restit.value = standing ? this.church.choose(standing) : 0;
     if (standing) {
       const model = project ? this.project : this.church;
       this.scene.add(model.drawn);
@@ -451,6 +463,12 @@ export class ColorScene {
     this.dig();
     this.castShadows();
     this.lastDraw = 0;
+  }
+
+  chooseVersion(version) {
+    const { restit, shade } = this.project.choose(version);
+    this.uniforms.restit.value = restit;
+    this.uniforms.ombrage.value = shade;
   }
 
   // Whether what is asked for is loaded.
@@ -933,14 +951,36 @@ export class ColorScene {
     this.exposure = arrived ? wanted : this.exposure + (wanted - this.exposure) * (1 - Math.exp(-elapsed * this.adapting));
     uniforms.expo.value = this.exposure;
     this.alive = Boolean(this.people?.update(this.steady ? 0 : now / 1000, camera, this.peopled && this.standing === 'all' && uniforms.perte.value === 0)) && !this.steady;
-    this.renderer.setRenderTarget(this.target);
-    this.renderer.clear();
-    this.renderer.render(this.scene, camera);
-    if (this.standing) {
-      // What costs most goes first when the machine cannot keep up.
-      copyToPage(this.lens.apply(this.target, camera, this.exposure, !this.light && this.detail !== 'fluide' && this.quality > SHADED_ABOVE));
-    } else copyToPage(this.copy);
-    return Math.abs(wanted - this.exposure) > 0.005;
+    const paint = (over = 1) => {
+      this.renderer.setRenderTarget(this.target);
+      this.renderer.clear();
+      this.renderer.render(this.scene, camera);
+      if (this.standing) {
+        // What costs most goes first when the machine cannot keep up.
+        const developed = this.lens.apply(this.target, camera, uniforms.expo.value, !this.light && this.detail !== 'fluide' && this.quality > SHADED_ABOVE);
+        developed.blendAlpha = over;
+        copyToPage(developed);
+      } else copyToPage(this.copy);
+    };
+    const { leaving } = this;
+    if (leaving) {
+      leaving.since += elapsed;
+      if (leaving.since >= BLEND) {
+        this.leaving = null;
+        this.dropShadows();
+      } else {
+        const shadows = uniforms.ombre.value;
+        this.chooseVersion(leaving.standing);
+        uniforms.ombre.value = leaving.shadows;
+        uniforms.expo.value = leaving.exposure;
+        paint();
+        this.chooseVersion(this.standing);
+        uniforms.ombre.value = shadows;
+        uniforms.expo.value = this.exposure;
+      }
+    }
+    paint(this.leaving ? THREE.MathUtils.smoothstep(leaving.since, 0, BLEND) : 1);
+    return Boolean(this.leaving) || Math.abs(wanted - this.exposure) > 0.005;
   }
 
   // Sharpness and richness, at the visitor's choice: 'fluide', 'auto' or 'haute'.
@@ -956,8 +996,8 @@ export class ColorScene {
   followPace(now) {
     const gap = (now - this.lastPicture) * (this.idle ? QUALITY.idle : 1);
     this.lastPicture = now;
-    // A pause between two pictures means the view was at rest.
-    if (gap > 250) return;
+    // A pause between two pictures means the view was at rest. Two versions drawn at once say nothing of the machine.
+    if (gap > 250 || this.leaving) return;
     this.elapsed += gap;
     this.pictures += 1;
     if (this.pictures < QUALITY.sample) return;

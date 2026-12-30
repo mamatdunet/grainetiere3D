@@ -772,3 +772,13 @@ Oui, sur le plan de 2021. Réponse à la proposition de passer de quatre à cinq
 > A 1mn13 sur le vol en drone et 4m02 sur la visite guidée, Je trouve qu'il vaudrait le détour de montrer l'absdiole reconstruite, tout à gauche de l'église.
 
 Trois captures jointes.
+
+### 96
+
+> 1 - Au niveau du chœur, cf captures je trouve qu'il manque du verre au niveau des parties détruites de l'abbaye. Ce qui fait que de l'air peut entrer. Ce serait pas mal au moins de combler les vides avec du verre, quitte à ce que, architecturalement parlant, ça ne soit pas forcément 100% cohérent.
+>
+> 2 - Le vol en drone ne va pas à l'étage du réfectoire reconstruit, je trouve ça dommage.
+>
+> 3 - Le fondu quand tu ajoutes le choeur puis que tu le supprime sur la vue du drone est un peu abrupte. Peut-être parce que ça demande du temps de calcul, mais en tout cas je pense qu'il faudrait le faire apparaître dans un fondu qui prend peut-être deux secondes plutôt que dans un mode assez immédiat avant-après.
+
+Trois captures jointes.

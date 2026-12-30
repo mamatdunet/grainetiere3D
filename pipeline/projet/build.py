@@ -702,10 +702,10 @@ def choir():
     e = Polygon([(T_AXIS, south), (east, south), (east, C_AXIS - half), (T_AXIS, C_AXIS)])
     sheet(e, t_roof, COPPER, .16)
     sheet(Polygon([(T_AXIS, C_AXIS), (east, C_AXIS + half), (east, north), (T_AXIS, north)]), t_roof, COPPER, .16)
-    sheet(Polygon([(T_AXIS, C_AXIS), (east, C_AXIS - half), (APSE, C_AXIS - half), (APSE, C_AXIS)]), c_roof, COPPER, .16)
-    sheet(Polygon([(T_AXIS, C_AXIS), (APSE, C_AXIS), (APSE, C_AXIS + half), (east, C_AXIS + half)]), c_roof, COPPER, .16)
-    r = half
-    low = T_RIDGE - T_SLOPE * half
+    r = APSE_R + .8                              # the ruins of the apse are wider than the choir : its roof widens towards it, to cover them
+    sheet(Polygon([(T_AXIS, C_AXIS), (east, C_AXIS - half), (APSE, C_AXIS - r), (APSE, C_AXIS)]), c_roof, COPPER, .16)
+    sheet(Polygon([(T_AXIS, C_AXIS), (APSE, C_AXIS), (APSE, C_AXIS + r), (east, C_AXIS + half)]), c_roof, COPPER, .16)
+    low = T_RIDGE - T_SLOPE * r
     fan = np.linspace(-np.pi / 2, np.pi / 2, 15)
     P = lambda a, q, z: [APSE + q * np.cos(a), C_AXIS + q * np.sin(a), z]
     for a, b in zip(fan[:-1], fan[1:]):
@@ -719,7 +719,8 @@ def choir():
             beam([T_AXIS, v, T_RIDGE + .05], [east, v, t_roof(east, 0) + .05], .07, .07, SEAM, 2.4)
     for u in np.linspace(east + .4, APSE, 4):
         for s in (-1, 1):
-            beam([u, C_AXIS, T_RIDGE + .05], [u, C_AXIS + s * half, low + .05], .07, .07, SEAM, 2.4)
+            v = C_AXIS + s * (half + (r - half) * (u - east) / (APSE - east))
+            beam([u, C_AXIS, T_RIDGE + .05], [u, v, float(c_roof(u, v)) + .05], .07, .07, SEAM, 2.4)
     beam([T_AXIS, south, T_RIDGE + .07], [T_AXIS, north, T_RIDGE + .07], .34, .09, SEAM, 1.5), beam([T_AXIS, C_AXIS, T_RIDGE + .07], [APSE, C_AXIS, T_RIDGE + .07], .34, .09, SEAM, 1.5)
     # trusses
     z = lambda t, axis: T_RIDGE - T_SLOPE * abs(t - axis) - .34
@@ -729,12 +730,12 @@ def choir():
         held_truss(u, (C_AXIS - half + .5, C_AXIS + half - .5), C_AXIS, lambda t: z(t, C_AXIS), .18, .4, .7)
     for s, t in ((-1, -1), (-1, 1), (1, -1), (1, 1)):
         if s > 0:
-            beam([T_AXIS, C_AXIS, T_RIDGE - .3], [east, C_AXIS + t * half, low - .3], .2, .36, OAK, 1.)
+            beam([T_AXIS, C_AXIS, T_RIDGE - .3], [east, C_AXIS + t * half, T_RIDGE - T_SLOPE * half - .3], .2, .36, OAK, 1.)
     # the floor, one step above that of the nave
-    floor = rect(T_W, 20.9, 21.4, 49.3).union(NORTH_CHAPELS).union(rect(20, 31.4, APSE, 39.9)).union(Polygon([(APSE + (APSE_R - .5) * np.cos(a), C_AXIS + (APSE_R - .5) * np.sin(a)) for a in fan]))
+    floor = rect(T_W, 20.9, 21.4, 49.3).union(rect(11.95, 20.2, 21.4, 31.)).union(NORTH_CHAPELS).union(rect(20, 31.4, APSE, 39.9)).union(Polygon([(APSE + APSE_R * np.cos(a), C_AXIS + APSE_R * np.sin(a)) for a in fan]))
     poly(floor, N_FLOOR + .12, SLABS, .75)
     # the crown : a band of glass all round under the roof, on a plate
-    top = lambda d: T_RIDGE - T_SLOPE * d - .36
+    top = lambda d: T_RIDGE - T_SLOPE * d - .17
     side = T_AXIS - lo
     def crown(a, b, d, z0=T_TOP):
         a, b = np.array(a, 'f8'), np.array(b, 'f8')
@@ -771,7 +772,7 @@ def choir():
         bx(lo, v, N_FLOOR, .5, .7, T_TOP - N_FLOOR, GRANITE, 0, .6)
     # the north front : upright timbers between two piers of granite, and a door ; the south gable, over the dormitory
     v = T_N
-    g = lambda u: float(t_roof(u, 0)) - .36
+    g = lambda u: float(t_roof(u, 0)) - .2
     bx((lo + T_E) / 2, v, -.95, T_E - lo, .62, .95 + N_FLOOR + .12, GRANITE, 0, .7)      # the sill they stand on
     for u in np.arange(lo + .9, 20.9, .46):
         if abs(u - 16.9) < 1.1:
@@ -805,7 +806,7 @@ def choir():
         framed(p, q, T_TOP + .18, top(d))
     # over the chapels, whose old walls stop short : flat roofs of copper
     for v0, v1, ends in ((21.0, 30.9, (23.6, 28.4)), (40.3, 48.9, (42.8, 47.2))):
-        shape = rect(T_E - .1, v0, 26.4, v1)
+        shape = rect(T_E - .1, v0 - .1, 26.4, v1 + (.5 if v0 > 40 else 0))
         from shapely.geometry import Point
         for c in ends:
             shape = shape.union(Point(26.0, c).buffer(2.35))
@@ -819,6 +820,32 @@ def choir():
         o = np.array([25.8, 46.9])
         p, q = o + 2.2 * np.array([np.cos(a), np.sin(a)]), o + 2.2 * np.array([np.cos(b), np.sin(b)])
         (panel(p, q, N_FLOOR - .3, CHAPELS - .22, .3) if k % 2 == 0 else framed(p, q, N_FLOOR, CHAPELS - .22))
+    fill(q)
+
+
+def fill(end):
+    """Glass wherever the old walls have a hole or stop short, so that no wind comes in. It stands in the thickness of the masonry, from the floor
+    up : it only shows where the stone is missing. Not on the drawings. end : where the wall of the lost chapel stops."""
+    def along(way, z0, z1):
+        for a, b in zip(way[:-1], way[1:]):
+            framed(a, b, z0, z1)
+    top = CHAPELS - .22
+    for s in (-1, 1):                            # the two sides of the choir, then what joins them to the apse, which is wider
+        v, w = C_AXIS + s * 4.75, C_AXIS + s * APSE_R
+        framed((21.4, v), (APSE, v), N_FLOOR, T_TOP + .1)
+        framed((APSE, v), (APSE, w), N_FLOOR, [float(c_roof(0, v)) - .17, float(c_roof(0, w)) - .17])
+        for y in (v, w):
+            post((APSE, y), .2, .2, N_FLOOR - .3, float(c_roof(0, y)) - .12, OAK, 0)
+    # the round ends of the chapels, north then south
+    along([(26., 40.6), (26.35, 41.9), (26.65, 42.6), (26.75, 43.4), (26.65, 44.2), (26.35, 45.), (26., 45.6), tuple(end)], N_FLOOR, top)
+    along([(26.1, 30.6), (26.55, 29.6), (26.75, 28.8), (26.8, 28.), (26.75, 27.2), (26.55, 26.4), (26.15, 25.7), (26.55, 25.), (26.8, 24.2), (26.8, 23.4), (26.6, 22.6),
+           (26.1, 21.8), (25.4, 21.25), (24.6, 21.05), (21., 21.05), (21., 20.7)], N_FLOOR, top)
+    bx(21.5, 25.9, -1.2, .5, 10., 1.2 + N_FLOOR + .11, GRANITE, 0, .7)      # the step of the two chapels to the south, where their old floor starts
+    # the south arm : the doors and the ragged top of its old walls, up to the timbers, which stand on a beam
+    framed((11.95, 20.3), (11.95, 31.), N_FLOOR, 4.25)
+    bx(12.45, 25.7, 4.2, 1.3, 10.4, .16, OAK, 0, .8)
+    framed((11.95, 20.15), (21., 20.75), N_FLOOR, 7.55)
+    bx(16.8, 20.5, 7.5, 8.6, .95, .16, OAK, 0, .8)
 
 
 if __name__ == '__main__':

@@ -137,6 +137,8 @@ export class Lens {
     this.develop = pass(DEVELOP, {
       picture: null, shade: null, depth: null, glow: this.glows[1].texture, wide: this.glows[3].texture, shaded: Number(shaded), shine: 0.5, texel: texel(), dust: new THREE.Vector3(1, 0.93, 0.8), near: 0.1, far: 1000, shape: 1, mend: 0,
     });
+    // Over what the page already shows, as much as blendAlpha says (see draw in color.js).
+    Object.assign(this.develop, { blending: THREE.CustomBlending, blendSrc: THREE.ConstantAlphaFactor, blendDst: THREE.OneMinusConstantAlphaFactor, blendAlpha: 1 });
     if (!shaded) return;
     this.rough = small(THREE.NearestFilter);
     this.smooth = small(THREE.NearestFilter);

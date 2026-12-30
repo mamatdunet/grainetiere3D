@@ -14,7 +14,7 @@ export const PROJECT_INVENTED = [
   ['Intérieurs', 'Les enduits, les doublages et les sols.'],
   ['Charpentes', 'Les assemblages, les câbles et l’espacement des chevrons. Leur forme suit les esquisses.'],
   ['Extérieurs', 'Les marches devant la nef et le détail des chemins du jardin. La végétation et les gravats sont retirés sous les nouveaux toits.'],
-  ['Transept et chœur', 'La charpente, les vitrages et les toits plats sont simplifiés. Les barres d’acier qui tiennent le verre, la porte nord et le sol sont supposés.'],
+  ['Transept et chœur', 'La charpente, les vitrages et les toits plats sont simplifiés. Les barres d’acier qui tiennent le verre, la porte nord et le sol sont supposés. Des vitres ferment aussi les trous et le haut des murs en ruine : elles ne sont pas sur les dessins, tout comme l’abside un peu plus couverte.'],
   ['Mesures et couleurs', 'Les hauteurs sont lues sur des dessins à l’échelle. Les teintes sont interprétées.'],
   ['Toit du réfectoire', 'Environ 14 mètres de long ici, alors qu’une élévation en suggère 17 : les planches ne concordent pas entre elles.'],
   ['Choix entre les variantes', 'Les galeries à arcs et la nef seule, que préfère le dossier soumis pour étude à la direction régionale des affaires culturelles début 2025. Ce dossier souhaite garder l’entrée au sud, mais elle n’est pas illustrée ici : l’entrée est à l’ouest, comme en 2021.'],
@@ -39,7 +39,7 @@ export const PROJECT_PLACES = {
   entree: {
     title: 'L’entrée',
     short: 'On entrerait par l’ouest, là où se trouvait l’entrée autrefois : une passerelle de bois mène à la vieille porte, sous un portique.',
-    detail: ['C’est le dessin de l’étude de 2021. Le dossier du projet, soumis pour étude à la direction régionale des affaires culturelles début 2025, préférerait garder l’entrée au sud, mais il ne la dessine pas. La hauteur de la passerelle, ses poteaux et le détail du portique sont supposés.'],
+    detail: ['C’est le dessin de l’étude de 2021. Le dossier du projet, soumis pour étude à la direction régionale des affaires culturelles début 2025, préférerait garder l’entrée au sud, mais elle n’est pas illustrée ici. La hauteur de la passerelle, ses poteaux et le détail du portique sont supposés.'],
   },
   accueil: {
     title: 'Le réfectoire, rez-de-chaussée',
@@ -90,5 +90,5 @@ export const PROJECT_PLACES = {
 export const PROJECT_WIDE_TEXT = {
   title: 'Le transept et le chœur, autre version',
   short: 'L’étude de 2021 propose aussi de couvrir le transept et le chœur, jusqu’à l’abside. Le dossier du projet, soumis pour étude à la direction régionale des affaires culturelles début 2025, préfère la nef seule.',
-  detail: ['Le toit plus haut, l’abside ronde et les toits plats des chapelles suivent les esquisses. La charpente et les vitrages sont simplifiés, et la porte du nord, l’autel et le sol sont supposés.', 'Cette interprétation en 3D n’a pas été soumise à validation au cabinet ARCHI TRAV par l’auteur de ce site.'],
+  detail: ['Le toit plus haut, l’abside ronde et les toits plats des chapelles suivent les esquisses. La charpente et les vitrages sont simplifiés, et la porte du nord, l’autel, le sol et le verre qui bouche les trous des vieux murs sont supposés.', 'Cette interprétation en 3D n’a pas été soumise à validation au cabinet ARCHI TRAV par l’auteur de ce site.'],
 };
