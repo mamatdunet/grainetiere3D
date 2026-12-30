@@ -93,6 +93,7 @@ Le point décisif est l'étape des images. L'IA ne voit pas la page qu'elle écr
 | Carrés clairs et sombres sur les tentures, sur le site comme dans le casque | L'endroit et l'envers de chaque tissu occupaient exactement la même place | Les deux faces écartées de 3 mm au dessin | Un film rend visible ce qu'une image fixe cache |
 | Meubles d'aujourd'hui dans le film de l'abbaye reconstruite | Le programme du film chargeait le modèle deux fois, et l'exemplaire en trop restait affiché | Un seul chargement, ce qui libère aussi de la mémoire | Survoler tout le trajet en petites images avant un long calcul |
 | Images du film coupées au calcul sur un Mac (« Truncating packet ») | ffmpeg y lisait mal les images reçues par `-` | Lecture par `pipe:0` ; les 359 morceaux des deux films sont complets | Essayer quelques morceaux sur une nouvelle machine avant de tout lancer |
+| L'ancien film passe encore dans le Quest 2, alors que le nouveau est en ligne | Cause probable : le site demandait au navigateur s'il lisait le format (`canPlayType`) et, sur un non, gardait l'ancien film sans le dire. À confirmer dans le casque | Chaque film est réellement essayé, une version de secours tirée des nouvelles images est prévue, et l'aide dit quel film passe | Une solution de repli doit se voir, sinon personne ne sait qu'elle a servi |
 
 ## Ce qui est contrôlé avant une mise en ligne
 

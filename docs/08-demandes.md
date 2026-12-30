@@ -10,7 +10,7 @@ Toutes les consignes écrites par le responsable du projet, dans l’ordre et mo
 
 Aucun mot de passe ni aucune clé ne figurait dans ces messages. Le recueil commence le 22 décembre 2026 : les demandes précédentes ont été faites dans d’autres conversations et n’y sont pas.
 
-Il y a 89 demandes et 55 feux verts. L’IA ne met rien en ligne sans feu vert.
+Il y a 90 demandes et 55 feux verts. L’IA ne met rien en ligne sans feu vert.
 
 ## 22 décembre 2026
 
@@ -665,3 +665,9 @@ Les deux films sont en ligne depuis le 29 décembre 2026, sans redéployer le si
 | --- | --- | --- |
 | `abbaye/vols/aujourdhui-2.mp4` | 583 709 333 | `65663e231143787160f8124b71e6e7b39bdce8c3e0b06a803e15755dc02de11a` |
 | `abbaye/vols/reconstruite-2.mp4` | 1 272 024 666 | `bad9569e71a1a65693d4f66a7bcef20971ea0997b90456b1a3b50268326eef51` |
+
+## 30 décembre 2026
+
+### 90
+
+> Sur mon Oculus Quest 2, j'ai l'impression de voir toujours l'ancienne version de la vidéo Malgré le fait d'avoir rafraîchi la page,

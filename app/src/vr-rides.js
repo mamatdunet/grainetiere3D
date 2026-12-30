@@ -90,27 +90,28 @@ export function filmOf(lap, fps) {
 }
 
 // The film, all around: too much to draw as it goes for a headset, it was drawn ahead. It stands in for a model (see headset-scene.js).
-// 5760 points around, which only H.265 allows in a headset; then the first films, half as fine, for what cannot read it.
+// The best first: 5760 points around, which only H.265 allows in a headset; the same film, less fine, for what cannot read it; then the first films.
 const FILMS = {
-  today: ['vols/aujourdhui-2.mp4', 'vols/aujourdhui.webm'],
-  rebuilt: ['vols/reconstruite-2.mp4', 'vols/reconstruite.webm'],
+  today: ['vols/aujourdhui-2.mp4', 'vols/aujourdhui-2.webm', 'vols/aujourdhui.webm'],
+  rebuilt: ['vols/reconstruite-2.mp4', 'vols/reconstruite-2.webm', 'vols/reconstruite.webm'],
 };
-const FINE = 'video/mp4; codecs="hvc1.1.6.L180.B0"';
 const found = {};
-// The best film of a flight that is there and that this browser can read. Returns whether there is one.
+// Films this browser could not read. Only trying tells: asked beforehand (canPlayType), a headset may say no to what it reads.
+const unread = new Set();
+// Which films of a flight are there. Returns whether there is one.
 export async function findFilm(lap, base) {
-  const readable = FILMS[lap].filter((file) => !file.endsWith('.mp4') || document.createElement('video').canPlayType(FINE));
-  for (const file of readable) {
+  const there = await Promise.all(FILMS[lap].map(async (file) => {
     const answer = await fetch(`${base}/${file}`, { method: 'HEAD' }).catch(() => null);
-    if (!answer?.ok || !answer.headers.get('content-type')?.startsWith('video/')) continue;
-    found[lap] = file;
-    return true;
-  }
-  return false;
+    return answer?.ok && answer.headers.get('content-type')?.startsWith('video/');
+  }));
+  found[lap] = FILMS[lap].filter((file, i) => there[i]);
+  return found[lap].length > 0;
 }
 const PICTURES = 30;
 // Seconds of film to be there before it starts.
 const AHEAD = 6;
+// Seconds a film may be there without a picture coming out of it.
+const FILM_PATIENCE = 8;
 export class Film {
   floors = [];
   scene = new THREE.Scene();
@@ -118,7 +119,8 @@ export class Film {
   spared = 0;
 
   constructor(lap, base) {
-    this.file = `${base}/${found[lap]}`;
+    this.base = base;
+    this.files = found[lap];
     this.video = Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto', crossOrigin: 'anonymous' });
     const texture = new THREE.VideoTexture(this.video);
     texture.generateMipmaps = false;
@@ -171,19 +173,52 @@ export class Film {
 
   get progress() { return this.buffered; }
 
+  // The best film not known to be unreadable.
+  get file() { return this.files.find((file) => !unread.has(file)); }
+
+  open(from = 0) {
+    const { video } = this;
+    this.waited = 0;
+    video.src = `${this.base}/${this.file}`;
+    video.load();
+    if (from) video.currentTime = from;
+  }
+
+  // This one cannot be read: on to the next, from the same moment. Not what the network does: it says so once the film has begun to come.
+  next(why) {
+    if (this.gone) return;
+    console.warn('film', this.file, why);
+    if (this.files.filter((file) => !unread.has(file)).length < 2) {
+      this.failed = true;
+      return;
+    }
+    const { currentTime } = this.video;
+    unread.add(this.file);
+    this.open(currentTime);
+  }
+
   load() {
     this.failed = false;
     this.loading ??= new Promise((resolve) => {
       const { video } = this;
       const wait = setInterval(() => {
         if (this.gone || this.failed) this.loading = null;
-        else if (!(video.readyState >= 3 && this.buffered >= 1)) return;
+        else {
+          const there = this.buffered >= 1;
+          if (there && video.readyState >= 3 && !video.videoWidth) this.next('no picture');
+          if (there && video.readyState < 3 && (this.waited += 0.1) > FILM_PATIENCE) this.next('no picture in time');
+          if (!(video.readyState >= 3 && this.buffered >= 1)) return;
+        }
         clearInterval(wait);
         resolve();
       }, 100);
-      video.onerror = () => { if (!this.gone) this.failed = true; };
-      video.src = this.file;
-      video.load();
+      video.onerror = () => {
+        if (this.gone) return;
+        const { code, message } = video.error ?? {};
+        if (code === 2) this.failed = true;
+        else this.next(`${code} ${message}`);
+      };
+      this.open();
     });
     return this.loading;
   }
@@ -207,7 +242,7 @@ export class Film {
 
 export class Flight {
   title = 'Vol en drone';
-  help = [
+  keys = [
     'Tournez la tête : vous voyez tout autour de vous',
     'Gâchette : pause ou reprise',
     'A : 10 secondes plus loin    B : 10 secondes en arrière',
@@ -216,6 +251,11 @@ export class Flight {
     'Clic du stick droit : couper ou remettre le son',
     'Bouton Oculus de la manette droite : quitter',
   ];
+
+  get help() {
+    const { video, file } = this.film ?? {};
+    return video?.videoWidth ? [...this.keys, `Film : ${video.videoWidth} points tout autour${file.endsWith('.mp4') ? '' : file.includes('-2.') ? ', format de secours' : ', ancien film'}`] : this.keys;
+  }
 
   // From the click itself, or browsers would refuse the sound.
   constructor(app, rebuilt) {
@@ -233,8 +273,9 @@ export class Flight {
     if (this.musicWas) app.music.pause();
   }
 
-  // What it is watched through, once in the headset.
+  // What it is watched through, once in the headset. The help says which film it is: from outside, nobody can tell.
   through(film) {
+    this.film = film;
     this.video = film.video;
     this.video.currentTime = 0;
   }
